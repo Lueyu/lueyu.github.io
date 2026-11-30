@@ -1,0 +1,565 @@
+import type { Locale } from "./locale";
+
+export type { Locale };
+
+export const ACTIVE_LOCALE: Locale = "zh-CN";
+
+export interface LocalizedProjectCopy {
+  title: string;
+  formerTitle?: string;
+  badge?: string;
+  eyebrow: string;
+  miniLabel: string;
+  shortSummary: string;
+  homeMeta: string;
+  description: string;
+  highlights: string[];
+}
+
+export interface LocalizedWorkCopy {
+  eyebrow: string;
+  title: string;
+  role: string;
+  period: string;
+  description: string;
+  highlights: string[];
+  linkLabels: string[];
+}
+
+export interface SiteCopy {
+  nav: {
+    homeAria: string;
+    skipToContent: string;
+    projects: string;
+    blog: string;
+    resume: string;
+    agent: string;
+    searchLabel: string;
+    agentTitle: string;
+    themeToLight: string;
+    themeToDark: string;
+  };
+  hero: {
+    name: string;
+    subtitle: string;
+    stickerAlt: string;
+    stickerTitle: string;
+    introBubble: string;
+  };
+  turns: {
+    workPrompt: string;
+    workReply: string;
+    flagshipBadge: string;
+    viewDetail: string;
+    viewDetailShort: string;
+    allProjects: string;
+    expPrompt: string;
+    expReply: string;
+    fullResume: string;
+    blogPrompt: string;
+    blogReply: string;
+    allPosts: (count: number) => string;
+    linksPrompt: string;
+    wechatLabel: string;
+    wechatCopy: string;
+    wechatCopied: string;
+    wechatHint: string;
+    wechatCopyFallback: string;
+    closingPrompt: string;
+    closingBubble: string;
+    reactIdle: string;
+    reactDone: string;
+  };
+  timeline: Array<{
+    org: string;
+    detail: string;
+    period: string;
+    current?: boolean;
+  }>;
+  projectsBySlug: Record<string, LocalizedProjectCopy>;
+  projectsPage: {
+    title: string;
+    lead: string;
+    categories: { all: string; agent: string; infra: string };
+    personalGroup: string;
+    enterpriseGroup: string;
+    readArchive: string;
+    backHome: string;
+    work: LocalizedWorkCopy;
+  };
+  blogPage: {
+    title: string;
+    lead: string;
+    allFilter: string;
+    backHome: string;
+  };
+  agent: {
+    drawerWelcome: string;
+    statusThinking: string;
+    statusActing: string;
+    statusTyping: string;
+    statusWorking: string;
+    statusOnline: string;
+    msgButton: string;
+    clearButton: string;
+    clearConfirm: string;
+    chips: Array<{
+      id: "code" | "tour" | "msg";
+      icon: string;
+      label: string;
+      prompt: string;
+    }>;
+    placeholder: string;
+    drawerPlaceholder: string;
+    sendLabel: string;
+    formTitle: string;
+    formName: string;
+    formNamePlaceholder: string;
+    formContact: string;
+    formContactPlaceholder: string;
+    formBody: string;
+    formBodyPlaceholder: string;
+    formCancel: string;
+    formSubmit: string;
+    formSubmitting: string;
+  };
+  search: {
+    eyebrow: string;
+    title: string;
+    placeholder: string;
+    closeAria: string;
+    resultsHeader: string;
+    exploreHeader: string;
+    resultCount: (n: number) => string;
+    emptyTitle: string;
+    emptyHint: string;
+    selectKey: string;
+    openKey: string;
+    closeKey: string;
+  };
+  error: {
+    notFoundBadge: string;
+    notFoundTitle: string;
+    notFoundDesc: string;
+    crashBadge: string;
+    crashTitle: string;
+    crashDesc: string;
+    reload: string;
+    backHome: string;
+  };
+  footer: {
+    copyright: (year: number) => string;
+    backToTop: string;
+  };
+}
+
+export const SITE_COPY: Record<Locale, SiteCopy> = {
+  "zh-CN": {
+    nav: {
+      homeAria: "关于 Lueyu（回到首页）",
+      skipToContent: "跳到正文",
+      projects: "项目",
+      blog: "博客",
+      resume: "简历",
+      agent: "Agent",
+      searchLabel: "搜索网站",
+      agentTitle: "和 Lueyu 的个人 Agent 对话",
+      themeToLight: "切换到浅色模式",
+      themeToDark: "切换到深色模式",
+    },
+    hero: {
+      name: "Lueyu",
+      subtitle: "AI Agent & 系统工程师，现居中国",
+      stickerAlt: "Lueyu 手绘贴纸插画",
+      stickerTitle: "点击去底部和我聊聊",
+      introBubble:
+        "你好，我是王略宇（Lueyu）。专注做能真正落地的 AI Agent 与系统工程，目前在华为从事基础设施与自动化研发。平时喜欢把复杂的模型能力打磨成顺手、可验证的个人工具。",
+    },
+    turns: {
+      workPrompt: "最近在忙什么？",
+      workReply:
+        "主力在打磨 CareerPilot，同时也在推进 AI 数据保护与多 Agent 投研工具。目前最核心的是这三个项目：",
+      flagshipBadge: "主打项目",
+      viewDetail: "查看详情 →",
+      viewDetailShort: "详情 →",
+      allProjects: "查看全部项目 →",
+      expPrompt: "目前的公司和背景是？",
+      expReply: "现在在华为做基础设施与自动化，此前在底特律的 Subaru 研究院，毕业于密歇根大学。",
+      fullResume: "查看完整简历 →",
+      blogPrompt: "你也会写文章吗？",
+      blogReply: "会的，主要记录 AI Agent 架构取舍、离线评测和踩过的真实工程坑。",
+      allPosts: (count) => `全部 ${count} 篇文章 →`,
+      linksPrompt: "还能在哪里找到你？",
+      wechatLabel: "微信 WeChat",
+      wechatCopy: "复制微信号",
+      wechatCopied: "微信号已复制",
+      wechatHint: "在微信中搜索此微信号添加好友",
+      wechatCopyFallback: "请选中上方微信号手动复制",
+      closingPrompt: "想继续深聊，或者看你的代码可以吗？",
+      closingBubble:
+        "当然可以。从这里往下，我的 AI 分身会直接接管对话——它能现场翻我的仓库真实代码、带你 3 分钟逛完项目，也可以直接把留言转交到我手机上。",
+      reactIdle: "回应这条消息",
+      reactDone: "已回应",
+    },
+    timeline: [
+      { org: "华为 · Huawei", detail: "工程师A · 基础平台 PL", period: "2024 — 至今", current: true },
+      { org: "Subaru R&D", detail: "ADAS 工程师（实习） · 底特律", period: "2023 — 2024" },
+      { org: "密歇根大学安娜堡分校", detail: "ECE 硕士 (4.0) & CS 本科 (3.73)", period: "2019 — 2023" },
+    ],
+    projectsBySlug: {
+      "agent-interview": {
+        title: "CareerPilot",
+        formerTitle: "原 Agent Interview",
+        eyebrow: "AI INTERVIEW WORKBENCH",
+        miniLabel: "面试工作台",
+        shortSummary:
+          "围绕 Agent 工作台与开源题库打造的面试准备系统：双档模型 Auto 路由、真实作答证据链复盘，以及每日双闸门自动发布管道。",
+        homeMeta: "Auto 路由 · 161 题开源题库 · 流式推理",
+        description:
+          "围绕 AI Agent 工作台与开源题库构建的面试准备系统：涵盖 8 大主题 161 道真实考点、五模块题卡与双闸门自动发布管道，学习助手通过双档 Auto 模型路由与真实作答证据链驱动练习与复盘。",
+        highlights: [
+          "8 大主题 161 题五模块题卡，由 Agent 管道自动选题、生成并经构建与泄漏双闸门发布",
+          "学习助手双档 Auto 路由：跨岗位盲测 19/24，项目代码行 Recall@8 提升至 78%",
+          "推理模型 thinking 流式先可见，真实作答证据链驱动结构化复盘报告",
+        ],
+      },
+      aidr: {
+        title: "AIDR",
+        eyebrow: "AI DATA RESILIENCE",
+        miniLabel: "AI 数据保护",
+        shortSummary:
+          "从真实工具调用图推导 Agent 的爆炸半径，把 Agent 与其数据世界绑定成保护组，实现单命令 K8s 部署与原子恢复。",
+        homeMeta: "14 Pod · K8s / OTel",
+        description:
+          "面向 AI 智能体时代的数据保护平台：从真实的工具调用行为推导每个 Agent 的爆炸半径，把 Agent 与它的数据世界绑成一个保护组，原子恢复。",
+        highlights: [
+          "保护单位从存储对象升级为 Agent 的数据世界，观测与保护共享同一张图",
+          "14 Pod 全栈单命令迁入 Kubernetes，集群内昇腾推理与 357 项 E2E 全通",
+        ],
+      },
+      squabble: {
+        title: "Squabble",
+        eyebrow: "OPEN-SOURCE AGENT WORKBENCH",
+        miniLabel: "开源投研工作台",
+        shortSummary:
+          "自托管多 Agent 投研工作台：多空与批评者辩论经风控硬门沉淀为 14 节研报与版本化记忆，内置双语财报 RAG 检索。",
+        homeMeta: "Multi-Agent · Electron",
+        description:
+          "自托管的开源投资研究工作台：多头、空头与批评者围绕持仓辩论，风控规则作为硬门，产出正反论点完整保留的 14 节研报与版本化研究记忆，模拟盘只执行你确认过的策略。",
+        highlights: [
+          "多空辩论、批评者与风控硬门沉淀为 14 节研报与版本化研究记忆",
+          "投委会（Council）审批候选策略，财报资料库盲重排将答案正确性提至 90.55%",
+        ],
+      },
+    },
+    projectsPage: {
+      title: "项目",
+      lead: "首页只保留主线概览；这里汇总主打 AI Agent 作品与企业级云原生基础设施实践的完整亮点与技术栈。",
+      categories: { all: "全部", agent: "Agent 应用", infra: "基础设施" },
+      personalGroup: "个人与 AI Agent 项目",
+      enterpriseGroup: "企业级基础设施实践（华为）",
+      readArchive: "阅读完整档案 →",
+      backHome: "← 回到首页",
+      work: {
+        eyebrow: "ENTERPRISE INFRASTRUCTURE · HUAWEI",
+        title: "Huawei OceanProtect / open-eBackup",
+        role: "基础设施研发 · 基础平台 PL",
+        period: "2024 — 至今",
+        description:
+          "参与华为企业级数据保护产品 OceanProtect 及其开源备份软件 open-eBackup 的基础设施研发，聚焦后端服务与 Kubernetes 底座，负责集群安装、部署、升级全链路与核心中间件供应。",
+        highlights: [
+          "后端与 Kubernetes 基础设施研发：支撑企业级高扩展备份集群的稳定运行与平台治理",
+          "安装、部署与平滑升级链路：建设自动化交付与版本演进能力，保障生产环境可靠落地",
+          "中间件供应与自动化底座：负责核心中间件的容器化编排、资源供给与运维能力建设",
+        ],
+        linkLabels: ["open-eBackup 开源仓库 (GitCode)", "Huawei OceanProtect 产品页"],
+      },
+    },
+    blogPage: {
+      title: "文章",
+      lead: "关于 AI Agent、离线评测、流式交互与系统重构的工程笔记。",
+      allFilter: "全部",
+      backHome: "← 回到首页",
+    },
+    agent: {
+      drawerWelcome:
+        "你好，我是 Lueyu 的个人 Agent。我和首页底部的对话共享同一份上下文——可以现场翻他的真实仓库代码、带你 3 分钟逛项目、读简历，或直接把留言转交给他。",
+      statusThinking: "思考中…",
+      statusActing: "调用工具中…",
+      statusTyping: "回复中…",
+      statusWorking: "处理中…",
+      statusOnline: "在线 · 可查源码 / 导览 / 留言",
+      msgButton: "留言",
+      clearButton: "清空",
+      clearConfirm: "清空聊天记录？",
+      chips: [
+        {
+          id: "code",
+          icon: "✦",
+          label: "现场翻他仓库源码",
+          prompt: "挑一个 AIDR 或 Squabble 仓库里最有工程深度的真实源码文件，读完直接给我讲讲它的核心设计（不用跳转页面）。",
+        },
+        {
+          id: "tour",
+          icon: "▶",
+          label: "3 分钟面试官导览",
+          prompt: "",
+        },
+        {
+          id: "msg",
+          icon: "✉",
+          label: "给 Lueyu 留言",
+          prompt: "我想给 Lueyu 留条消息，帮我打开留言表单。",
+        },
+      ],
+      placeholder: "继续问点什么，或来建立联系吧…",
+      drawerPlaceholder: "问点什么，或让我翻翻仓库代码…",
+      sendLabel: "发送消息",
+      formTitle: "给 Lueyu 留言",
+      formName: "称呼",
+      formNamePlaceholder: "怎么称呼你（可不填）",
+      formContact: "联系方式",
+      formContactPlaceholder: "邮箱 / 微信 / 手机（可不填）",
+      formBody: "留言内容",
+      formBodyPlaceholder: "想聊什么项目、机会或想法……",
+      formCancel: "取消",
+      formSubmit: "发送留言",
+      formSubmitting: "转交中…",
+    },
+    search: {
+      eyebrow: "QUICK FIND",
+      title: "搜索本站",
+      placeholder: "项目、经历、文章或技术标签…",
+      closeAria: "关闭搜索",
+      resultsHeader: "SEARCH RESULTS",
+      exploreHeader: "EXPLORE THE SITE",
+      resultCount: (n) => `${n} 个结果`,
+      emptyTitle: "还没有找到匹配内容",
+      emptyHint: "试试 CareerPilot、AIDR、React、Python，或减少关键词。",
+      selectKey: "选择",
+      openKey: "打开",
+      closeKey: "关闭",
+    },
+    error: {
+      notFoundBadge: "404 · PAGE NOT FOUND",
+      notFoundTitle: "这个页面不存在",
+      notFoundDesc: "链接可能已经更新或移动了，可以从首页继续浏览。",
+      crashBadge: "RUNTIME ERROR",
+      crashTitle: "页面加载出了点小问题",
+      crashDesc: "可能是刚更新版本导致资源缓存失效，刷新一次通常即可恢复。",
+      reload: "刷新页面",
+      backHome: "回到首页",
+    },
+    footer: {
+      copyright: (year) => `© ${year} Lueyu. Built with care.`,
+      backToTop: "回到顶部 ↑",
+    },
+  },
+  en: {
+    nav: {
+      homeAria: "About Lueyu (Home)",
+      skipToContent: "Skip to content",
+      projects: "Projects",
+      blog: "Writing",
+      resume: "Resume",
+      agent: "Agent",
+      searchLabel: "Search site",
+      agentTitle: "Chat with Lueyu's personal Agent",
+      themeToLight: "Switch to light mode",
+      themeToDark: "Switch to dark mode",
+    },
+    hero: {
+      name: "Lueyu",
+      subtitle: "AI Agent & Systems Engineer based in China",
+      stickerAlt: "Hand-drawn sticker illustration of Lueyu",
+      stickerTitle: "Jump down to start a conversation",
+      introBubble:
+        "Hi, I'm Lueyu Wang. I build observable, verifiable AI Agent systems and infrastructure. Currently working on platform infrastructure & automation at Huawei, and crafting practical open-source Agent workbenches on the side.",
+    },
+    turns: {
+      workPrompt: "What are you building lately?",
+      workReply:
+        "Mostly focused on CareerPilot, alongside AI data resilience and a multi-agent investment workbench. Here are the three main projects:",
+      flagshipBadge: "Flagship",
+      viewDetail: "Read more →",
+      viewDetailShort: "Details →",
+      allProjects: "View all projects →",
+      expPrompt: "Where do you work & what's your background?",
+      expReply:
+        "I work on infrastructure & automation at Huawei. Previously at Subaru R&D in Detroit, and studied at the University of Michigan.",
+      fullResume: "Full resume →",
+      blogPrompt: "Do you write as well?",
+      blogReply:
+        "Yes — field notes on AI Agent architecture trade-offs, offline evals, streaming UX, and real engineering postmortems.",
+      allPosts: (count) => `All ${count} articles →`,
+      linksPrompt: "Where else can I find you?",
+      wechatLabel: "WeChat",
+      wechatCopy: "Copy ID",
+      wechatCopied: "WeChat ID copied",
+      wechatHint: "Search this ID on WeChat to connect",
+      wechatCopyFallback: "Select the ID above to copy manually",
+      closingPrompt: "Can we dig deeper or look at your code?",
+      closingBubble:
+        "Of course. From here on, my live AI Agent takes over the thread — it can inspect my real repositories, run a 3-minute guided tour, or forward a direct message straight to me.",
+      reactIdle: "React to this",
+      reactDone: "Reacted",
+    },
+    timeline: [
+      { org: "Huawei", detail: "Infrastructure Engineer · Platform PL", period: "2024 — Present", current: true },
+      { org: "Subaru R&D", detail: "ADAS Engineer Intern · Detroit, MI", period: "2023 — 2024" },
+      { org: "University of Michigan", detail: "M.S. ECE (4.0) & B.S. CS (3.73)", period: "2019 — 2023" },
+    ],
+    projectsBySlug: {
+      "agent-interview": {
+        title: "CareerPilot",
+        formerTitle: "formerly Agent Interview",
+        eyebrow: "AI INTERVIEW WORKBENCH",
+        miniLabel: "Interview Workbench",
+        shortSummary:
+          "Agent-first interview prep workbench & open 161-question bank with dual-tier Auto model routing, evidence-backed practice reviews, and automated dual-gate publishing.",
+        homeMeta: "Auto Routing · 161 Q-Bank · Streaming",
+        description:
+          "An AI Agent interview prep workbench & open question bank covering 8 core topics and 161 structured cards, featuring dual-tier Auto model routing, evidence-backed practice reviews, and an automated build-and-leak-check publishing pipeline.",
+        highlights: [
+          "161 structured five-module cards across 8 topics maintained by an automated dual-gate Agent pipeline",
+          "Dual-tier Auto router scored 19/24 on cross-role blind evals and lifted code-line Recall@8 to 78%",
+          "Visible reasoning-model thinking streams paired with verified answer evidence chains",
+        ],
+      },
+      aidr: {
+        title: "AIDR",
+        eyebrow: "AI DATA RESILIENCE",
+        miniLabel: "AI Data Resilience",
+        shortSummary:
+          "Derives each Agent's blast radius from live tool-call traces, binding the Agent and its data world into one protection group for atomic Kubernetes recovery.",
+        homeMeta: "14 Pods · K8s / OTel",
+        description:
+          "Data resilience platform built for the AI Agent era: derives each Agent's blast radius from real tool-call traces and binds the Agent and its data world into an atomic protection group.",
+        highlights: [
+          "Upgrades the protection unit from static volumes to an Agent's live data world via one shared trace graph",
+          "Full 14-Pod single-command Kubernetes migration with in-cluster Ascend inference and 357 passing E2E tests",
+        ],
+      },
+      squabble: {
+        title: "Squabble",
+        eyebrow: "OPEN-SOURCE AGENT WORKBENCH",
+        miniLabel: "Investment Workbench",
+        shortSummary:
+          "Self-hosted multi-agent investment research workbench: bull, bear, and critic debates gated by hard risk rules into versioned 14-section reports and bilingual filings RAG.",
+        homeMeta: "Multi-Agent · Electron",
+        description:
+          "Self-hosted open-source investment research workbench where bull, bear, and critic agents debate holdings behind hard risk gates to produce 14-section reports, versioned memory, and bilingual filings RAG.",
+        highlights: [
+          "Council approval gates paper-trading execution while preserving both pro and con arguments",
+          "Bilingual financial filings RAG with blind reranking raised answer accuracy to 90.55%",
+        ],
+      },
+    },
+    projectsPage: {
+      title: "Projects",
+      lead: "The homepage keeps the story concise; here are the full engineering highlights, stacks, and enterprise infrastructure work.",
+      categories: { all: "All", agent: "Agent Apps", infra: "Infrastructure" },
+      personalGroup: "Personal & AI Agent Projects",
+      enterpriseGroup: "Enterprise Infrastructure (Huawei)",
+      readArchive: "Read case study →",
+      backHome: "← Back to home",
+      work: {
+        eyebrow: "ENTERPRISE INFRASTRUCTURE · HUAWEI",
+        title: "Huawei OceanProtect / open-eBackup",
+        role: "Infrastructure Engineer · Platform PL",
+        period: "2024 — Present",
+        description:
+          "Core infrastructure engineering for Huawei OceanProtect enterprise data protection and its open-source engine open-eBackup, focusing on backend services, Kubernetes foundations, install/deploy/upgrade lifecycles, and middleware provisioning.",
+        highlights: [
+          "Backend & Kubernetes platform foundations supporting scalable enterprise backup clusters",
+          "End-to-end cluster installation, deployment, and zero-drama upgrade pipelines",
+          "Containerized middleware provisioning, configuration governance, and delivery automation",
+        ],
+        linkLabels: ["open-eBackup Repository (GitCode)", "Huawei OceanProtect Product Page"],
+      },
+    },
+    blogPage: {
+      title: "Writing",
+      lead: "Engineering field notes on AI Agents, offline evaluations, streaming UX, and architecture rebuilds.",
+      allFilter: "All",
+      backHome: "← Back to home",
+    },
+    agent: {
+      drawerWelcome:
+        "Hi, I'm Lueyu's personal Agent. I share the same conversation with the homepage thread — ask me to inspect real repo code, run a 3-minute guided tour, read his resume, or forward a message.",
+      statusThinking: "Thinking…",
+      statusActing: "Running tool…",
+      statusTyping: "Typing…",
+      statusWorking: "Working…",
+      statusOnline: "Online · Code / Tour / Message",
+      msgButton: "Message",
+      clearButton: "Clear",
+      clearConfirm: "Clear chat history?",
+      chips: [
+        {
+          id: "code",
+          icon: "✦",
+          label: "Inspect live repo code",
+          prompt: "Pick one technically interesting source file from AIDR or Squabble, read it, and explain its core engineering design without navigating away.",
+        },
+        {
+          id: "tour",
+          icon: "▶",
+          label: "3-min guided tour",
+          prompt: "",
+        },
+        {
+          id: "msg",
+          icon: "✉",
+          label: "Leave a message",
+          prompt: "I want to leave a message for Lueyu, please open the message form.",
+        },
+      ],
+      placeholder: "Ask a follow-up, or leave a note…",
+      drawerPlaceholder: "Ask anything or inspect repo code…",
+      sendLabel: "Send message",
+      formTitle: "Leave a message for Lueyu",
+      formName: "Name",
+      formNamePlaceholder: "Your name (optional)",
+      formContact: "Contact",
+      formContactPlaceholder: "Email / WeChat / Phone (optional)",
+      formBody: "Message",
+      formBodyPlaceholder: "What would you like to discuss…",
+      formCancel: "Cancel",
+      formSubmit: "Send message",
+      formSubmitting: "Sending…",
+    },
+    search: {
+      eyebrow: "QUICK FIND",
+      title: "Search this site",
+      placeholder: "Projects, experience, articles, or tags…",
+      closeAria: "Close search",
+      resultsHeader: "SEARCH RESULTS",
+      exploreHeader: "EXPLORE THE SITE",
+      resultCount: (n) => `${n} results`,
+      emptyTitle: "No matching results",
+      emptyHint: "Try CareerPilot, AIDR, React, Python, or fewer keywords.",
+      selectKey: "Select",
+      openKey: "Open",
+      closeKey: "Close",
+    },
+    error: {
+      notFoundBadge: "404 · PAGE NOT FOUND",
+      notFoundTitle: "Page not found",
+      notFoundDesc: "The link may have moved or been updated. Head back to the homepage to continue.",
+      crashBadge: "RUNTIME ERROR",
+      crashTitle: "Something went wrong",
+      crashDesc: "A fresh deploy or stale cache may have interrupted loading. Reloading usually resolves it.",
+      reload: "Reload page",
+      backHome: "Back to home",
+    },
+    footer: {
+      copyright: (year) => `© ${year} Lueyu. Built with care.`,
+      backToTop: "Back to top ↑",
+    },
+  },
+};
+
+export function getSiteCopy(locale: Locale = ACTIVE_LOCALE): SiteCopy {
+  return SITE_COPY[locale];
+}

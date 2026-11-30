@@ -1,5 +1,12 @@
 import { Link, Navigate, useParams } from 'react-router'
-import { getBlogPost } from '../lib/blogPosts'
+import { BLOG_POSTS, getBlogPost } from '../lib/blogPosts'
+import { useLocale } from '../lib/locale'
+import {
+  DetailCompactAgentBar,
+  DetailFooter,
+  DetailNextCard,
+  DetailTopMeta,
+} from '../components/DetailPrimitives'
 import SquabbleDebateToSilence from '../components/blog/SquabbleDebateToSilence'
 import RebuildingSquabbleDaily from '../components/blog/RebuildingSquabbleDaily'
 import ZeroBackdoorsAidrK8s from '../components/blog/ZeroBackdoorsAidrK8s'
@@ -8,8 +15,7 @@ import CareerPilotAutoRouting from '../components/blog/CareerPilotAutoRouting'
 import CareerPilotAgentWorkspace from '../components/blog/CareerPilotAgentWorkspace'
 import CareerPilotProductRedesign from '../components/blog/CareerPilotProductRedesign'
 import SquabbleFinancialRag from '../components/blog/SquabbleFinancialRag'
-import '../content-pages.css'
-import '../blog-post.css'
+import '../editorial-detail.css'
 
 const POST_BODIES: Record<string, React.ComponentType> = {
   'careerpilot-product-redesign': CareerPilotProductRedesign,
@@ -22,8 +28,15 @@ const POST_BODIES: Record<string, React.ComponentType> = {
   'zero-backdoors-aidr-on-kubernetes': ZeroBackdoorsAidrK8s,
 }
 
+const PROJECT_LABELS: Record<string, string> = {
+  'agent-interview': 'CareerPilot',
+  aidr: 'AIDR',
+  squabble: 'Squabble',
+}
+
 export default function BlogPostPage() {
   const { slug } = useParams()
+  const locale = useLocale()
   const post = slug ? getBlogPost(slug) : undefined
   const Body = post ? POST_BODIES[post.slug] : undefined
 
@@ -31,23 +44,104 @@ export default function BlogPostPage() {
     return <Navigate to="/blog" replace />
   }
 
+  const currentIdx = BLOG_POSTS.findIndex((item) => item.slug === post.slug)
+  const postNumber = String((currentIdx >= 0 ? currentIdx : 0) + 1).padStart(2, '0')
+  const nextPost = BLOG_POSTS[(currentIdx + 1) % BLOG_POSTS.length]
+  const resolvedProjectSlug =
+    post.projectSlug ??
+    (post.slug.startsWith('careerpilot')
+      ? 'agent-interview'
+      : post.slug.includes('aidr')
+        ? 'aidr'
+        : post.slug.includes('squabble')
+          ? 'squabble'
+          : undefined)
+  const projectLabel = resolvedProjectSlug ? PROJECT_LABELS[resolvedProjectSlug] ?? '项目主页' : undefined
+
   return (
-    <main id="project-content" tabIndex={-1} className="content-page blog-post-page">
-      <p className="page-kicker">{post.topic} · FIELD NOTES</p>
-      <h1 className="bp-title">{post.title}<span>.</span></h1>
-      <p className="bp-page-subtitle">{post.subtitle}</p>
-      <div className="bp-meta">
-        <span>{post.dateLabel}</span>
-        <span>{post.readingTime}</span>
-        {post.repo && <a href={post.repo} target="_blank" rel="noopener noreferrer">GITHUB ↗</a>}
-        {post.projectSlug && <Link to={`/projects/${post.projectSlug}`}>项目主页 ↗</Link>}
-      </div>
-      <Body />
-      <footer className="bp-footer">
-        <div className="bp-footer-tags">{post.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
-        <p>{post.footerNote ?? '研究输出不构成投资建议；模拟盘结果不代表真实收益。'}</p>
-      </footer>
-      <Link className="page-back" to="/blog">← 回到博客</Link>
+    <main id="project-content" tabIndex={-1} className="ed-page ed-page-blog">
+      <article className="ed-stack">
+        <header className="ed-hero">
+          <DetailTopMeta
+            backTo="/blog"
+            backLabel={locale === 'en' ? '← All writing' : '← 全部文章'}
+            badge={post.topic}
+            rightTag={`POST #${postNumber}`}
+          />
+          <h1 className="ed-title">{post.title}</h1>
+          <p className="ed-subtitle">{post.subtitle}</p>
+          <div className="ed-meta-strip">
+            <span className="ed-meta-info">
+              <span>{post.dateLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span>{post.readingTime}</span>
+              <span aria-hidden="true">·</span>
+              <span>Lueyu</span>
+            </span>
+            <div className="ed-meta-links">
+              {resolvedProjectSlug && (
+                <Link className="ed-meta-link ed-meta-link-accent" to={`/projects/${resolvedProjectSlug}`}>
+                  {locale === 'en' ? `Project: ${projectLabel} ↗` : `关联项目：${projectLabel} ↗`}
+                </Link>
+              )}
+              {post.repo && (
+                <a className="ed-meta-link" href={post.repo} target="_blank" rel="noopener noreferrer">
+                  GitHub ↗
+                </a>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <section className="ed-tldr" aria-label="核心摘要">
+          <div className="ed-tldr-head">
+            <span className="ed-badge">TL;DR · 核心结论</span>
+            <span className="ed-tldr-hint">
+              {locale === 'en' ? '30-second takeaway' : '30 秒读完这篇复盘'}
+            </span>
+          </div>
+          <p>{post.description}</p>
+        </section>
+
+        <Body />
+
+        <section className="ed-stack-section" aria-label="文章标签与边界说明">
+          <div className="ed-pills">
+            {post.tags.map((tag) => (
+              <span className="ed-pill" key={tag}>
+                #{tag}
+              </span>
+            ))}
+          </div>
+          <p className="ed-note">
+            {post.footerNote ?? '工程复盘记录，所有实现细节均可在对应开源仓库中核验。'}
+          </p>
+        </section>
+
+        <DetailCompactAgentBar
+          label={
+            locale === 'en'
+              ? 'Want to trace this writeup back to the actual repository code?'
+              : '想对照这篇复盘直接翻真实仓库源码或追问工程取舍？'
+          }
+          buttonText={locale === 'en' ? '✦ Ask Agent →' : '✦ 问 Agent 源码 →'}
+          prompt={`关于博客文章《${post.title}》，请结合对应项目仓库的真实代码，帮我总结最核心的工程亮点与架构取舍。`}
+        />
+
+        {nextPost && (
+          <DetailNextCard
+            kicker="NEXT ARTICLE"
+            title={nextPost.title}
+            to={`/blog/${nextPost.slug}`}
+          />
+        )}
+
+        <DetailFooter
+          left="© 2026 Lueyu · Engineering Notes"
+          secondaryTo="/blog"
+          secondaryLabel={locale === 'en' ? 'All writing' : '全部文章'}
+        />
+      </article>
     </main>
   )
 }

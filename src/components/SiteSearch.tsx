@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { searchSite, type SiteSearchResult } from '../lib/siteSearch'
+import { useLocale } from '../lib/locale'
+import { getSiteCopy } from '../lib/siteCopy'
 import '../search.css'
 
 const KIND_LABELS: Record<SiteSearchResult['kind'], string> = {
@@ -26,6 +28,8 @@ export default function SiteSearch() {
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const id = useId()
+  const locale = useLocale()
+  const copy = getSiteCopy(locale)
   const results = useMemo(() => searchSite(query), [query])
   const activeResult = results[activeIndex]
   const listId = `${id}-results`
@@ -33,7 +37,13 @@ export default function SiteSearch() {
   useEffect(() => {
     const hasOtherDialog = () => Array.from(document.querySelectorAll(
       'dialog[open], [role="dialog"], [role="alertdialog"]',
-    )).some((element) => element !== dialogRef.current && element.getClientRects().length > 0)
+    )).some((element) => {
+      if (element === dialogRef.current) return false
+      if (element.closest('[aria-hidden="true"], [inert]')) return false
+      const style = window.getComputedStyle(element)
+      if (style.display === 'none' || style.visibility === 'hidden') return false
+      return element.getClientRects().length > 0
+    })
     const openSearch = () => {
       const dialog = dialogRef.current
       if (!dialog || dialog.open || hasOtherDialog()) return
@@ -114,30 +124,31 @@ export default function SiteSearch() {
       <div className="site-search-panel">
         <header className="site-search-heading">
           <div>
-            <span className="site-search-eyebrow">QUICK FIND</span>
-            <h2 id={`${id}-title`}>搜索本站</h2>
+            <span className="site-search-eyebrow">{copy.search.eyebrow}</span>
+            <h2 id={`${id}-title`}>{copy.search.title}</h2>
           </div>
-          <button type="button" className="site-search-close" onClick={close} aria-label="关闭搜索">
+          <button type="button" className="site-search-close" onClick={close} aria-label={copy.search.closeAria}>
             <span aria-hidden="true">×</span>
           </button>
         </header>
 
         <div className="site-search-field">
-          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M3 3h10v10H3zM13 13h3v3h3v3" stroke="currentColor" strokeWidth="2" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
           </svg>
           <input
             ref={inputRef}
             id={`${id}-input`}
             type="search"
             role="combobox"
-            aria-label="搜索项目、经历与技术标签"
+            aria-label={copy.search.placeholder}
             aria-autocomplete="list"
             aria-expanded={isOpen}
             aria-controls={listId}
             aria-activedescendant={activeResult ? `${id}-${activeResult.id}` : undefined}
             aria-describedby={`${id}-help`}
-            placeholder="项目、经历、技术标签…"
+            placeholder={copy.search.placeholder}
             autoComplete="off"
             spellCheck={false}
             value={query}
@@ -162,8 +173,8 @@ export default function SiteSearch() {
         </div>
 
         <div className="site-search-summary" role="status" aria-live="polite" aria-atomic="true">
-          <span>{query.trim() ? 'SEARCH RESULTS' : 'EXPLORE THE SITE'}</span>
-          <span>{results.length} 个结果</span>
+          <span>{query.trim() ? copy.search.resultsHeader : copy.search.exploreHeader}</span>
+          <span>{copy.search.resultCount(results.length)}</span>
         </div>
         <div id={listId} className="site-search-results" role="listbox" aria-label="搜索结果">
           {results.map((result, index) => (
@@ -192,15 +203,15 @@ export default function SiteSearch() {
         </div>
         {results.length === 0 && (
           <div className="site-search-empty">
-            <span aria-hidden="true">[ ? ]</span>
-            <strong>还没有找到匹配内容</strong>
-            <p>试试 AIDR、React、Python，或减少关键词。</p>
+            <span aria-hidden="true">?</span>
+            <strong>{copy.search.emptyTitle}</strong>
+            <p>{copy.search.emptyHint}</p>
           </div>
         )}
         <footer id={`${id}-help`} className="site-search-help">
-          <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
-          <span><kbd>Enter</kbd> 打开</span>
-          <span><kbd>Esc</kbd> 关闭</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd> {copy.search.selectKey}</span>
+          <span><kbd>Enter</kbd> {copy.search.openKey}</span>
+          <span><kbd>Esc</kbd> {copy.search.closeKey}</span>
           <span className="site-search-shortcut"><kbd>Ctrl / ⌘ K</kbd></span>
         </footer>
       </div>

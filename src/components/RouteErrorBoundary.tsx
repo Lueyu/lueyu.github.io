@@ -1,4 +1,6 @@
 import { isRouteErrorResponse, Link, useRouteError } from "react-router"
+import { useLocale } from "../lib/locale"
+import { getSiteCopy } from "../lib/siteCopy"
 
 const CHUNK_FAIL =
   /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i
@@ -15,20 +17,14 @@ export function clearChunkReloadFlag() {
   try {
     sessionStorage.removeItem(RELOAD_FLAG)
   } catch {
-    // sessionStorage unavailable (private mode etc.) — the guard simply never trips
+    // sessionStorage unavailable (private mode etc.)
   }
 }
 
-/**
- * Root errorElement: a failed dynamic-import after a redeploy means the browser
- * is holding a stale page that references chunks whose hashes no longer exist
- * on the server. One hard reload pulls the fresh index and fixes the visitor
- * transparently; the sessionStorage guard keeps a persistently broken deploy
- * from turning into a reload loop, and successful navigations clear the flag
- * (see RouteFrame).
- */
 export default function RouteErrorBoundary() {
   const error = useRouteError()
+  const locale = useLocale()
+  const copy = getSiteCopy(locale)
 
   if (isChunkLoadError(error)) {
     try {
@@ -38,40 +34,32 @@ export default function RouteErrorBoundary() {
         return null
       }
     } catch {
-      // no sessionStorage — fall through to the manual error UI below
+      // Fall through to manual error card
     }
   }
 
   const notFound = isRouteErrorResponse(error) && error.status === 404
 
   return (
-    <main className="not-found-page">
-      <p>{notFound ? "ERROR 404" : "RUNTIME ERROR"}</p>
-      <h1>
-        {notFound ? (
-          <>
-            SECRET LEVEL
-            <br />
-            NOT FOUND.
-          </>
-        ) : (
-          <>
-            PAGE CRASHED.
-            <br />
-            TRY AGAIN.
-          </>
-        )}
-      </h1>
-      <div className="error-actions">
-        <button
-          className="pixel-button contact-button"
-          onClick={() => window.location.reload()}
-        >
-          <span>RELOAD</span>
-        </button>
-        <Link className="pixel-button contact-button" to="/">
-          <span>BACK TO HOME</span>
-        </Link>
+    <main id="project-content" tabIndex={-1} className="modern-error-page">
+      <div className="modern-error-card">
+        <span className="modern-error-badge">
+          {notFound ? copy.error.notFoundBadge : copy.error.crashBadge}
+        </span>
+        <h1>{notFound ? copy.error.notFoundTitle : copy.error.crashTitle}</h1>
+        <p>{notFound ? copy.error.notFoundDesc : copy.error.crashDesc}</p>
+        <div className="modern-error-actions">
+          <button
+            type="button"
+            className="modern-btn-primary"
+            onClick={() => window.location.reload()}
+          >
+            {copy.error.reload}
+          </button>
+          <Link className="modern-btn-ghost" to="/">
+            {copy.error.backHome}
+          </Link>
+        </div>
       </div>
     </main>
   )

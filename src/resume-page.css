@@ -36,6 +36,7 @@
 .cv-entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
 .cv-page h3 { min-width: 0; font-size: 18px; font-weight: 700; line-height: 1.6; }
 .cv-page h3 > span { font-size: 15px; font-weight: 400; color: var(--muted); }
+.cv-intern-badge { display: inline-flex; align-items: center; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft, color-mix(in srgb, var(--red) 13%, transparent)); color: var(--accent, var(--red)); font: 600 11.5px/1.6 var(--sans); font-style: normal; vertical-align: 1px; }
 .cv-date { flex: 0 0 auto; padding: 2px 8px; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 4px; color: var(--muted); font: 12px/1.6 ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cv-page .cv-location { margin-top: 4px; font-size: 13px; line-height: 1.8; color: var(--muted); }
 .cv-entry-copy { margin-top: 8px; color: var(--muted); font-size: 15px; line-height: 1.85; }

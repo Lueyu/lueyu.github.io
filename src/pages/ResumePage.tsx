@@ -78,9 +78,25 @@ export default function ResumePage() {
           <h2 id="cv-experience-title">Experience</h2>
           <ol className="cv-timeline">
             {RESUME_EXPERIENCE.map(job => <li key={job.company} className={job.current ? 'is-current' : undefined}>
-              <div className="cv-entry-head"><h3>{job.title} <span>· {job.company}</span></h3><span className="cv-date">{job.period}</span></div>
+              <div className="cv-entry-head">
+                <h3>
+                  {job.title}
+                  {job.internship && <em className="cv-intern-badge">实习</em>}
+                  <span> · {job.company}</span>
+                </h3>
+                <span className="cv-date">{job.period}</span>
+              </div>
               {job.location && <p className="cv-location">{job.location}</p>}
               <div className="cv-entry-copy">{job.points.map(point => <p key={point}>{point}</p>)}</div>
+              {job.links && job.links.length > 0 && (
+                <div className="cv-entry-links">
+                  {job.links.map(link => (
+                    <a key={link.href} className="cv-ext-link" href={link.href} target="_blank" rel="noopener noreferrer">
+                      {link.label} <span aria-hidden="true">↗</span>
+                    </a>
+                  ))}
+                </div>
+              )}
             </li>)}
           </ol>
         </section>
@@ -91,6 +107,15 @@ export default function ResumePage() {
               <div className="cv-entry-head"><h3>{project.name} <span>· {project.role}</span></h3><span className="cv-date">{project.period}</span></div>
               <div className="cv-entry-copy">{project.points.map(point => <p key={point}>{point}</p>)}</div>
               {project.href && <Link className="cv-project-link" to={project.href}>查看项目 <span aria-hidden="true">↗</span></Link>}
+              {project.links && project.links.length > 0 && (
+                <div className="cv-entry-links">
+                  {project.links.map(link => (
+                    <a key={link.href} className="cv-ext-link" href={link.href} target="_blank" rel="noopener noreferrer">
+                      {link.label} <span aria-hidden="true">↗</span>
+                    </a>
+                  ))}
+                </div>
+              )}
             </li>)}
           </ol>
         </section>

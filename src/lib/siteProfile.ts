@@ -3,12 +3,32 @@ export interface FeaturedProject {
   slug: string;
   eyebrow: string;
   title: string;
+  formerTitle?: string;
   role: string;
+  shortSummary: string;
+  homeMeta: string;
   description: string;
   highlights: string[];
   details: string;
   tags: string[];
   color: "red" | "green" | "blue";
+}
+
+export interface ExternalLinkItem {
+  label: string;
+  href: string;
+}
+
+export interface WorkProject {
+  id: string;
+  eyebrow: string;
+  title: string;
+  role: string;
+  period: string;
+  description: string;
+  highlights: string[];
+  tags: string[];
+  links: ExternalLinkItem[];
 }
 
 export interface ExperienceEntry {
@@ -22,45 +42,91 @@ export interface ExperienceEntry {
 export const FEATURED_PROJECTS: FeaturedProject[] = [
   {
     number: "01",
+    slug: "agent-interview",
+    eyebrow: "AI INTERVIEW WORKBENCH",
+    title: "CareerPilot",
+    formerTitle: "原 Agent Interview",
+    role: "FLAGSHIP PROJECT",
+    shortSummary:
+      "围绕 Agent 工作台与开源题库打造的面试准备系统：双档模型 Auto 路由、真实作答证据链复盘，以及每日双闸门自动发布管道。",
+    homeMeta: "Auto 路由 · 161 题开源题库 · 流式推理",
+    description:
+      "围绕 AI Agent 工作台与开源题库构建的面试准备系统：涵盖 8 大主题 161 道真实考点、五模块题卡与双闸门自动发布管道，学习助手通过双档 Auto 模型路由与真实作答证据链驱动练习与复盘。",
+    highlights: [
+      "8 大主题 161 题五模块题卡，由 Agent 管道自动选题、生成并经构建与泄漏双闸门发布",
+      "学习助手双档 Auto 路由：跨岗位盲测 19/24，项目代码行 Recall@8 提升至 78%",
+      "推理模型 thinking 流式先可见，真实作答证据链驱动结构化复盘报告",
+    ],
+    details:
+      "覆盖 RAG、工具调用（MCP）、上下文工程、评测、系统设计、算法、业务与推理八条线；从早期纯题库演进为以 Agent 工作台为核心的面试准备系统，将资料库、能力对标、模拟面试与每日自测连成一条可度量、可复盘的闭环。",
+    tags: ["RAG", "MCP", "EVAL", "AUTO-ROUTING"],
+    color: "blue",
+  },
+  {
+    number: "02",
     slug: "aidr",
     eyebrow: "AI DATA RESILIENCE",
     title: "AIDR",
     role: "DEEP CONTRIBUTOR",
+    shortSummary:
+      "从真实工具调用图推导 Agent 的爆炸半径，把 Agent 与其数据世界绑定成保护组，实现单命令 K8s 部署与原子恢复。",
+    homeMeta: "14 Pod · K8s / OTel",
     description:
       "面向 AI 智能体时代的数据保护平台：从真实的工具调用行为推导每个 Agent 的爆炸半径，把 Agent 与它的数据世界绑成一个保护组，原子恢复。",
-    highlights: ["保护单位从存储对象升级为 Agent 的数据世界", "依赖自动推导，观测与保护共享同一张图"],
+    highlights: [
+      "保护单位从存储对象升级为 Agent 的数据世界，观测与保护共享同一张图",
+      "14 Pod 全栈单命令迁入 Kubernetes，集群内昇腾推理与 357 项 E2E 全通",
+    ],
     details:
       "传统备份看得见数据库与卷，看不见 Agent 的数据世界。AIDR 把工具调用图当作依赖关系的唯一真相源，观测（OpenTelemetry / Langfuse）与保护共享同一张图，备份引擎可插拔——企业存储与开源 restic 走同一套四端点契约；整套栈（含 vLLM · 昇腾 Ascend910B 的集群内推理）单命令部署进 Kubernetes，14 个 Pod 全栈自包含。",
     tags: ["OTEL", "LANGFUSE", "RESTIC", "K8S"],
     color: "red",
   },
   {
-    number: "02",
+    number: "03",
     slug: "squabble",
     eyebrow: "OPEN-SOURCE AGENT WORKBENCH",
     title: "Squabble",
     role: "INDEPENDENT PROJECT",
+    shortSummary:
+      "自托管多 Agent 投研工作台：多空与批评者辩论经风控硬门沉淀为 14 节研报与版本化记忆，内置双语财报 RAG 检索。",
+    homeMeta: "Multi-Agent · Electron",
     description:
       "自托管的开源投资研究工作台：多头、空头与批评者围绕持仓辩论，风控规则作为硬门，产出正反论点完整保留的 14 节研报与版本化研究记忆，模拟盘只执行你确认过的策略。",
-    highlights: ["多空辩论、批评者与风控硬门沉淀为 14 节研报", "研究记忆版本化：论点、依据、反证、失效条件", "投委会（Council）审批候选策略，财报资料库提供双语证据检索"],
+    highlights: [
+      "多空辩论、批评者与风控硬门沉淀为 14 节研报与版本化研究记忆",
+      "投委会（Council）审批候选策略，财报资料库盲重排将答案正确性提至 90.55%",
+    ],
     details:
       "美股、港股与 A 股持仓管理，内置多币种折算；投资理事会（Council）7 种成员模板、2–6 人辩论，结论经投委会审批后进模拟盘；财报资料库用双语证据段落排序回答引用问题，缺项自动回退 SEC EDGAR；可接入本地 CLI 研究 Agent（Codex、Claude Code 等）与外部 MCP 助手；桌面版内置 PostgreSQL，Docker 一键自托管，零埋点。",
     tags: ["REACT", "NESTJS", "POSTGRES", "ELECTRON"],
     color: "green",
   },
+];
+
+/**
+ * Enterprise / company infrastructure projects shown ONLY on /projects and /resume.
+ * Intentionally excluded from the Homepage (/) per owner preference.
+ */
+export const WORK_PROJECTS: WorkProject[] = [
   {
-    number: "03",
-    slug: "agent-interview",
-    eyebrow: "AI AGENT INTERVIEW PREP",
-    title: "Agent Interview",
-    role: "OPEN QUESTION BANK",
+    id: "open-ebackup-oceanprotect",
+    eyebrow: "ENTERPRISE INFRASTRUCTURE · HUAWEI",
+    title: "Huawei OceanProtect / open-eBackup",
+    role: "基础设施研发 · 基础平台 PL",
+    period: "2024 — 至今",
     description:
-      "开源 AI Agent 面试题库：8 大主题、161 道真实考点，每题五模块题卡（30 秒电梯稿 / 通俗类比 / 详细拆解 / 面试官追问 / 术语卡 + 自测），由 Agent 管道自动选题、写卡、构建校验，零错误才入库发布。",
-    highlights: ["8 大主题 161 题，每题五模块题卡", "Agent 管道自动采集、生成、构建校验，双闸门发布", "学习助手双档 Auto 路由：跨岗位盲测 19/24，项目代码行 Recall@8 78%"],
-    details:
-      "题库覆盖 RAG、工具调用（MCP）、上下文工程、评测、系统设计、算法、业务与推理八条线；每天从真实面经管道挑选新题按规格生成，构建与泄漏扫描双闸门把关后自动发布到 agent-interview.icu，掌握度随 22:00 自测与失分记录自动演进。",
-    tags: ["RAG", "MCP", "EVAL", "AUTOMATION"],
-    color: "blue",
+      "参与华为企业级数据保护产品 OceanProtect 及其开源备份软件 open-eBackup 的基础设施研发，聚焦后端服务与 Kubernetes 底座，负责集群安装、部署、升级全链路与核心中间件供应。",
+    highlights: [
+      "后端与 Kubernetes 基础设施研发：支撑企业级高扩展备份集群的稳定运行与平台治理",
+      "安装、部署与平滑升级链路：建设自动化交付与版本演进能力，保障生产环境可靠落地",
+      "中间件供应与自动化底座：负责核心中间件的容器化编排、资源供给与运维能力建设",
+    ],
+    tags: ["KUBERNETES", "BACKEND", "INSTALL / UPGRADE", "MIDDLEWARE", "C++"],
+    links: [
+      { label: "open-eBackup 开源仓库 (GitCode)", href: "https://gitcode.com/eBackup/open-eBackup" },
+      { label: "Huawei OceanProtect 产品页", href: "https://e.huawei.com/cn/products/storage/oceanprotect" },
+    ],
   },
 ];
 
@@ -70,13 +136,13 @@ export const OTHER_EXPERIENCE: ExperienceEntry[] = [
     company: "Huawei",
     title: "Infrastructure & Automation",
     description:
-      "参与智能数据存储基础设施与关键特性研发，负责测试自动化基础设施、CI/CD 构建链路与团队交付协作。",
+      "参与智能数据存储与数据保护基础设施研发（后端与 Kubernetes、安装部署升级链路、中间件供应与测试自动化），担任基础平台 PL。",
     tags: ["KUBERNETES", "C++", "AUTOMATION"],
   },
   {
     period: "2023 — 2024",
     company: "Subaru R&D",
-    title: "Driver Research Platform",
+    title: "Driver Research Platform · Intern",
     description:
       "构建数据与访问密集型云应用，结合视觉、文本与驾驶模拟进行用户意图分析，支持研究决策。",
     tags: ["PYTHON", "OPENCV", "REACT", "DJANGO"],
@@ -86,15 +152,16 @@ export const OTHER_EXPERIENCE: ExperienceEntry[] = [
     company: "Earlier Work",
     title: "Internships & Research",
     description:
-      "在 Irdelta、CryoHub 与研究实验室完成自动化测试、全栈数据工具及机器学习相关项目。",
+      "在 Irdeto、CryoHub 与研究实验室完成自动化测试、全栈数据工具及机器学习相关项目。",
     tags: ["APPIUM", "FULL-STACK", "ML"],
   },
 ];
 
 export const HOME_SECTIONS = [
   { id: "home", title: "HERO" },
-  { id: "blog", title: "BLOG" },
   { id: "work", title: "WORK" },
+  { id: "experience", title: "EXPERIENCE" },
+  { id: "blog", title: "BLOG" },
   { id: "contact", title: "CONTACT" },
 ] as const;
 
@@ -104,29 +171,29 @@ export const PROJECT_SLUGS = FEATURED_PROJECTS.map((project) => project.slug);
 
 const PROFILE_SUMMARY = {
   name: "Lueyu",
-  role: "程序员，专注 AI Agent 方向",
-  current: "Huawei · Infrastructure & Automation（2024 至今）",
+  role: "程序员，专注 AI Agent 与系统工程",
+  current: "Huawei · 工程师A / 基础平台 PL（2024 至今）",
   previous: "Subaru R&D · Driver Research Platform（2023–2024）",
   focus: [
     "Agent 规划、工具调用与多智能体协作",
     "真实业务场景的软件工程实践与系统思考",
-    "围绕模型能力、人机协作与开发体验的技术实验",
+    "Kubernetes 基础设施、安装部署升级与中间件供应",
   ],
   based: "China",
 };
 
 const PROFILE_SKILLS = [
   "AI Agent：规划 / 工具调用 / 多智能体协作",
-  "LLM 集成与评测",
+  "LLM 集成、路由与离线评测",
   "TypeScript · React · Node · NestJS",
   "Python · OpenCV · Django",
-  "Kubernetes · CI/CD · 测试自动化",
+  "Kubernetes · 安装部署升级 · 中间件供应 · CI/CD",
   "可观测性：OpenTelemetry · Langfuse",
 ];
 
 const PROFILE_CONTACT = {
   email: "lueyuwang@gmail.com",
-  messageForm: "聊天窗顶部「留言」按钮（由本 Agent 转交）",
+  messageForm: "首页底部对话栏或顶栏 Agent 中的留言表单（由我帮你转交）",
 };
 
 const PROFILE_FIELDS = ["summary", "projects", "experience", "skills", "contact", "all"] as const;
@@ -154,7 +221,7 @@ export function getProfile(field: string): { ok: boolean; summary: string; data?
       data = PROFILE_SUMMARY;
       break;
     case "projects":
-      data = FEATURED_PROJECTS.map(projectBrief);
+      data = [...FEATURED_PROJECTS.map(projectBrief), ...WORK_PROJECTS];
       break;
     case "experience":
       data = OTHER_EXPERIENCE;
@@ -168,7 +235,7 @@ export function getProfile(field: string): { ok: boolean; summary: string; data?
     default:
       data = {
         summary: PROFILE_SUMMARY,
-        projects: FEATURED_PROJECTS.map(projectBrief),
+        projects: [...FEATURED_PROJECTS.map(projectBrief), ...WORK_PROJECTS],
         experience: OTHER_EXPERIENCE,
         skills: PROFILE_SKILLS,
         contact: PROFILE_CONTACT,

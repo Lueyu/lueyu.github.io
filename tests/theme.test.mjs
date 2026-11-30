@@ -63,8 +63,8 @@ function assertAppearance(env, theme) {
   const night = theme === 'night'
   assert.equal(env.root.classList.contains('night'), night)
   assert.equal(env.root.style.colorScheme, night ? 'dark' : 'light')
-  assert.equal(env.root.style.backgroundColor, night ? '#17212c' : '#f4f0e6')
-  assert.equal(env.themeColor.content, night ? '#17212c' : '#f4f0e6')
+  assert.equal(env.root.style.backgroundColor, night ? '#11161f' : '#f6f3ec')
+  assert.equal(env.themeColor.content, night ? '#11161f' : '#f6f3ec')
 }
 
 const initialCases = [
@@ -143,6 +143,6 @@ test('the HTML document provides a dark canvas before any script runs', () => {
   const root = html.match(/<html\b[^>]*>/)[0]
   assert.match(root, /class="[^"]*\bnight\b/)
   assert.match(root, /color-scheme:\s*dark/)
-  assert.match(root, /background-color:\s*#17212c/)
-  assert.match(html, /<meta name="theme-color" content="#17212c"/)
+  assert.match(root, /background-color:\s*#11161f/)
+  assert.match(html, /<meta name="theme-color" content="#11161f"/)
 })

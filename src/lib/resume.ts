@@ -1,9 +1,9 @@
-import { FEATURED_PROJECTS } from "./siteProfile"
+import { FEATURED_PROJECTS, WORK_PROJECTS, type ExternalLinkItem } from "./siteProfile"
 
 export const RESUME_META = {
   name: "王略宇",
-  role: "AI Agent Engineer",
-  roleNote: "工程师A·基础平台PL · 华为",
+  role: "AI Agent & Systems Engineer",
+  roleNote: "工程师A · 基础平台 PL · 华为",
   location: "底特律 → 中国",
   email: "lueyuw@umich.edu",
   site: "https://lueyu.github.io",
@@ -12,7 +12,7 @@ export const RESUME_META = {
 }
 
 export const RESUME_SUMMARY =
-  "专注 AI Agent、基础设施与软件工程。密歇根大学电子与计算机工程硕士（GPA 4.0），计算机科学本科（GPA 3.73）。目前在华为从事基础设施与自动化研发，曾在斯巴鲁研究院开发计算机视觉与全栈工具，在 Irdeto、博世及密歇根大学实验室参与自动化测试、智能应用与安全研究。"
+  "专注 AI Agent、系统工程与云原生基础设施。密歇根大学电子与计算机工程硕士（GPA 4.0），计算机科学本科（GPA 3.73）。目前在华为从事 OceanProtect / open-eBackup 数据保护基础设施研发（后端与 Kubernetes、安装部署升级链路、中间件供应），曾在斯巴鲁研究院开发计算机视觉与全栈工具，在 Irdeto、博世及密歇根大学实验室参与自动化测试、智能应用与安全研究。"
 
 export const RESUME_EDUCATION = [
   {
@@ -31,19 +31,41 @@ export const RESUME_EDUCATION = [
   },
 ]
 
-export const RESUME_EXPERIENCE = [
+export interface ResumeExperienceItem {
+  company: string
+  title: string
+  internship?: boolean
+  location: string
+  period: string
+  current: boolean
+  points: string[]
+  tags: string[]
+  links?: ExternalLinkItem[]
+}
+
+export const RESUME_EXPERIENCE: ResumeExperienceItem[] = [
   {
     company: "Huawei · 华为",
-    title: "工程师A·基础平台PL",
+    title: "工程师A · 基础平台 PL",
+    internship: false,
     location: "",
     period: "2024 — 至今",
     current: true,
-    points: ["参与智能数据存储基础设施与关键特性研发，负责测试自动化基础设施、CI/CD 构建链路与团队交付协作。"],
-    tags: ["KUBERNETES", "C++", "AUTOMATION"],
+    points: [
+      "参与华为企业级数据保护产品 OceanProtect 及其开源备份软件 open-eBackup 的基础设施研发，聚焦后端服务与 Kubernetes 集群底座",
+      "负责产品安装、部署与平滑升级全链路工程化建设，以及核心中间件的容器化供应与配置治理",
+      "负责测试自动化基础设施、CI/CD 构建交付链路与团队协作落地",
+    ],
+    tags: ["KUBERNETES", "BACKEND", "INSTALL / UPGRADE", "MIDDLEWARE", "C++", "AUTOMATION"],
+    links: [
+      { label: "open-eBackup (GitCode)", href: "https://gitcode.com/eBackup/open-eBackup" },
+      { label: "Huawei OceanProtect", href: "https://e.huawei.com/cn/products/storage/oceanprotect" },
+    ],
   },
   {
     company: "Subaru Research and Development, Inc.",
     title: "ADAS 工程师",
+    internship: true,
     location: "底特律，密歇根",
     period: "2023 — 2024",
     current: false,
@@ -58,6 +80,7 @@ export const RESUME_EXPERIENCE = [
   {
     company: "Irdeto USA, Inc.",
     title: "软件工程师",
+    internship: true,
     location: "底特律，密歇根",
     period: "2023.01 — 2023.04",
     current: false,
@@ -70,6 +93,7 @@ export const RESUME_EXPERIENCE = [
   {
     company: "博世中国",
     title: "软件工程师",
+    internship: true,
     location: "上海",
     period: "2021.05 — 2021.08",
     current: false,
@@ -83,6 +107,7 @@ export const RESUME_EXPERIENCE = [
   {
     company: "密歇根大学安全云制造实验室",
     title: "研究助理",
+    internship: true,
     location: "安娜堡，密歇根",
     period: "2020.01 — 2021.01",
     current: false,
@@ -94,23 +119,33 @@ export const RESUME_EXPERIENCE = [
   },
 ]
 
-interface ResumeProject {
+export interface ResumeProject {
   name: string
   role: string
   period: string
   current: boolean
   href?: string
+  links?: ExternalLinkItem[]
   points: string[]
   tags: string[]
 }
 
 export const RESUME_PROJECTS: ResumeProject[] = [
-  ...FEATURED_PROJECTS.map(project => ({
-    name: project.title,
-    role: project.slug === 'aidr' ? '深度参与' : '独立项目',
-    period: '进行中',
+  ...FEATURED_PROJECTS.map((project) => ({
+    name: project.formerTitle ? `${project.title}（${project.formerTitle}）` : project.title,
+    role: project.slug === "aidr" ? "深度参与" : "独立项目",
+    period: "进行中",
     current: true,
     href: `/projects/${project.slug}`,
+    points: [project.description, ...project.highlights],
+    tags: project.tags,
+  })),
+  ...WORK_PROJECTS.map((project) => ({
+    name: project.title,
+    role: project.role,
+    period: project.period,
+    current: true,
+    links: project.links,
     points: [project.description, ...project.highlights],
     tags: project.tags,
   })),
@@ -126,24 +161,13 @@ export const RESUME_PROJECTS: ResumeProject[] = [
     ],
     tags: ["REACT", "NODE.JS", "CRYO-EM"],
   },
-  {
-    name: "网页与网络安全",
-    role: "开发",
-    period: "2022.03 — 2022.05",
-    current: false,
-    points: [
-      "HTTP 中间人攻击模拟（Go），拦截和篡改模拟银行汇款地址",
-      "Web 安全漏洞模拟：SQL 注入、XSS、CSRF（JavaScript, MySQL）",
-    ],
-    tags: ["GO", "SECURITY"],
-  },
 ]
 
 export const RESUME_SKILLS = [
-  "编程语言：Python · C++ · Java · HTML/CSS/JavaScript · Go",
-  "框架与工具：Vue · React · Flask · Django · Selenium/Appium · Linux · Docker · SQL · Node.js · OpenCV · Matlab · Simulink",
-  "语言：普通话（母语）· 英语 · 日语",
-  "证书：JLPT N2",
+  "编程语言：Python · C++ · TypeScript · Java · Go · SQL",
+  "AI 与工程：AI Agent 编排 · RAG 与离线评测 · OpenTelemetry · Langfuse · MCP",
+  "云原生与框架：Kubernetes · Docker · 安装部署升级 · 中间件供应 · React · NestJS · Django · Flask",
+  "语言：普通话（母语）· 英语 · 日语（JLPT N2）",
 ]
 
 export const RESUME_HONORS = [

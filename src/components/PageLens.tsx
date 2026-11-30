@@ -68,7 +68,7 @@ export default function PageLens() {
     const onClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       if (!target || typeof target.closest !== "function") return;
-      if (target.closest(".floating-agent, .lens-popover, .lens-button, .lens-mode-hint")) return;
+      if (target.closest(".floating-agent, .agent-drawer-panel, .avc-modal, .px-lightbox, .ed-arch-modal, .lens-popover, .lens-button, .lens-mode-hint")) return;
       if (target.closest("a, button, input, textarea, select, label, details, summary")) return;
       const selection = window.getSelection?.()?.toString();
       if (selection && selection.trim()) return;
@@ -248,7 +248,7 @@ export default function PageLens() {
       {isActive && !popover ? (
         <div className="lens-mode-hint" role="status">
           <i aria-hidden="true" />
-          LENS MODE · 点选任意区块，Esc 退出
+          点击页面任意区块听 AI 讲解 · Esc 退出
         </div>
       ) : null}
 

@@ -2,28 +2,118 @@ import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import ThemeToggle from './ThemeToggle'
 import { setTheme } from '../lib/theme'
+import { toggleLocale, useLocale } from '../lib/locale'
+import { setDrawerOpen, useAgentSession } from '../lib/useAgentSession'
+import { getSiteCopy } from '../lib/siteCopy'
 import '../navigation.css'
 
 export default function SiteHeader() {
   const navigate = useNavigate()
   const location = useLocation()
+  const locale = useLocale()
+  const session = useAgentSession()
+  const copy = getSiteCopy(locale)
+
   useEffect(() => {
-    const openResume = () => { void navigate('/resume') }
-    const applyTheme = (event: Event) => { const mode = (event as CustomEvent<string>).detail; if (mode === 'day' || mode === 'night') setTheme(mode) }
+    const openResume = () => {
+      void navigate('/resume')
+    }
+    const applyTheme = (event: Event) => {
+      const mode = (event as CustomEvent<string>).detail
+      if (mode === 'day' || mode === 'night') setTheme(mode)
+    }
     window.addEventListener('lueyu:open-resume', openResume)
     window.addEventListener('lueyu-agent:set-theme', applyTheme)
-    return () => { window.removeEventListener('lueyu:open-resume', openResume); window.removeEventListener('lueyu-agent:set-theme', applyTheme) }
+    return () => {
+      window.removeEventListener('lueyu:open-resume', openResume)
+      window.removeEventListener('lueyu-agent:set-theme', applyTheme)
+    }
   }, [navigate])
-  return <>
-    <a className="site-skip-link" href={location.pathname === '/' ? '#main-content' : '#project-content'}>跳到正文</a>
-    <header className="reading-header"><nav aria-label="主要导航" className="reading-nav">
-      <Link className="reading-brand" to="/#home" aria-label="Lueyu 首页"><span aria-hidden="true">L</span><b>LUEYU</b></Link>
-      <Link to="/projects" aria-current={location.pathname.startsWith('/projects') ? 'location' : undefined}>项目</Link>
-      <Link to="/blog" aria-current={location.pathname.startsWith('/blog') ? 'page' : undefined}>博客</Link>
-      <Link to="/resume" aria-current={location.pathname === '/resume' ? 'page' : undefined}>简历</Link>
-      <span className="reading-nav-divider" aria-hidden="true" />
-      <button type="button" className="reading-search" aria-label="搜索网站" title="搜索网站 (/ 或 Ctrl+K)" onClick={() => window.dispatchEvent(new CustomEvent('lueyu:open-search'))}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 3h9v9H3zM12 12l5 5" /></svg><kbd>/</kbd></button>
-      <ThemeToggle />
-    </nav></header>
-  </>
+
+  function handleAgentTrigger() {
+    if (location.pathname === '/') {
+      const composer = document.getElementById('home-agent-input') as HTMLInputElement | null
+      if (composer) {
+        composer.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        window.setTimeout(() => composer.focus({ preventScroll: true }), 320)
+        return
+      }
+    }
+    setDrawerOpen(!session.drawerOpen)
+  }
+
+  return (
+    <>
+      <a className="site-skip-link" href={location.pathname === '/' ? '#main-content' : '#project-content'}>
+        {copy.nav.skipToContent}
+      </a>
+      <header className="reading-header">
+        <nav aria-label="主要导航" className="reading-nav">
+          <Link
+            className="reading-avatar-link"
+            to="/#home"
+            aria-label={copy.nav.homeAria}
+            title={copy.nav.homeAria}
+          >
+            <img src="/images/avatar.png" alt="Lueyu" width={30} height={30} />
+          </Link>
+          <Link
+            className="pill-nav-link"
+            to="/projects"
+            aria-current={location.pathname.startsWith('/projects') ? 'location' : undefined}
+          >
+            {copy.nav.projects}
+          </Link>
+          <Link
+            className="pill-nav-link"
+            to="/blog"
+            aria-current={location.pathname.startsWith('/blog') ? 'page' : undefined}
+          >
+            {copy.nav.blog}
+          </Link>
+          <Link
+            className="pill-nav-link"
+            to="/resume"
+            aria-current={location.pathname === '/resume' ? 'page' : undefined}
+          >
+            {copy.nav.resume}
+          </Link>
+          <span className="reading-nav-divider" aria-hidden="true" />
+          <button
+            type="button"
+            className="pill-nav-link pill-nav-agent"
+            onClick={handleAgentTrigger}
+            title={copy.nav.agentTitle}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z" />
+            </svg>
+            <span>{copy.nav.agent}</span>
+          </button>
+          <button
+            type="button"
+            className="pill-icon-button"
+            aria-label={copy.nav.searchLabel}
+            title={`${copy.nav.searchLabel} (/ · Ctrl+K)`}
+            onClick={() => window.dispatchEvent(new CustomEvent('lueyu:open-search'))}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="pill-icon-button pill-lang-button"
+            onClick={toggleLocale}
+            aria-label={locale === 'zh-CN' ? 'Switch to English' : '切换为中文'}
+            title={locale === 'zh-CN' ? 'Switch to English' : '切换为中文'}
+          >
+            {locale === 'zh-CN' ? 'EN' : '中'}
+          </button>
+          <ThemeToggle />
+        </nav>
+      </header>
+    </>
+  )
 }

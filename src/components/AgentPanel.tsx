@@ -1,430 +1,360 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import {
-  AgentError,
-  clearWire,
-  leaveMessage,
-  loadWire,
-  saveWire,
-  trimWire,
-  type ToolResult,
-  type WireMessage,
-} from "../lib/agent";
-import { runAgentTurn, type AgentPhase } from "../lib/agentRuntime";
-import { formatToolCall, registerFormLauncher, toolKind } from "../lib/agentTools";
-
-const QUICK_QUESTS = [
-  { label: "他是做什么的", question: "Lueyu 是做什么的？给我个快速介绍。" },
-  { label: "面试官导览", question: "" },
-  { label: "带我逛逛项目", question: "带我看看他最拿得出手的项目。" },
-  { label: "帮我留言", question: "我想给 Lueyu 留言，帮我打开表单。" },
-];
-
-const WELCOME_TEXT =
-  "你好，我是 Lueyu 的个人 Agent，有点小傲娇，常驻这个页面右下角。\n想了解他、想逛项目、想让我翻翻他的代码都行。页面上还有个放大镜，点哪儿我讲哪儿。\n哼，试试就试试。";
-
-interface FormState {
-  name: string;
-  contact: string;
-  body: string;
-}
-
-const EMPTY_FORM: FormState = { name: "", contact: "", body: "" };
-
-type PanelItem =
-  | { key: string; kind: "user"; text: string; wireIndex: number }
-  | { key: string; kind: "agent"; text: string; wireIndex: number }
-  | { key: string; kind: "thought"; text: string; wireIndex: number }
-  | { key: string; kind: "trace"; label: string; read: boolean; state: "run" | "ok" | "fail"; summary?: string };
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function deriveItems(wire: WireMessage[], isRunning: boolean): PanelItem[] {
-  const results = new Map<string, ToolResult>();
-  for (const message of wire) {
-    if (message.role === "tool") {
-      try {
-        results.set(message.tool_call_id, JSON.parse(message.content) as ToolResult);
-      } catch {
-        results.set(message.tool_call_id, { ok: false, summary: "结果解析失败" });
-      }
-    }
-  }
-  const items: PanelItem[] = [];
-  wire.forEach((message, index) => {
-    if (message.role === "user") {
-      items.push({ key: `u${index}`, kind: "user", text: message.content, wireIndex: index });
-      return;
-    }
-    if (message.role === "assistant") {
-      if (message.content.trim()) {
-        items.push({
-          key: `a${index}`,
-          kind: message.tool_calls?.length ? "thought" : "agent",
-          text: message.content,
-          wireIndex: index,
-        });
-      }
-      for (const call of message.tool_calls ?? []) {
-        const result = results.get(call.id);
-        const state = result ? (result.ok ? "ok" : "fail") : isRunning ? "run" : "fail";
-        items.push({
-          key: `t${index}-${call.id}`,
-          kind: "trace",
-          label: formatToolCall(call.name, call.arguments),
-          read: toolKind(call.name) === "read",
-          state,
-          summary: result?.summary,
-        });
-      }
-    }
-  });
-  return items;
-}
-
-function BubbleAvatar() {
-  return (
-    <div className="agent-bubble-avatar" aria-hidden="true">
-      <i />
-      <b />
-    </div>
-  );
-}
+  askAgent,
+  clearAgentHistory,
+  openMessageForm,
+  renderAgentBubbleText,
+  retryAgentPrompt,
+  setDrawerOpen,
+  setShowForm,
+  startInterviewTour,
+  stopAgent,
+  submitAgentMessage,
+  updateFormField,
+  useAgentSession,
+} from "../lib/useAgentSession";
+import { useLocale } from "../lib/locale";
+import { getSiteCopy } from "../lib/siteCopy";
+import { getRouteAgentProfile, type ContextualChip } from "../lib/pageContext";
+import AgentVisualCard from "./AgentVisualCard";
+import { FriendlyToolTrace, RichMessageText, TurnTelemetryMeta } from "./ChatMessageBody";
+import "../agent-drawer.css";
 
 export default function AgentPanel() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [wire, setWire] = useState<WireMessage[]>(() => loadWire());
-  const [notes, setNotes] = useState<{ id: string; text: string }[]>([]);
+  const session = useAgentSession();
+  const locale = useLocale();
+  const location = useLocation();
+  const copy = getSiteCopy(locale);
+  const routeProfile = useMemo(
+    () => getRouteAgentProfile(location.pathname, locale),
+    [location.pathname, locale],
+  );
   const [input, setInput] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const [phase, setPhase] = useState<AgentPhase | null>(null);
-  const [typing, setTyping] = useState<{ index: number; shown: number } | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const [formError, setFormError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
-  const wireRef = useRef(wire);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    saveWire(wire);
-    wireRef.current = wire;
-  }, [wire]);
+    document.body.classList.toggle("agent-panel-open", session.drawerOpen);
+    return () => {
+      document.body.classList.remove("agent-panel-open");
+    };
+  }, [session.drawerOpen]);
 
   useEffect(() => {
-    registerFormLauncher((draft) => {
-      setShowForm(true);
-      if (draft) setForm((prev) => ({ ...prev, body: draft }));
-    });
-    return () => registerFormLauncher(null);
-  }, []);
-
-  const items = deriveItems(wire, isSending);
+    if (!session.drawerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (document.querySelector(".avc-modal, .px-lightbox, .ed-arch-modal")) return;
+      setDrawerOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    const timer = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 180);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.clearTimeout(timer);
+    };
+  }, [session.drawerOpen]);
 
   useEffect(() => {
     const thread = threadRef.current;
-    if (thread) thread.scrollTop = thread.scrollHeight;
-  }, [items.length, notes.length, showForm, isSending, typing?.shown]);
-
-  function pushNote(text: string) {
-    setNotes((prev) => [...prev, { id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, text }]);
-  }
-
-  async function typeOut(text: string, wireIndex: number) {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const total = text.length;
-    if (total === 0) return;
-    const delay = Math.max(6, Math.min(26, Math.round(4200 / total)));
-    setTyping({ index: wireIndex, shown: 0 });
-    for (let shown = 0; shown < total; ) {
-      await sleep(delay);
-      shown = Math.min(total, shown + 1 + Math.floor(Math.random() * 2));
-      setTyping({ index: wireIndex, shown });
+    if (thread && session.drawerOpen) {
+      thread.scrollTop = thread.scrollHeight;
     }
-    setTyping(null);
-  }
+  }, [
+    session.drawerOpen,
+    session.items.length,
+    session.notes.length,
+    session.showForm,
+    session.isSending,
+    session.typing?.shown,
+  ]);
 
-  async function ask(question: string): Promise<void> {
-    const text = question.trim();
-    if (!text || isSending) return;
-    setInput("");
-    setIsSending(true);
-    setPhase("thinking");
-    wireRef.current = trimWire(wireRef.current);
-    try {
-      const result = await runAgentTurn(wireRef.current, text, {
-        onWire: (messages) => {
-          wireRef.current = [...wireRef.current, ...messages];
-          setWire(wireRef.current);
-        },
-        onPhase: (next) => setPhase(next),
-      });
-      setPhase("done");
-      await typeOut(result.reply, wireRef.current.length - 1);
-    } catch (error) {
-      const message = error instanceof AgentError ? error.message : "线路似乎不太对劲，你等会儿再发。";
-      pushNote(message);
-    } finally {
-      setTyping(null);
-      setPhase(null);
-      setIsSending(false);
-    }
-  }
-
-  function handleQuestClick(quest: (typeof QUICK_QUESTS)[number]): void {
-    if (!quest.question) {
-      window.dispatchEvent(new CustomEvent("lueyu-agent:start-tour"))
-      setIsOpen(false)
-      return
-    }
-    void ask(quest.question);
-  }
-
-  async function submitForm(): Promise<void> {
-    const body = form.body.trim();
-    if (body.length < 5) {
-      setFormError("留言内容至少 5 个字。");
+  function handleSend() {
+    if (session.isSending) {
+      stopAgent();
       return;
     }
-    setIsSubmitting(true);
-    setFormError("");
-    try {
-      await leaveMessage({ name: form.name.trim(), contact: form.contact.trim(), body });
-      setForm(EMPTY_FORM);
-      setShowForm(false);
-      pushNote("哼、勉强帮你转交了。他要是回你，记得感谢本 Agent。");
-    } catch (error) {
-      const message = error instanceof AgentError ? error.message : "留言没送出去，等会儿再试。";
-      setFormError(message);
-    } finally {
-      setIsSubmitting(false);
+    const trimmed = input.trim();
+    if (!trimmed) return;
+    setInput("");
+    void askAgent(trimmed);
+  }
+
+  function handleChipClick(chip: ContextualChip) {
+    if (chip.action === "tour") {
+      startInterviewTour();
+      return;
     }
-  }
-
-  function handleClear(): void {
-    if (!window.confirm("清空聊天记录？")) return;
-    clearWire();
-    wireRef.current = [];
-    setWire([]);
-    setNotes([]);
-    setShowForm(false);
-  }
-
-  const statusText = phase === "thinking" ? "THINKING" : phase === "acting" ? "ACTING" : typing ? "TYPING" : isSending ? "WORKING" : "ONLINE";
-  const showTypingDots = isSending && !typing;
-
-  function renderBubbleText(item: Extract<PanelItem, { kind: "agent" | "thought" }>) {
-    if (item.kind === "agent" && typing && typing.index === item.wireIndex) {
-      return item.text.slice(0, typing.shown);
+    if (chip.action === "msg") {
+      openMessageForm();
+      return;
     }
-    return item.text;
+    void askAgent(chip.prompt);
   }
+
+  function handleClear() {
+    if (!window.confirm(copy.agent.clearConfirm)) return;
+    clearAgentHistory();
+  }
+
+  const statusText =
+    session.phase === "thinking"
+      ? copy.agent.statusThinking
+      : session.phase === "acting"
+        ? copy.agent.statusActing
+        : session.typing
+          ? copy.agent.statusTyping
+          : session.isSending
+            ? copy.agent.statusWorking
+            : copy.agent.statusOnline;
+
+  const showTypingDots = session.isSending && !session.typing;
 
   return (
-    <aside className={`floating-agent ${isOpen ? "is-open" : ""}`}>
-      <div className="agent-panel" aria-hidden={!isOpen} inert={!isOpen}>
-        <div className="agent-panel-head">
-          <div className="agent-identity">
-            <div className="agent-mini-avatar" aria-hidden="true">
-              <i />
-              <b />
-            </div>
+    <div
+      className={`agent-drawer-backdrop ${session.drawerOpen ? "is-open" : ""}`}
+      aria-hidden={!session.drawerOpen}
+      inert={!session.drawerOpen}
+    >
+      <aside
+        className="agent-drawer-panel"
+        role={session.drawerOpen ? "dialog" : undefined}
+        aria-label="Lueyu Agent"
+        aria-modal={session.drawerOpen ? "false" : undefined}
+      >
+        <header className="agent-drawer-head">
+          <div className="agent-drawer-identity">
+            <img src="/images/avatar.png" alt="Lueyu Agent" width={32} height={32} />
             <div>
-              <strong>LUEYU AGENT</strong>
+              <strong>Lueyu&apos;s Agent</strong>
               <span>
-                <i />
+                <i aria-hidden="true" />
                 {statusText}
               </span>
             </div>
           </div>
-          <div className="agent-tools">
-            <button type="button" className="agent-tool-btn" onClick={() => setShowForm((v) => !v)}>
-              留言
+          <div className="agent-drawer-actions">
+            <button
+              type="button"
+              className="agent-drawer-action"
+              onClick={() => setShowForm(!session.showForm)}
+            >
+              {copy.agent.msgButton}
             </button>
-            <button type="button" className="agent-tool-btn" onClick={handleClear}>
-              清空
+            <button type="button" className="agent-drawer-action" onClick={handleClear}>
+              {copy.agent.clearButton}
             </button>
             <button
               type="button"
-              className="agent-close"
-              onClick={() => setIsOpen(false)}
-              aria-label="关闭 Agent 窗口"
+              className="agent-drawer-close"
+              onClick={() => setDrawerOpen(false)}
+              aria-label={copy.search.closeKey}
             >
               ×
             </button>
           </div>
-        </div>
+        </header>
 
-        <div className="agent-thread" ref={threadRef}>
-          {items.length === 0 ? (
-            <div className="agent-row agent">
-              <BubbleAvatar />
-              <p className="agent-bubble agent">{WELCOME_TEXT}</p>
+        {routeProfile.focusLabel && (
+          <div className="agent-focus-bar" aria-live="polite">
+            <span className="agent-focus-pill">
+              <i aria-hidden="true" />
+              {routeProfile.focusLabel}
+            </span>
+            <span className="agent-focus-hint">
+              {locale === "en" ? "Defaults to this repo unless specified" : "默认翻当前项目源码 · 支持图表与卡片"}
+            </span>
+          </div>
+        )}
+
+        <div className="agent-drawer-thread" ref={threadRef}>
+          {session.items.length === 0 && (
+            <div className="drawer-row drawer-row-agent">
+              <p className="drawer-bubble drawer-bubble-agent">
+                <RichMessageText text={copy.agent.drawerWelcome} />
+              </p>
             </div>
-          ) : null}
+          )}
 
-          {items.map((item) => {
+          {session.items.map((item) => {
             if (item.kind === "user") {
               return (
-                <div className="agent-row user" key={item.key}>
-                  <p className="agent-bubble user">{item.text}</p>
+                <div className="drawer-row drawer-row-user" key={item.key}>
+                  <p className="drawer-bubble drawer-bubble-user">{item.text}</p>
                 </div>
               );
             }
             if (item.kind === "trace") {
               return (
-                <div className={`agent-trace ${item.read ? "read" : "act"} ${item.state}`} key={item.key}>
-                  <span className="trace-mark" aria-hidden="true" />
-                  <code>{item.label}</code>
-                  <span className="trace-summary">
-                    {item.state === "run" ? "…" : item.state === "ok" ? `✓ ${item.summary ?? ""}` : `✗ ${item.summary ?? ""}`}
-                  </span>
-                </div>
+                <FriendlyToolTrace
+                  key={item.key}
+                  friendlyLabel={item.friendlyLabel}
+                  rawLabel={item.label}
+                  summary={item.summary}
+                  state={item.state}
+                  durationMs={item.durationMs}
+                  variant="drawer"
+                />
               );
             }
+            if (item.kind === "card") {
+              return <AgentVisualCard card={item.card} key={item.key} />;
+            }
+            const shownText = renderAgentBubbleText(item, session.typing);
             return (
-              <div className="agent-row agent" key={item.key}>
-                <BubbleAvatar />
-                <p className={`agent-bubble agent ${item.kind === "thought" ? "thought" : ""}`}>{renderBubbleText(item)}</p>
+              <div className="drawer-row drawer-row-agent" key={item.key}>
+                <div className="drawer-agent-col">
+                  <p className={`drawer-bubble drawer-bubble-agent ${item.kind === "thought" ? "is-thought" : ""}`}>
+                    <RichMessageText text={shownText} />
+                  </p>
+                  {item.kind === "agent" && !session.typing && (
+                    <TurnTelemetryMeta telemetry={item.telemetry} />
+                  )}
+                </div>
               </div>
             );
           })}
 
-          {notes.map((note) => (
-            <div className="agent-row agent" key={note.id}>
-              <BubbleAvatar />
-              <p className="agent-bubble agent">{note.text}</p>
+          {session.notes.map((note) => (
+            <div className="drawer-row drawer-row-agent" key={note.id}>
+              <div className="drawer-bubble drawer-bubble-agent drawer-note-bubble">
+                <span>{note.text}</span>
+                {note.retryPrompt && (
+                  <button
+                    type="button"
+                    className="chat-retry-btn"
+                    onClick={() => void retryAgentPrompt(note.retryPrompt!)}
+                  >
+                    ↻ {locale === "en" ? "Retry" : "重试"}
+                  </button>
+                )}
+              </div>
             </div>
           ))}
 
-          {showTypingDots ? (
-            <div className="agent-row agent">
-              <BubbleAvatar />
-              <p className="agent-bubble agent typing" aria-label="正在输入">
-                <i />
-                <i />
-                <i />
-              </p>
+          {showTypingDots && (
+            <div className="drawer-row drawer-row-agent">
+              <div className="drawer-bubble drawer-bubble-agent" aria-label={copy.agent.statusThinking}>
+                <span className="modern-typing-dots">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </div>
             </div>
-          ) : null}
+          )}
 
-          {showForm ? (
-            <div className="agent-form agent-form-card">
-              <p className="agent-prompt-label">给 LUEYU 留言</p>
-              <label className="agent-form-field">
-                <span>称呼</span>
+          {session.showForm && (
+            <div className="modern-msg-card">
+              <p className="modern-msg-title">{copy.agent.formTitle}</p>
+              <label className="modern-msg-field">
+                <span>{copy.agent.formName}</span>
                 <input
                   type="text"
-                  value={form.name}
+                  value={session.form.name}
                   maxLength={100}
-                  placeholder="怎么称呼你（可不填）"
-                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder={copy.agent.formNamePlaceholder}
+                  onChange={(e) => updateFormField("name", e.target.value)}
                 />
               </label>
-              <label className="agent-form-field">
-                <span>联系方式</span>
+              <label className="modern-msg-field">
+                <span>{copy.agent.formContact}</span>
                 <input
                   type="text"
-                  value={form.contact}
+                  value={session.form.contact}
                   maxLength={100}
-                  placeholder="邮箱 / 微信 / 手机（可不填）"
-                  onChange={(e) => setForm((f) => ({ ...f, contact: e.target.value }))}
+                  placeholder={copy.agent.formContactPlaceholder}
+                  onChange={(e) => updateFormField("contact", e.target.value)}
                 />
               </label>
-              <label className="agent-form-field">
-                <span>留言内容</span>
+              <label className="modern-msg-field">
+                <span>{copy.agent.formBody}</span>
                 <textarea
-                  rows={4}
-                  value={form.body}
+                  rows={3}
+                  value={session.form.body}
                   maxLength={1000}
-                  placeholder="想对他说什么、想聊什么合作……"
-                  onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
+                  placeholder={copy.agent.formBodyPlaceholder}
+                  onChange={(e) => updateFormField("body", e.target.value)}
                 />
               </label>
-              {formError ? <p className="agent-error">{formError}</p> : null}
-              <div className="agent-form-actions">
-                <button type="button" className="agent-form-cancel" onClick={() => setShowForm(false)} disabled={isSubmitting}>
-                  取消
+              {session.formError && <p className="modern-msg-error">{session.formError}</p>}
+              <div className="modern-msg-actions">
+                <button
+                  type="button"
+                  className="modern-msg-cancel"
+                  onClick={() => setShowForm(false)}
+                  disabled={session.isSubmitting}
+                >
+                  {copy.agent.formCancel}
                 </button>
-                <button type="button" className="agent-form-submit" onClick={() => void submitForm()} disabled={isSubmitting}>
-                  {isSubmitting ? "转交中…" : "交给 AGENT"}
+                <button
+                  type="button"
+                  className="modern-msg-submit"
+                  onClick={() => void submitAgentMessage()}
+                  disabled={session.isSubmitting}
+                >
+                  {session.isSubmitting ? copy.agent.formSubmitting : copy.agent.formSubmit}
                 </button>
               </div>
             </div>
-          ) : null}
-
-          {items.length === 0 && !isSending ? (
-            <div className="agent-quest-block">
-              <p className="agent-prompt-label">快捷问题</p>
-              <div className="agent-quests">
-                {QUICK_QUESTS.map((quest) => (
-                  <button
-                    type="button"
-                    className="agent-chip"
-                    key={quest.label}
-                    onClick={() => handleQuestClick(quest)}
-                    disabled={isSending}
-                  >
-                    {quest.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          )}
         </div>
 
-        <div className="agent-compose">
+        {!session.showForm && (
+          <div className="drawer-quick-strip" aria-label="快捷提问与可视化卡片">
+            {routeProfile.chips.map((chip) => (
+              <button
+                type="button"
+                key={chip.id}
+                className="drawer-chip"
+                disabled={session.isSending}
+                onClick={() => handleChipClick(chip)}
+              >
+                <span>{chip.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <form
+          className="agent-drawer-compose"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSend();
+          }}
+        >
           <input
+            ref={inputRef}
             type="text"
             value={input}
-            placeholder="和 Agent 说说…"
             maxLength={2000}
-            disabled={isSending}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                void ask(input);
-              }
-            }}
+            disabled={session.isSending}
+            placeholder={copy.agent.drawerPlaceholder}
+            onChange={(event) => setInput(event.target.value)}
           />
-          <button
-            type="button"
-            className="agent-send"
-            onClick={() => void ask(input)}
-            disabled={isSending || !input.trim()}
-            aria-label="发送消息"
-          >
-            →
-          </button>
-        </div>
-      </div>
-
-      <div className="agent-hint" aria-hidden={isOpen}>
-        <span>MEET MY AGENT</span>
-        <i />
-      </div>
-
-      <button
-        className="agent-trigger"
-        type="button"
-        onClick={() => setIsOpen((value) => !value)}
-        aria-expanded={isOpen}
-        aria-controls="agent-panel"
-        aria-label={isOpen ? "收起个人 Agent" : "打开个人 Agent"}
-      >
-        <span className="agent-antenna" aria-hidden="true" />
-        <span className="agent-face" aria-hidden="true">
-          <i />
-          <i />
-          <b />
-        </span>
-        <span className="agent-body" aria-hidden="true">
-          AI
-        </span>
-        <span className="agent-status" aria-hidden="true" />
-      </button>
-    </aside>
+          {session.isSending ? (
+            <button
+              type="button"
+              className="agent-drawer-send is-stop"
+              onClick={stopAgent}
+              aria-label={locale === "en" ? "Stop generating" : "停止生成"}
+              title={locale === "en" ? "Stop" : "停止生成"}
+            >
+              ■
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="agent-drawer-send"
+              disabled={!input.trim()}
+              aria-label={copy.agent.sendLabel}
+            >
+              ↑
+            </button>
+          )}
+        </form>
+      </aside>
+    </div>
   );
 }

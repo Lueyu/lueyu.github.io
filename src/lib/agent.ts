@@ -1,3 +1,5 @@
+import type { AgentPageContext } from "./pageContext";
+
 export interface ToolResult {
   ok: boolean;
   summary: string;
@@ -17,10 +19,14 @@ export type WireMessage =
 
 export class AgentError extends Error {
   status: number;
+  retryable: boolean;
+  aborted: boolean;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, opts?: { retryable?: boolean; aborted?: boolean }) {
     super(message);
     this.status = status;
+    this.retryable = opts?.retryable ?? (status === 0 || status === 408 || status >= 500);
+    this.aborted = opts?.aborted ?? false;
   }
 }
 
@@ -28,18 +34,19 @@ const WIRE_KEY = "lueyu-agent:wire-v1";
 const LEGACY_KEY = "lueyu-agent:history";
 const WIRE_LIMIT = 40;
 const PAYLOAD_LIMIT = 24;
+const AGENT_TIMEOUT_MS = 30000;
+const TOOL_TIMEOUT_MS = 20000;
 
-const GITHUB_PAGES_ENDPOINT = "https://lueyu-agent-zjbznowktm.cn-beijing.fcapp.run";
-
-export const ENDPOINT: string =
-  import.meta.env.VITE_AGENT_ENDPOINT?.trim() ||
-  (window.location.hostname === "lueyu.github.io" ? GITHUB_PAGES_ENDPOINT : "");
+const ENDPOINT = (
+  import.meta.env?.VITE_AGENT_API_URL ?? "https://lueyu-agent-zjbznowktm.cn-beijing.fcapp.run"
+).replace(/\/+$/, "");
 
 function errorText(status: number): string {
-  if (status === 429) return "哼、今天说太多了，明天再来找本 Agent。";
-  if (status === 400) return "说人话，太长了我看不懂。";
-  if (status === 0) return "网好像断了，你等会儿再发。";
-  return "线路似乎不太对劲，你等会儿再发。";
+  if (status === 429) return "今天对话次数用完啦，明天欢迎再来，或者直接给 Lueyu 留言吧。";
+  if (status === 400) return "消息稍微有点长，可以精简一下再发给我。";
+  if (status === 408) return "响应稍微超时了，点下方「重试」再试一次吧。";
+  if (status === 0) return "网络好像暂时断开了，稍等一会儿再试试吧。";
+  return "连接稍微有点波动，请点「重试」再试一下。";
 }
 
 interface LegacyMessage {
@@ -61,6 +68,56 @@ function isWireMessage(value: unknown): value is WireMessage {
   return false;
 }
 
+/**
+ * Self-healing wire sanitizer:
+ * 1. Trims to the latest window starting at a `user` turn.
+ * 2. Drops dangling unmatched `tool` messages or unclosed `assistant.tool_calls`
+ *    (e.g. if the browser refreshed mid-turn), preventing backend 400 deadlocks.
+ */
+export function sanitizeWireForServer(wire: WireMessage[], limit: number = PAYLOAD_LIMIT): WireMessage[] {
+  const windowed = wire.length > limit ? wire.slice(-limit) : [...wire];
+  const firstUser = windowed.findIndex((msg) => msg.role === "user");
+  const slice = firstUser === -1 ? [] : windowed.slice(firstUser);
+
+  // Collect all tool_call_ids that actually have a matching tool response after them
+  const completedIds = new Set<string>();
+  const seenAssistantCallIds = new Set<string>();
+  for (const msg of slice) {
+    if (msg.role === "assistant" && msg.tool_calls) {
+      for (const call of msg.tool_calls) seenAssistantCallIds.add(call.id);
+    } else if (msg.role === "tool" && seenAssistantCallIds.has(msg.tool_call_id)) {
+      completedIds.add(msg.tool_call_id);
+    }
+  }
+
+  const out: WireMessage[] = [];
+  const emittedCallIds = new Set<string>();
+  for (const msg of slice) {
+    if (msg.role === "user") {
+      out.push(msg);
+      continue;
+    }
+    if (msg.role === "assistant") {
+      if (msg.tool_calls && msg.tool_calls.length > 0) {
+        const validCalls = msg.tool_calls.filter((call) => completedIds.has(call.id));
+        if (validCalls.length > 0) {
+          for (const call of validCalls) emittedCallIds.add(call.id);
+          out.push({ role: "assistant", content: msg.content, tool_calls: validCalls });
+        } else if (msg.content.trim()) {
+          out.push({ role: "assistant", content: msg.content });
+        }
+      } else if (msg.content.trim()) {
+        out.push({ role: "assistant", content: msg.content });
+      }
+      continue;
+    }
+    if (msg.role === "tool" && emittedCallIds.has(msg.tool_call_id)) {
+      out.push(msg);
+    }
+  }
+  return out;
+}
+
 export function trimWire(wire: WireMessage[], limit: number = WIRE_LIMIT): WireMessage[] {
   if (wire.length <= limit) return wire;
   const window = wire.slice(-limit);
@@ -73,23 +130,24 @@ export function loadWire(): WireMessage[] {
     const raw = localStorage.getItem(WIRE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as unknown;
-      if (Array.isArray(parsed)) return parsed.filter(isWireMessage);
+      if (Array.isArray(parsed)) return sanitizeWireForServer(parsed.filter(isWireMessage), WIRE_LIMIT);
     }
     const legacyRaw = localStorage.getItem(LEGACY_KEY);
     if (legacyRaw) {
       const parsed = JSON.parse(legacyRaw) as unknown;
       if (Array.isArray(parsed)) {
-        const wire: WireMessage[] = [];
-        for (const item of parsed as LegacyMessage[]) {
+        const converted: WireMessage[] = [];
+        for (const item of parsed) {
           if (!item || typeof item !== "object") continue;
-          if (item.role !== "user" && item.role !== "agent") continue;
-          if (typeof item.text !== "string" || !item.text.trim()) continue;
-          if (item.role === "agent" && typeof item.id === "string" && item.id.startsWith("welcome-")) continue;
-          wire.push(item.role === "user" ? { role: "user", content: item.text } : { role: "assistant", content: item.text });
+          const m = item as Partial<LegacyMessage>;
+          if ((m.role === "user" || m.role === "agent") && typeof m.text === "string" && m.text.trim()) {
+            converted.push({ role: m.role === "user" ? "user" : "assistant", content: m.text });
+          }
         }
-        saveWire(wire);
+        const trimmed = trimWire(converted);
+        localStorage.setItem(WIRE_KEY, JSON.stringify(trimmed));
         localStorage.removeItem(LEGACY_KEY);
-        return wire;
+        return trimmed;
       }
     }
   } catch {
@@ -102,7 +160,7 @@ export function saveWire(wire: WireMessage[]): void {
   try {
     localStorage.setItem(WIRE_KEY, JSON.stringify(trimWire(wire)));
   } catch {
-    return;
+    // 隐私模式或空间不足，忽略
   }
 }
 
@@ -111,7 +169,7 @@ export function clearWire(): void {
     localStorage.removeItem(WIRE_KEY);
     localStorage.removeItem(LEGACY_KEY);
   } catch {
-    return;
+    // 忽略
   }
 }
 
@@ -131,23 +189,89 @@ function stripRawToolMarks(text: string): string {
     .trim();
 }
 
+function isAbortError(err: unknown): boolean {
+  return err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError");
+}
+
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  opts: { timeoutMs: number; signal?: AbortSignal; retries?: number },
+): Promise<Response> {
+  const maxAttempts = 1 + (opts.retries ?? 1);
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    if (opts.signal?.aborted) {
+      throw new AgentError(0, "已停止生成。", { retryable: false, aborted: true });
+    }
+    const controller = new AbortController();
+    let timedOut = false;
+    const onExternalAbort = () => controller.abort();
+    opts.signal?.addEventListener("abort", onExternalAbort, { once: true });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, opts.timeoutMs);
+
+    try {
+      const res = await fetch(url, { ...init, signal: controller.signal });
+      clearTimeout(timer);
+      opts.signal?.removeEventListener("abort", onExternalAbort);
+
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt + 1 < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      clearTimeout(timer);
+      opts.signal?.removeEventListener("abort", onExternalAbort);
+      if (opts.signal?.aborted) {
+        throw new AgentError(0, "已停止生成。", { retryable: false, aborted: true });
+      }
+      if (timedOut) {
+        lastError = new AgentError(408, errorText(408), { retryable: true });
+      } else if (isAbortError(err)) {
+        throw new AgentError(0, "已停止生成。", { retryable: false, aborted: true });
+      } else {
+        lastError = new AgentError(0, errorText(0), { retryable: true });
+      }
+      if (attempt + 1 < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+        continue;
+      }
+    }
+  }
+
+  throw lastError instanceof AgentError ? lastError : new AgentError(0, errorText(0));
+}
+
 export async function agentCall(input: {
   messages: WireMessage[];
   allowTools?: boolean;
   surface?: "panel" | "lens";
   lens?: { title: string; text: string };
+  pageContext?: AgentPageContext;
+  signal?: AbortSignal;
 }): Promise<AgentTurnResponse | null> {
   if (agentEndpointMissing) return null;
-  let res: Response;
-  try {
-    res = await fetch(`${ENDPOINT}/api/agent`, {
+  const payload = {
+    messages: input.surface === "lens" ? [] : sanitizeWireForServer(input.messages, PAYLOAD_LIMIT),
+    allowTools: input.allowTools,
+    surface: input.surface,
+    lens: input.lens,
+    pageContext: input.pageContext,
+  };
+  const res = await fetchWithRetry(
+    `${ENDPOINT}/api/agent`,
+    {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    });
-  } catch {
-    throw new AgentError(0, errorText(0));
-  }
+      body: JSON.stringify(payload),
+    },
+    { timeoutMs: AGENT_TIMEOUT_MS, signal: input.signal, retries: 1 },
+  );
   if (res.status === 404) {
     agentEndpointMissing = true;
     return null;
@@ -187,7 +311,7 @@ export async function agentCall(input: {
   };
 }
 
-export async function legacyChat(wire: WireMessage[]): Promise<string> {
+export async function legacyChat(wire: WireMessage[], signal?: AbortSignal): Promise<string> {
   const turns: { role: "user" | "assistant"; content: string }[] = [];
   for (const message of wire) {
     if (message.role === "tool") continue;
@@ -195,15 +319,52 @@ export async function legacyChat(wire: WireMessage[]): Promise<string> {
     if (!content) continue;
     turns.push({ role: message.role === "user" ? "user" : "assistant", content });
   }
-  const res = await fetch(`${ENDPOINT}/api/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: turns.slice(-20) }),
-  });
+  const res = await fetchWithRetry(
+    `${ENDPOINT}/api/chat`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: turns.slice(-20) }),
+    },
+    { timeoutMs: AGENT_TIMEOUT_MS, signal, retries: 1 },
+  );
   if (!res.ok) throw new AgentError(res.status, errorText(res.status));
   const data = (await res.json()) as { reply?: string };
   if (!data.reply) throw new AgentError(502, errorText(502));
-  return data.reply;
+  return stripRawToolMarks(data.reply);
+}
+
+export async function synthesizeReplyFromWire(wire: WireMessage[], signal?: AbortSignal): Promise<string> {
+  let lastUserIdx = -1;
+  for (let i = wire.length - 1; i >= 0; i -= 1) {
+    if (wire[i].role === "user") {
+      lastUserIdx = i;
+      break;
+    }
+  }
+  const userQuestion = lastUserIdx >= 0 ? wire[lastUserIdx].content.trim() : "";
+  const toolSnippets: string[] = [];
+  for (let i = Math.max(0, lastUserIdx + 1); i < wire.length; i += 1) {
+    const msg = wire[i];
+    if (msg.role !== "tool") continue;
+    try {
+      const parsed = JSON.parse(msg.content) as ToolResult;
+      const body = parsed.data ? JSON.stringify(parsed.data).slice(0, 320) : "";
+      toolSnippets.push(`- ${parsed.summary}${body ? `\n  ${body}` : ""}`);
+    } catch {
+      toolSnippets.push(`- ${msg.content.slice(0, 220)}`);
+    }
+  }
+  const combinedPrompt = [
+    `访客刚才的问题：${userQuestion.slice(0, 260)}`,
+    toolSnippets.length > 0 ? `你已经调用工具拿到的真实材料如下：\n${toolSnippets.slice(-5).join("\n")}` : "",
+    "请不要再调用任何工具，以温和友善、有亲和力且善于展现 Lueyu 工程优势的口吻，基于上述真实代码和资料直接回答访客。",
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, 1850);
+
+  return legacyChat([{ role: "user", content: combinedPrompt }], signal);
 }
 
 export async function requestLensExplain(title: string, text: string): Promise<string> {
@@ -215,35 +376,50 @@ export async function requestLensExplain(title: string, text: string): Promise<s
   return legacyChat([
     {
       role: "user",
-      content: `访客用放大镜点中了页面上的区块「${title}」，内容摘录：\n${text}\n\n你是这个网站常驻的傲娇讲解员，主打图一乐：跟项目/技术相关的内容可以稍微专业但别拘谨，像跟懂行朋友吹牛；跟项目无关的内容就放开吐槽打趣。3~6 句中文纯文本，最后来句傲娇或幽默的收尾，不要自我介绍。`,
+      content: `访客用放大镜点中了页面上的区块「${title}」，内容摘录：\n${text}\n\n你是 Lueyu 个人网站温和友善、有亲和力的技术向导：用轻松清晰的同行口吻，3~5 句中文纯文本讲清这是什么，并自然点出背后的工程思考或亮点，不要自我介绍。`,
     },
   ]);
 }
 
-export async function callServerTool(name: string, args: Record<string, unknown>): Promise<ToolResult> {
+export async function callServerTool(
+  name: string,
+  args: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<ToolResult> {
   try {
-    const res = await fetch(`${ENDPOINT}/api/tool`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, args }),
-    });
+    const res = await fetchWithRetry(
+      `${ENDPOINT}/api/tool`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, args }),
+      },
+      { timeoutMs: TOOL_TIMEOUT_MS, signal, retries: 1 },
+    );
     if (res.status === 429) return { ok: false, summary: "工具今天用太多次了，明天再翻。" };
     if (!res.ok) return { ok: false, summary: `工具服务出错（${res.status}）` };
     const data = (await res.json()) as ToolResult;
     if (typeof data?.ok !== "boolean" || typeof data?.summary !== "string") {
-      return { ok: false, summary: "工具返回了奇怪的东西。" };
+      return { ok: false, summary: "工具返回格式异常。" };
     }
     return data;
-  } catch {
-    return { ok: false, summary: "工具服务连不上。" };
+  } catch (err) {
+    if (err instanceof AgentError && err.aborted) {
+      return { ok: false, summary: "已取消读取" };
+    }
+    return { ok: false, summary: "仓库读取暂时超时，可重试。" };
   }
 }
 
 export async function leaveMessage(input: { name: string; contact: string; body: string }): Promise<void> {
-  const res = await fetch(`${ENDPOINT}/api/message`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
+  const res = await fetchWithRetry(
+    `${ENDPOINT}/api/message`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    { timeoutMs: 20000, retries: 0 },
+  );
   if (!res.ok) throw new AgentError(res.status, errorText(res.status));
 }

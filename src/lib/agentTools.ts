@@ -1,15 +1,28 @@
 import { callServerTool, type ToolResult } from "./agent";
 import { getProfile, HOME_SECTIONS, PROJECT_SLUGS, type HomeSectionId } from "./siteProfile";
 import { RESUME_EXPERIENCE, RESUME_HONORS, RESUME_META, RESUME_PROJECTS, RESUME_SKILLS, RESUME_SUMMARY } from "./resume";
+import { parseVisualCard, visualCardSummary } from "./visualCards";
 
 const HOME_SECTION_IDS: readonly string[] = HOME_SECTIONS.map((section) => section.id);
 
 export type ToolKind = "read" | "act";
 
 const READ_TOOLS = new Set(["read_page", "get_profile", "read_resume", "list_repo_files", "read_repo_file"]);
+const PARALLEL_SAFE_TOOLS = new Set([
+  "read_page",
+  "get_profile",
+  "read_resume",
+  "list_repo_files",
+  "read_repo_file",
+  "show_visual_card",
+]);
 
 export function toolKind(name: string): ToolKind {
   return READ_TOOLS.has(name) ? "read" : "act";
+}
+
+export function isParallelSafeTool(name: string): boolean {
+  return PARALLEL_SAFE_TOOLS.has(name);
 }
 
 type RouterLike = { navigate: (to: string) => void | Promise<unknown> };
@@ -94,13 +107,21 @@ async function openSection(section: string): Promise<ToolResult> {
   return { ok: true, summary: `→ #${section}` };
 }
 
-async function openProject(slug: string): Promise<ToolResult> {
-  if (!PROJECT_SLUGS.includes(slug)) {
-    return { ok: false, summary: `unknown project: ${slug}`, data: { projects: PROJECT_SLUGS } };
+const PROJECT_ALIAS_MAP: Record<string, string> = {
+  careerpilot: "agent-interview",
+  "career-pilot": "agent-interview",
+  "daily-portfolio": "squabble",
+  "aidr-server": "aidr",
+};
+
+async function openProject(rawSlug: string): Promise<ToolResult> {
+  const normalized = PROJECT_ALIAS_MAP[rawSlug.toLowerCase()] ?? rawSlug;
+  if (!PROJECT_SLUGS.includes(normalized)) {
+    return { ok: false, summary: `unknown project: ${rawSlug}`, data: { projects: PROJECT_SLUGS } };
   }
   if (!activeRouter) return { ok: false, summary: "导航暂时不可用" };
-  await activeRouter.navigate(`/projects/${slug}`);
-  return { ok: true, summary: `→ /projects/${slug}` };
+  await activeRouter.navigate(`/projects/${normalized}`);
+  return { ok: true, summary: `→ /projects/${normalized}` };
 }
 
 function resolveHighlightTarget(target: string): HTMLElement | null {
@@ -165,7 +186,7 @@ function parseArgs(argsJson: string): Record<string, unknown> {
   return {};
 }
 
-export async function executeTool(name: string, argsJson: string): Promise<ToolResult> {
+export async function executeTool(name: string, argsJson: string, signal?: AbortSignal): Promise<ToolResult> {
   const args = parseArgs(argsJson);
   switch (name) {
     case "read_page":
@@ -184,11 +205,16 @@ export async function executeTool(name: string, argsJson: string): Promise<ToolR
       return highlightTarget(typeof args.target === "string" ? args.target : "");
     case "show_message_form":
       return showMessageForm(args.draft);
+    case "show_visual_card": {
+      const card = parseVisualCard(args);
+      if (!card) return { ok: false, summary: "视觉卡片参数不完整" };
+      return { ok: true, summary: visualCardSummary(card) };
+    }
     case "set_theme":
       return setTheme(args.mode);
     case "list_repo_files":
     case "read_repo_file":
-      return callServerTool(name, args);
+      return callServerTool(name, args, signal);
     default:
       return { ok: false, summary: `unknown tool: ${name}` };
   }
@@ -196,6 +222,12 @@ export async function executeTool(name: string, argsJson: string): Promise<ToolR
 
 export function formatToolCall(name: string, argsJson: string): string {
   const args = parseArgs(argsJson);
+  if (name === "show_visual_card") {
+    const kind = typeof args.kind === "string" ? args.kind : "card";
+    const title = typeof args.title === "string" ? args.title : "";
+    const shortTitle = title.length > 20 ? `${title.slice(0, 19)}…` : title;
+    return shortTitle ? `show_visual_card(${kind} · "${shortTitle}")` : `show_visual_card(${kind})`;
+  }
   const rendered = Object.values(args)
     .map((value) => {
       if (typeof value === "string") {

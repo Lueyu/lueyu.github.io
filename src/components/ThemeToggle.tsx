@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react"
 import { isNightTheme, subscribeTheme, toggleTheme } from "../lib/theme"
+import { useLocale } from "../lib/locale"
+import { getSiteCopy } from "../lib/siteCopy"
 
 export function useNight(): boolean {
   return useSyncExternalStore(subscribeTheme, isNightTheme)
@@ -7,43 +9,35 @@ export function useNight(): boolean {
 
 function SunIcon() {
   return (
-    <svg className="mode-icon-svg" viewBox="0 0 18 18" aria-hidden="true">
-      <rect x="5" y="5" width="8" height="8" fill="var(--yellow)" stroke="var(--ink)" strokeWidth="2" />
-      <rect x="7" y="0" width="4" height="3" fill="var(--ink)" />
-      <rect x="7" y="15" width="4" height="3" fill="var(--ink)" />
-      <rect x="0" y="7" width="3" height="4" fill="var(--ink)" />
-      <rect x="15" y="7" width="3" height="4" fill="var(--ink)" />
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
     </svg>
   )
 }
 
 function MoonIcon() {
   return (
-    <svg className="mode-icon-svg" viewBox="0 0 12 12" aria-hidden="true" shapeRendering="crispEdges">
-      <path
-        d="M3 2 h5 v2 h-3 v4 h3 v2 h-5 z"
-        fill="var(--yellow)"
-        stroke="var(--ink)"
-        strokeWidth="1"
-        strokeLinejoin="miter"
-      />
-      <rect x="3" y="4" width="1" height="1" fill="var(--ink)" opacity="0.35" />
-      <rect x="3.5" y="7" width="1" height="1" fill="var(--ink)" opacity="0.25" />
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </svg>
   )
 }
 
 export default function ThemeToggle() {
   const isNight = useNight()
+  const locale = useLocale()
+  const copy = getSiteCopy(locale)
+  const label = isNight ? copy.nav.themeToLight : copy.nav.themeToDark
   return (
     <button
       type="button"
-      className="mode-button"
+      className="pill-icon-button"
       onClick={toggleTheme}
-      aria-label={isNight ? "切换到白天模式" : "切换到夜晚模式"}
+      aria-label={label}
+      title={label}
     >
       {isNight ? <SunIcon /> : <MoonIcon />}
-      <span>{isNight ? "DAY" : "NIGHT"}</span>
     </button>
   )
 }

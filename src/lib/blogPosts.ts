@@ -129,6 +129,43 @@ export const BLOG_POSTS: BlogPostMeta[] = [
   },
 ]
 
+export type BlogTopicGroup = 'CareerPilot' | 'Squabble' | 'AIDR'
+
+export const BLOG_TOPIC_GROUPS: readonly BlogTopicGroup[] = ['CareerPilot', 'Squabble', 'AIDR']
+
+export function getBlogTopicGroup(post: BlogPostMeta): BlogTopicGroup {
+  const haystack = `${post.topic} ${post.slug} ${post.tags.join(' ')}`.toLowerCase()
+  if (haystack.includes('careerpilot') || haystack.includes('agent-interview')) return 'CareerPilot'
+  if (haystack.includes('aidr')) return 'AIDR'
+  return 'Squabble'
+}
+
+export function getBlogTopicCounts(posts: readonly BlogPostMeta[] = BLOG_POSTS): Array<{ group: BlogTopicGroup; count: number }> {
+  return BLOG_TOPIC_GROUPS.map((group) => ({
+    group,
+    count: posts.filter((post) => getBlogTopicGroup(post) === group).length,
+  })).filter((entry) => entry.count > 0)
+}
+
+export function getPostsByYear(posts: readonly BlogPostMeta[]): Array<{ year: string; posts: BlogPostMeta[] }> {
+  const map = new Map<string, BlogPostMeta[]>()
+  for (const post of posts) {
+    const year = post.date.slice(0, 4)
+    const bucket = map.get(year)
+    if (bucket) bucket.push(post)
+    else map.set(year, [post])
+  }
+  return Array.from(map.entries())
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([year, items]) => ({ year, posts: items }))
+}
+
+export function formatShortMonthDay(date: string): string {
+  const [, month, day] = date.split('-')
+  if (!month || !day) return date
+  return `${Number(month)}月${Number(day)}日`
+}
+
 export function getBlogPost(slug: string): BlogPostMeta | undefined {
   return BLOG_POSTS.find((post) => post.slug === slug)
 }

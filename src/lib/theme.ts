@@ -18,7 +18,7 @@ function readInitial(): Theme {
 function apply(theme: Theme): void {
   // Keep these browser colors aligned with the first-paint script in index.html.
   const night = theme === "night"
-  const background = night ? "#17212c" : "#f4f0e6"
+  const background = night ? "#11161f" : "#f6f3ec"
   document.documentElement.classList.toggle("night", night)
   document.documentElement.style.colorScheme = night ? "dark" : "light"
   document.documentElement.style.backgroundColor = background

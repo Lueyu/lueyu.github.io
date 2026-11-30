@@ -41,7 +41,7 @@ function RouteFrame() {
       <Outlet />
       <SiteSearch />
       <AgentPanel />
-      <PageLens />
+      {pathname !== '/' && <PageLens />}
       {showTour && (
         <InterviewTour
           onClose={() => setShowTour(false)}
@@ -80,6 +80,10 @@ const router = createBrowserRouter([
       {
         path: '/projects/daily-portfolio',
         element: <Navigate to="/projects/squabble" replace />,
+      },
+      {
+        path: '/projects/careerpilot',
+        element: <Navigate to="/projects/agent-interview" replace />,
       },
       {
         path: '/projects/:projectId',
