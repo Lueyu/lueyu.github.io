@@ -374,3 +374,52 @@ export function visualCardSummary(card: VisualCardSpec): string {
   };
   return `已展示${labels[card.kind]}：${card.title}`;
 }
+
+/**
+ * Smart dual-mode table heuristic for mobile screens (<= 640px):
+ * - Keep compact grid for <= 3 columns with short numeric/label cells (e.g. benchmark deltas).
+ * - Switch to stacked record cards for > 3 columns or long prose cells (preventing narrow vertical text).
+ */
+export function shouldStackTableOnMobile(card: TableVisualCard): boolean {
+  if (card.headers.length > 3) return true;
+  if (card.headers.some((h) => h.length > 10)) return true;
+  for (const row of card.rows) {
+    let rowTotal = 0;
+    for (const cell of row.cells.slice(0, card.headers.length)) {
+      const trimmed = cell.trim();
+      if (trimmed.length > 18) return true;
+      rowTotal += trimmed.length;
+    }
+    if (rowTotal > 42) return true;
+  }
+  return false;
+}
+
+/**
+ * Apply monospace tabular-nums only to numeric / benchmark / short metric values,
+ * keeping natural-language prose cells in proportional sans-serif.
+ */
+export function isNumericLikeCell(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > 22) return false;
+  return /^[~<>≤≥±+\-]?[\d.,]+(\s*[/×x:–-]\s*[\d.,]+)?(\s*(%|ms|s|m|h|px|KB|MB|GB|Pod|Pods|E2E|次|条|个|倍|题|节))?$/i.test(
+    trimmed,
+  );
+}
+
+/**
+ * Compact long repo paths so the trailing parent/filename stays legible on narrow mobile screens.
+ */
+export function formatCompactFilePath(filePath: string, maxLen = 28): string {
+  const normalized = filePath.replace(/\\/g, "/").trim();
+  if (normalized.length <= maxLen) return normalized;
+  const segments = normalized.split("/").filter(Boolean);
+  if (segments.length <= 1) {
+    return `…${normalized.slice(-(maxLen - 1))}`;
+  }
+  const tail2 = segments.slice(-2).join("/");
+  if (tail2.length + 2 <= maxLen) return `…/${tail2}`;
+  const last = segments[segments.length - 1];
+  if (last.length + 2 <= maxLen) return `…/${last}`;
+  return `…/${last.slice(-(maxLen - 2))}`;
+}

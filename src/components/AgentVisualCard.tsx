@@ -1,6 +1,13 @@
 import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import type { VisualCardSpec, VisualCardTone } from "../lib/visualCards";
+import {
+  formatCompactFilePath,
+  isNumericLikeCell,
+  shouldStackTableOnMobile,
+  type TableCardRow,
+  type VisualCardSpec,
+  type VisualCardTone,
+} from "../lib/visualCards";
 import "../agent-visual-cards.css";
 
 const LazyAidrPixelMap = lazy(() => import("./AidrPixelMap"));
@@ -64,59 +71,195 @@ function looksLikeDelta(text: string): boolean {
   return /^([+-]\d|<|>|100%|秒级|零)/.test(text.trim());
 }
 
-function CardBody({ card }: { card: VisualCardSpec }) {
+function resolveRecordBadge(row: TableCardRow, colCount: number): {
+  pillText?: string;
+  pillTone: VisualCardTone;
+  consumesLastCol: boolean;
+} {
+  const lastCell = (row.cells[colCount - 1] ?? "").trim();
+  if (row.badge) {
+    return {
+      pillText: row.badge,
+      pillTone: row.badgeTone ?? "sage",
+      consumesLastCol: colCount >= 2,
+    };
+  }
+  if (colCount >= 3 && lastCell) {
+    const isShortTag =
+      lastCell.length <= 16 &&
+      !/[。，；、]/.test(lastCell) &&
+      (/\d/.test(lastCell) || /^[A-Za-z0-9_.\s·/+%-]+$/.test(lastCell));
+    if (looksLikeDelta(lastCell) || isShortTag) {
+      return {
+        pillText: lastCell,
+        pillTone: row.badgeTone ?? (looksLikeDelta(lastCell) ? "sage" : "coral"),
+        consumesLastCol: true,
+      };
+    }
+  }
+  return { pillText: undefined, pillTone: "sage", consumesLastCol: false };
+}
+
+interface CardBodyProps {
+  card: VisualCardSpec;
+  inModal: boolean;
+  wrapCode: boolean;
+  onToggleWrapCode: () => void;
+  modalTableView: "table" | "records";
+  onChangeModalTableView: (mode: "table" | "records") => void;
+}
+
+function CardBody({
+  card,
+  inModal,
+  wrapCode,
+  onToggleWrapCode,
+  modalTableView,
+  onChangeModalTableView,
+}: CardBodyProps) {
   if (card.kind === "table") {
     const colCount = card.headers.length;
+    const stackOnMobile = shouldStackTableOnMobile(card);
+    const showModalSwitcher = inModal && stackOnMobile;
+    const showTableInModal = !inModal || !stackOnMobile || modalTableView === "table";
+    const showRecordsInModal = inModal && stackOnMobile && modalTableView === "records";
+    const renderRecords = stackOnMobile && (!inModal || showRecordsInModal);
+
     return (
-      <>
-        <div className="avc-table-wrap">
-          <table className="avc-table">
-            <thead>
-              <tr>
-                {card.headers.map((header) => (
-                  <th key={header} scope="col">
-                    {header}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {card.rows.map((row, rowIdx) => (
-                <tr key={`${rowIdx}-${row.cells[0] ?? ""}`}>
-                  {row.cells.slice(0, colCount).map((cell, colIdx) => {
-                    if (colIdx === 0) {
+      <div
+        className={`avc-table-section${stackOnMobile ? " is-stackable" : " is-compact-grid"}`}
+        data-mobile-mode={stackOnMobile ? "records" : "grid"}
+      >
+        {showModalSwitcher && (
+          <div className="avc-view-toggle" role="tablist" aria-label="表格视图切换">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={modalTableView === "table"}
+              className={`avc-view-tab${modalTableView === "table" ? " is-active" : ""}`}
+              onClick={() => onChangeModalTableView("table")}
+            >
+              完整横表（首列吸顶）
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={modalTableView === "records"}
+              className={`avc-view-tab${modalTableView === "records" ? " is-active" : ""}`}
+              onClick={() => onChangeModalTableView("records")}
+            >
+              竖排记录卡
+            </button>
+          </div>
+        )}
+
+        {showTableInModal && (
+          <>
+            <div
+              className={`avc-table-wrap${stackOnMobile ? " is-sticky-first" : ""}${inModal ? " is-modal-table" : ""}`}
+            >
+              <table className={`avc-table${stackOnMobile ? " is-wide-table" : ""}`}>
+                <thead>
+                  <tr>
+                    {card.headers.map((header, hIdx) => (
+                      <th key={header} scope="col" className={hIdx === 0 && stackOnMobile ? "is-sticky-cell" : undefined}>
+                        {header}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {card.rows.map((row, rowIdx) => (
+                    <tr key={`${rowIdx}-${row.cells[0] ?? ""}`}>
+                      {row.cells.slice(0, colCount).map((cell, colIdx) => {
+                        if (colIdx === 0) {
+                          return (
+                            <th
+                              key={colIdx}
+                              scope="row"
+                              className={stackOnMobile ? "is-sticky-cell" : undefined}
+                            >
+                              {cell}
+                            </th>
+                          );
+                        }
+                        const isLast = colIdx === colCount - 1;
+                        const showBadge =
+                          isLast && (row.badge || (colCount >= 3 && looksLikeDelta(cell)));
+                        if (showBadge) {
+                          return (
+                            <td key={colIdx} className="is-delta">
+                              <span className={`avc-pill tone-${row.badgeTone ?? "sage"}`}>
+                                {row.badge ?? cell}
+                              </span>
+                            </td>
+                          );
+                        }
+                        const isEmph = colCount >= 4 && colIdx === colCount - 2;
+                        const isNum = isNumericLikeCell(cell);
+                        const cls = [isEmph ? "is-emphasis" : "", isNum ? "is-numeric" : ""]
+                          .filter(Boolean)
+                          .join(" ");
+                        return (
+                          <td key={colIdx} className={cls || undefined}>
+                            {cell}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {inModal && stackOnMobile && (
+              <div className="avc-swipe-hint is-mobile-only" aria-hidden="true">
+                <span>← 首列吸顶 · 左右滑动完整对比 {colCount} 列 →</span>
+                <span className="avc-pill tone-sage">横表视图</span>
+              </div>
+            )}
+          </>
+        )}
+
+        {renderRecords && (
+          <div className={`avc-record-list${showRecordsInModal ? " is-forced" : ""}`}>
+            {card.rows.map((row, rowIdx) => {
+              const titleCell = row.cells[0] ?? `条目 ${rowIdx + 1}`;
+              const { pillText, pillTone, consumesLastCol } = resolveRecordBadge(row, colCount);
+              const lastFieldIdx = consumesLastCol ? colCount - 2 : colCount - 1;
+              return (
+                <article className="avc-record-card" key={`${rowIdx}-${titleCell}`}>
+                  <div className="avc-record-top">
+                    <strong className="avc-record-title">{titleCell}</strong>
+                    {pillText && <span className={`avc-pill tone-${pillTone}`}>{pillText}</span>}
+                  </div>
+                  <dl className="avc-record-fields">
+                    {card.headers.slice(1, lastFieldIdx + 1).map((header, offset) => {
+                      const val = (row.cells[offset + 1] ?? "").trim();
+                      if (!val) return null;
+                      const numeric = isNumericLikeCell(val);
+                      const inlineRow = numeric && header.length <= 16;
                       return (
-                        <th key={colIdx} scope="row">
-                          {cell}
-                        </th>
+                        <div
+                          className={`avc-record-field${inlineRow ? " is-inline" : ""}`}
+                          key={`${header}-${offset}`}
+                        >
+                          <dt>{header}</dt>
+                          <dd className={numeric ? "is-numeric" : undefined}>{val}</dd>
+                        </div>
                       );
-                    }
-                    const isLast = colIdx === colCount - 1;
-                    const showBadge =
-                      isLast && (row.badge || (colCount >= 3 && looksLikeDelta(cell)));
-                    if (showBadge) {
-                      return (
-                        <td key={colIdx} className="is-delta">
-                          <span className={`avc-pill tone-${row.badgeTone ?? "sage"}`}>
-                            {row.badge ?? cell}
-                          </span>
-                        </td>
-                      );
-                    }
-                    const isEmph = colCount >= 4 && colIdx === colCount - 2;
-                    return (
-                      <td key={colIdx} className={isEmph ? "is-emphasis" : undefined}>
-                        {cell}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    })}
+                  </dl>
+                </article>
+              );
+            })}
+            {!inModal && (
+              <p className="avc-mobile-mode-hint">窄屏自动切为竖排记录卡 · 点右上角 ⤢ 可切完整横表</p>
+            )}
+          </div>
+        )}
+
         {card.footnote && <p className="avc-footnote">{card.footnote}</p>}
-      </>
+      </div>
     );
   }
 
@@ -146,17 +289,37 @@ function CardBody({ card }: { card: VisualCardSpec }) {
     return (
       <>
         {card.preset === "aidr-architecture" && (
-          <div className="avc-arch-preset">
-            <Suspense fallback={<p className="avc-footnote" style={{ padding: 14 }}>正在加载 AIDR 原理架构图…</p>}>
-              <LazyAidrPixelMap />
-            </Suspense>
+          <div className="avc-arch-pan-shell">
+            <div className="avc-arch-pan-viewport" role="region" aria-label="AIDR 原理架构图（可左右滑动查看）">
+              <div className="avc-arch-pan-canvas">
+                <div className="avc-arch-preset">
+                  <Suspense fallback={<p className="avc-footnote" style={{ padding: 14 }}>正在加载 AIDR 原理架构图…</p>}>
+                    <LazyAidrPixelMap />
+                  </Suspense>
+                </div>
+              </div>
+            </div>
+            <div className="avc-swipe-hint is-mobile-only" aria-hidden="true">
+              <span>← 左右滑动浏览完整 720px 原图 →</span>
+              <span className="avc-pill tone-steel">免全屏直滑</span>
+            </div>
           </div>
         )}
         {card.preset === "squabble-architecture" && (
-          <div className="avc-arch-preset avc-arch-preset-squabble ed-squabble-map-card">
-            <Suspense fallback={<p className="avc-footnote">正在加载 Squabble 双引擎架构图…</p>}>
-              <LazySquabbleSystemMap />
-            </Suspense>
+          <div className="avc-arch-pan-shell">
+            <div className="avc-arch-pan-viewport" role="region" aria-label="Squabble 双引擎架构图（可左右滑动查看）">
+              <div className="avc-arch-pan-canvas">
+                <div className="avc-arch-preset avc-arch-preset-squabble ed-squabble-map-card">
+                  <Suspense fallback={<p className="avc-footnote">正在加载 Squabble 双引擎架构图…</p>}>
+                    <LazySquabbleSystemMap />
+                  </Suspense>
+                </div>
+              </div>
+            </div>
+            <div className="avc-swipe-hint is-mobile-only" aria-hidden="true">
+              <span>← 左右滑动浏览完整 720px 原图 →</span>
+              <span className="avc-pill tone-steel">免全屏直滑</span>
+            </div>
           </div>
         )}
         {card.layers && card.layers.length > 0 && (
@@ -196,6 +359,7 @@ function CardBody({ card }: { card: VisualCardSpec }) {
     const hlSet = new Set(card.highlightLines ?? []);
     const usesAbsolute =
       card.highlightLines?.some((lineNo) => lineNo >= start && lineNo < start + lines.length) ?? false;
+    const compactPath = formatCompactFilePath(card.filePath, 26);
 
     return (
       <>
@@ -207,24 +371,40 @@ function CardBody({ card }: { card: VisualCardSpec }) {
                 <i />
                 <i />
               </span>
-              <span className="avc-code-path" title={card.filePath}>
+              <span className="avc-code-path avc-code-path-full" title={card.filePath}>
                 {card.filePath}
               </span>
+              <span className="avc-code-path avc-code-path-compact" title={card.filePath}>
+                {compactPath}
+              </span>
             </div>
-            {card.language && <span className="avc-code-lang">{card.language}</span>}
+            <div className="avc-code-bar-right">
+              {card.language && <span className="avc-code-lang">{card.language}</span>}
+              <button
+                type="button"
+                className={`avc-code-wrap-btn${wrapCode ? " is-active" : ""}`}
+                aria-pressed={wrapCode}
+                onClick={onToggleWrapCode}
+                title={wrapCode ? "恢复横向滚动" : "开启代码自动换行"}
+              >
+                ↩ 换行
+              </button>
+            </div>
           </div>
           <div className="avc-code-lines" role="region" aria-label={card.filePath}>
-            {lines.map((line, index) => {
-              const absLine = start + index;
-              const relLine = index + 1;
-              const isHl = usesAbsolute ? hlSet.has(absLine) : hlSet.has(relLine);
-              return (
-                <div className={`avc-code-line${isHl ? " is-hl" : ""}`} key={absLine}>
-                  <span className="avc-code-lineno">{absLine}</span>
-                  <span>{renderHighlightedLine(line)}</span>
-                </div>
-              );
-            })}
+            <div className={`avc-code-lines-inner${wrapCode ? " is-wrapped" : ""}`}>
+              {lines.map((line, index) => {
+                const absLine = start + index;
+                const relLine = index + 1;
+                const isHl = usesAbsolute ? hlSet.has(absLine) : hlSet.has(relLine);
+                return (
+                  <div className={`avc-code-line${isHl ? " is-hl" : ""}`} key={absLine}>
+                    <span className="avc-code-lineno">{absLine}</span>
+                    <span className="avc-code-text">{renderHighlightedLine(line)}</span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
         {card.note && <div className="avc-code-note">{card.note}</div>}
@@ -237,10 +417,12 @@ function CardBody({ card }: { card: VisualCardSpec }) {
       <div className="avc-timeline">
         {card.items.map((item, idx) => {
           const tone = item.tone ?? (idx === 0 ? "coral" : idx === card.items.length - 1 ? "sage" : "steel");
+          const isLast = idx === card.items.length - 1;
           return (
-            <div className="avc-tl-item" key={`${item.tag}-${item.title}`}>
+            <div className={`avc-tl-item${isLast ? " is-last" : ""}`} key={`${item.tag}-${item.title}`}>
               <div className="avc-tl-axis" aria-hidden="true">
                 <span className={`avc-tl-dot tone-${tone}`} />
+                {!isLast && <span className="avc-tl-rail" />}
               </div>
               <div className="avc-tl-body">
                 <div className="avc-tl-head">
@@ -273,11 +455,11 @@ function CardBody({ card }: { card: VisualCardSpec }) {
   return (
     <>
       <div className="avc-jd-banner">
-        <div className="avc-jd-banner-copy">
+        <div className="avc-jd-banner-top">
           <strong>{card.summary}</strong>
-          {card.subSummary && <span>{card.subSummary}</span>}
+          {card.score !== undefined && <span className="avc-jd-score">{card.score}%</span>}
         </div>
-        {card.score !== undefined && <span className="avc-jd-score">{card.score}%</span>}
+        {card.subSummary && <span className="avc-jd-sub">{card.subSummary}</span>}
       </div>
       {card.dimensions && card.dimensions.length > 0 && (
         <div className="avc-jd-dims">
@@ -306,9 +488,13 @@ function CardBody({ card }: { card: VisualCardSpec }) {
 export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [wrapCode, setWrapCode] = useState(false);
+  const [modalTableView, setModalTableView] = useState<"table" | "records">("table");
 
   useEffect(() => {
     if (!expanded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
@@ -316,7 +502,10 @@ export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
       }
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKey);
+    };
   }, [expanded]);
 
   async function handleCopyCode() {
@@ -340,6 +529,11 @@ export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
       data-visual-card={card.kind}
       aria-label={card.title}
     >
+      {inModal && (
+        <div className="avc-modal-handle" aria-hidden="true">
+          <span />
+        </div>
+      )}
       <header className="avc-head">
         <div className="avc-head-text">
           <span className="avc-kicker">
@@ -363,8 +557,11 @@ export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
           {canExpand && !inModal && (
             <button
               type="button"
-              className="avc-icon-btn"
-              onClick={() => setExpanded(true)}
+              className="avc-icon-btn is-square"
+              onClick={() => {
+                setModalTableView("table");
+                setExpanded(true);
+              }}
               aria-label={`放大查看：${card.title}`}
               title="放大查看"
             >
@@ -374,17 +571,27 @@ export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
           {inModal && (
             <button
               type="button"
-              className="avc-icon-btn"
+              className="avc-icon-btn is-close"
               onClick={() => setExpanded(false)}
               aria-label="关闭放大视图"
               title="关闭"
             >
-              <span>× 关闭</span>
+              <span className="avc-close-desktop">× 关闭</span>
+              <span className="avc-close-mobile" aria-hidden="true">×</span>
             </button>
           )}
         </div>
       </header>
-      <CardBody card={card} />
+      <div className={inModal ? "avc-modal-body" : "avc-card-body"}>
+        <CardBody
+          card={card}
+          inModal={inModal}
+          wrapCode={wrapCode}
+          onToggleWrapCode={() => setWrapCode((prev) => !prev)}
+          modalTableView={modalTableView}
+          onChangeModalTableView={setModalTableView}
+        />
+      </div>
     </section>
   );
 

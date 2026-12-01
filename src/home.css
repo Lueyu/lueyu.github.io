@@ -819,7 +819,7 @@ html:not(.night) .chat-bubble-accent {
 
 @media (max-width: 640px) {
   .stream-container {
-    padding: 86px 16px 56px;
+    padding: 86px 12px 56px;
   }
 
   .hero-header {

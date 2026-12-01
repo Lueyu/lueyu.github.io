@@ -71,17 +71,6 @@ html:not(.night) .agent-drawer-panel {
   pointer-events: auto;
 }
 
-@media (max-width: 680px) {
-  .agent-drawer-backdrop {
-    padding: 68px 10px 10px;
-  }
-
-  .agent-drawer-panel {
-    width: 100%;
-    border-radius: 18px;
-  }
-}
-
 .agent-drawer-head {
   display: flex;
   align-items: center;
@@ -650,4 +639,75 @@ html:not(.night) .agent-drawer-panel {
 .home-composer-send.is-stop:hover {
   border-color: var(--accent) !important;
   background: var(--accent-soft) !important;
+}
+
+@media (max-width: 680px) {
+  .agent-drawer-backdrop {
+    padding: max(56px, env(safe-area-inset-top)) 0 0;
+    background: rgba(8, 12, 18, 0.46);
+  }
+
+  .agent-drawer-panel {
+    width: 100%;
+    border-radius: 20px 20px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+
+  .agent-drawer-head {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .agent-drawer-identity {
+    gap: 8px;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .agent-drawer-identity > div {
+    min-width: 0;
+  }
+
+  .agent-drawer-identity img {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .agent-drawer-identity span {
+    display: flex;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .agent-drawer-actions {
+    flex-shrink: 0;
+  }
+
+  .agent-drawer-action {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 5px 9px;
+  }
+
+  .agent-focus-bar {
+    padding: 7px 12px;
+    gap: 6px;
+  }
+
+  .agent-drawer-thread {
+    padding: 10px 12px 12px;
+  }
+
+  .drawer-quick-strip {
+    padding: 8px 12px 4px;
+  }
+
+  .agent-drawer-compose {
+    margin: 8px 12px max(12px, env(safe-area-inset-bottom));
+  }
 }

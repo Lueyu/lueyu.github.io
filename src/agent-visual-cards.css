@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Agent Visual Cards (6-Card Set) + Fullscreen Expand Modal
-   100% matched to Figma Page 2 ("Agent Visual Cards — 6 件套 & 500px 浮窗")
+   Agent Visual Cards (6-Card Set) + Fullscreen Expand Modal / Mobile Sheet
+   Desktop: Figma Page 2 ("Agent Visual Cards — 6 件套 & 500px 浮窗")
+   Mobile:  Figma Page 3 ("Mobile Visual Cards — 390px 6 件套 & 抽屉/全屏展开态")
    ========================================================================== */
 
 :root {
@@ -55,6 +56,18 @@ html.night,
   background: var(--surface);
   border: 1px solid var(--border-hover);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+}
+
+.avc-card-body,
+.avc-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.avc-modal-handle {
+  display: none;
 }
 
 .avc-head {
@@ -117,23 +130,34 @@ html.night,
 .avc-icon-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 4px 8px;
-  border-radius: 8px;
+  padding: 5px 9px;
+  min-height: 30px;
+  border-radius: 9px;
   border: 1px solid var(--border-soft);
   background: var(--surface-nested);
   color: var(--muted);
   font-family: var(--sans);
   font-size: 11px;
-  line-height: 1.3;
+  line-height: 1.25;
   cursor: pointer;
   transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+
+.avc-icon-btn.is-square {
+  min-width: 30px;
+  padding: 5px;
 }
 
 .avc-icon-btn:hover {
   border-color: var(--accent);
   color: var(--ink);
   background: var(--accent-soft);
+}
+
+.avc-close-mobile {
+  display: none;
 }
 
 .avc-footnote {
@@ -165,12 +189,69 @@ html.night,
   color: var(--muted);
 }
 
-/* ---------- 01 · Table Card ---------- */
+/* ---------- Shared Mobile Swipe Hint Strip ---------- */
+.avc-swipe-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--surface-nested);
+  border: 1px solid var(--border-soft);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.avc-swipe-hint.is-mobile-only {
+  display: none;
+}
+
+/* ---------- 01 · Table Card (Smart Dual Mode: Grid + Stacked Record Cards) ---------- */
+.avc-table-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.avc-view-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1px solid var(--border-soft);
+}
+
+.avc-view-tab {
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.avc-view-tab.is-active {
+  background: var(--accent-soft);
+  border-color: var(--avc-coral-border);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .avc-table-wrap {
   border-radius: 12px;
   background: var(--paper);
   border: 1px solid var(--border-soft);
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .agent-drawer-panel .avc-table-wrap {
@@ -181,7 +262,7 @@ html.night,
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
-  line-height: 1.5;
+  line-height: 1.55;
   text-align: left;
 }
 
@@ -209,14 +290,19 @@ html.night,
 }
 
 .avc-table tbody th {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
 }
 
 .avc-table tbody td {
   color: var(--muted);
+  font-family: var(--sans);
+}
+
+.avc-table tbody td.is-numeric {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .avc-table tbody td.is-emphasis {
@@ -227,6 +313,134 @@ html.night,
 .avc-table tbody td.is-delta {
   text-align: right;
   font-family: var(--sans);
+  white-space: nowrap;
+}
+
+/* Sticky first column for expanded wide tables */
+.avc-table-wrap.is-modal-table .avc-table.is-wide-table {
+  min-width: 600px;
+}
+
+.avc-table-wrap.is-modal-table .avc-table.is-wide-table th,
+.avc-table-wrap.is-modal-table .avc-table.is-wide-table td {
+  vertical-align: top;
+}
+
+.avc-table-wrap.is-modal-table .avc-table.is-wide-table .is-sticky-cell {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 96px;
+  max-width: 128px;
+  background: var(--paper);
+  box-shadow: 6px 0 12px -8px rgba(0, 0, 0, 0.35);
+}
+
+.avc-table-wrap.is-modal-table .avc-table.is-wide-table thead .is-sticky-cell {
+  background: var(--surface-nested);
+  z-index: 3;
+}
+
+/* Stacked Record Cards (shown on <=640px for wide/prose tables, or forced in modal) */
+.avc-record-list {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.avc-record-list.is-forced {
+  display: flex;
+}
+
+.avc-record-card {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.agent-drawer-panel .avc-record-card {
+  background: var(--surface);
+}
+
+.avc-record-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.avc-record-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.avc-record-fields {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.avc-record-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.avc-record-field.is-inline {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+  border-bottom: 1px dashed var(--border-soft);
+}
+
+.avc-record-field.is-inline dt {
+  font-size: 11.5px;
+  color: var(--subtle);
+}
+
+.avc-record-field.is-inline dd {
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.avc-record-field dt {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--subtle);
+}
+
+.avc-record-field dd {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 12.4px;
+  line-height: 1.54;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.avc-record-field dd.is-numeric {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.avc-mobile-mode-hint {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--subtle);
 }
 
 /* ---------- 02 · Metrics Card ---------- */
@@ -244,13 +458,14 @@ html.night,
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .avc-metric-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -360,10 +575,29 @@ html.night,
   padding: 1px 0;
 }
 
-.avc-arch-preset {
+.avc-arch-pan-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.avc-arch-pan-viewport {
+  width: 100%;
   border-radius: 12px;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   border: 1px solid var(--border-soft);
+}
+
+.avc-arch-pan-canvas {
+  width: 100%;
+}
+
+.avc-arch-preset {
+  overflow: hidden;
   background: #f3f1e5;
 }
 
@@ -402,7 +636,7 @@ html.night,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 7px 10px;
   background: var(--avc-code-bar);
   border-bottom: 1px solid var(--border-soft);
 }
@@ -412,6 +646,14 @@ html.night,
   align-items: center;
   gap: 8px;
   min-width: 0;
+  flex: 1 1 auto;
+}
+
+.avc-code-bar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .avc-code-dots {
@@ -434,10 +676,15 @@ html.night,
 .avc-code-path {
   font-family: var(--mono);
   font-size: 11px;
-  color: var(--muted);
+  color: var(--ink);
+  opacity: 0.86;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.avc-code-path-compact {
+  display: none;
 }
 
 .avc-code-lang {
@@ -447,13 +694,46 @@ html.night,
   flex-shrink: 0;
 }
 
+.avc-code-wrap-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-nested);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.avc-code-wrap-btn.is-active {
+  border-color: var(--avc-coral-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .avc-code-lines {
   padding: 10px 0;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   font-family: var(--mono);
   font-size: 11.8px;
   line-height: 1.65;
   color: var(--avc-code-ink);
+}
+
+.avc-code-lines-inner {
+  width: max-content;
+  min-width: 100%;
+}
+
+.avc-code-lines-inner.is-wrapped {
+  width: 100%;
 }
 
 .avc-code-line {
@@ -462,6 +742,18 @@ html.night,
   gap: 10px;
   padding: 1px 12px;
   white-space: pre;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.avc-code-lines-inner.is-wrapped .avc-code-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.avc-code-text {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .avc-code-line.is-hl {
@@ -499,31 +791,32 @@ html.night,
   color: var(--ink);
 }
 
-/* ---------- 05 · Timeline Card ---------- */
+/* ---------- 05 · Timeline Card (Connected Spine Rail) ---------- */
 .avc-timeline {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
 }
 
 .avc-tl-item {
   display: grid;
   grid-template-columns: 14px minmax(0, 1fr);
   gap: 10px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .avc-tl-axis {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 6px;
+  padding-top: 12px;
 }
 
 .avc-tl-dot {
   width: 9px;
   height: 9px;
   border-radius: 999px;
+  flex-shrink: 0;
   background: var(--blue);
 }
 
@@ -531,7 +824,16 @@ html.night,
 .avc-tl-dot.tone-sage { background: var(--green); }
 .avc-tl-dot.tone-neutral { background: var(--subtle); }
 
+.avc-tl-rail {
+  width: 2px;
+  flex: 1 1 auto;
+  margin-top: 4px;
+  background: var(--border-hover);
+  border-radius: 999px;
+}
+
 .avc-tl-body {
+  margin-bottom: 10px;
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--surface-nested);
@@ -541,10 +843,14 @@ html.night,
   gap: 4px;
 }
 
+.avc-tl-item.is-last .avc-tl-body {
+  margin-bottom: 0;
+}
+
 .avc-tl-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 
@@ -564,37 +870,38 @@ html.night,
 /* ---------- 06 · JD Match Card (Advocacy + Honest Mismatch) ---------- */
 .avc-jd-banner {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 6px;
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--avc-sage-soft);
   border: 1px solid var(--avc-sage-border);
 }
 
-.avc-jd-banner-copy {
+.avc-jd-banner-top {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.avc-jd-banner-copy strong {
+.avc-jd-banner-top strong {
   font-size: 13.5px;
   font-weight: 700;
+  line-height: 1.35;
   color: var(--green);
 }
 
-.avc-jd-banner-copy span {
-  font-size: 11.5px;
+.avc-jd-sub {
+  font-size: 11.8px;
+  line-height: 1.5;
   color: var(--ink);
   opacity: 0.9;
 }
 
 .avc-jd-score {
   font-family: var(--mono);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1;
   color: var(--green);
@@ -631,6 +938,7 @@ html.night,
   font-size: 11.5px;
   font-weight: 700;
   color: var(--green);
+  flex-shrink: 0;
 }
 
 .avc-jd-dim-top span.tone-coral { color: var(--accent); }
@@ -689,7 +997,7 @@ html.night,
   color: var(--muted);
 }
 
-/* ---------- Fullscreen Expand Modal ---------- */
+/* ---------- Fullscreen Expand Modal (Desktop Dialog → Mobile 92dvh Sheet) ---------- */
 .avc-modal {
   position: fixed;
   inset: 0;
@@ -713,12 +1021,222 @@ html.night,
   width: min(1320px, 95vw);
 }
 
-@media (max-width: 520px) {
-  .avc-metrics-grid {
-    grid-template-columns: 1fr;
+/* ==========================================================================
+   Mobile Responsive Spec (<= 640px) — 100% Matched to Figma Page 3
+   ========================================================================== */
+@media (max-width: 640px) {
+  .avc-card {
+    padding: 12px 12px 13px;
+    gap: 11px;
+    border-radius: 15px;
   }
 
+  .avc-title {
+    font-size: 14px;
+  }
+
+  /* Thumb-friendly action buttons (36–40px tap target) */
+  .avc-icon-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-size: 11.5px;
+  }
+
+  .avc-icon-btn.is-square {
+    min-width: 36px;
+    padding: 0;
+    font-size: 14px;
+  }
+
+  /* Table: auto-switch wide/prose tables to stacked record cards inline */
+  .avc-table-section.is-stackable .avc-table-wrap:not(.is-modal-table) {
+    display: none;
+  }
+
+  .avc-table-section.is-stackable .avc-record-list {
+    display: flex;
+  }
+
+  .avc-table-section.is-compact-grid .avc-table th,
+  .avc-table-section.is-compact-grid .avc-table td {
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+
+  /* Metrics: compact 2x2 grid (saves ~48% vertical height vs 1-col) */
+  .avc-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .avc-metric-item {
+    padding: 10px;
+    gap: 4px;
+  }
+
+  .avc-metric-val {
+    font-size: 16.5px;
+  }
+
+  .avc-metric-label {
+    font-size: 11.2px;
+    line-height: 1.4;
+  }
+
+  /* Architecture: single-column JSON layers + direct 720px pan-x viewport for wide presets */
+  .avc-arch-stage {
+    padding: 10px;
+    gap: 7px;
+  }
+
+  .avc-arch-nodes {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .avc-arch-pan-canvas {
+    min-width: 720px;
+  }
+
+  .avc-swipe-hint.is-mobile-only {
+    display: flex;
+  }
+
+  /* Code: hide decorative macOS dots, show compact end-prioritized filename */
+  .avc-code-dots,
+  .avc-code-path-full {
+    display: none;
+  }
+
+  .avc-code-path-compact {
+    display: inline-block;
+  }
+
+  .avc-code-lines {
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .avc-code-line {
+    padding: 1px 10px;
+    gap: 8px;
+  }
+
+  .avc-code-line.is-hl {
+    padding-left: 7px;
+  }
+
+  /* Timeline: trim left rail nesting for extra text room */
+  .avc-tl-item {
+    grid-template-columns: 11px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .avc-tl-body {
+    padding: 9px 10px;
+    margin-bottom: 8px;
+  }
+
+  /* JD Match: keep score crisp and compact */
+  .avc-jd-banner {
+    padding: 10px 11px;
+  }
+
+  .avc-jd-score {
+    font-size: 21px;
+  }
+
+  /* Expand Modal -> Native 92dvh Mobile Bottom Sheet with Sticky Header */
   .avc-modal {
-    padding: 12px;
+    align-items: flex-end;
+    justify-content: stretch;
+    padding: 0;
+  }
+
+  .avc-modal-inner,
+  .avc-modal-inner.is-wide {
+    width: 100%;
+    max-width: 100%;
+    height: 92dvh;
+    max-height: 92dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .avc-card.is-modal-view {
+    height: 100%;
+    padding: 0;
+    gap: 0;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-right: 0;
+    overflow: hidden;
+  }
+
+  .avc-modal-handle {
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 4px;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .avc-modal-handle span {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-hover);
+  }
+
+  .avc-card.is-modal-view .avc-head {
+    padding: 6px 14px 12px;
+    border-bottom: 1px solid var(--border-soft);
+    background: var(--surface);
+    flex-shrink: 0;
+    align-items: center;
+  }
+
+  .avc-card.is-modal-view .avc-title {
+    font-size: 15px;
+  }
+
+  .avc-icon-btn.is-close {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 12px;
+    border-color: var(--border-hover);
+    color: var(--ink);
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .avc-close-desktop {
+    display: none;
+  }
+
+  .avc-close-mobile {
+    display: inline;
+    line-height: 1;
+  }
+
+  .avc-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 14px max(20px, env(safe-area-inset-bottom));
+    background: var(--paper);
+  }
+}
+
+@media (max-width: 330px) {
+  .avc-metrics-grid {
+    grid-template-columns: 1fr;
   }
 }

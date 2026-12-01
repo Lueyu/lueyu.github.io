@@ -103,3 +103,62 @@ test("rejects malformed or empty visual card arguments gracefully without throwi
   assert.equal(cards.parseVisualCard({ kind: "table", title: "空表", headers: [], rows: [] }), null);
   assert.equal(cards.parseVisualCard({ kind: "architecture", title: "空架构" }), null);
 });
+
+test("shouldStackTableOnMobile keeps <=3-col short numeric grids and stacks wide or prose tables", () => {
+  const shortBench = cards.parseVisualCard({
+    kind: "table",
+    title: "CareerPilot 离线评测",
+    headers: ["维度", "旧版", "新版"],
+    rows: [
+      ["跨岗位选档", "12/24", "19/24"],
+      ["代码召回", "54%", "78%"],
+      ["首字延迟", "2.8s", "<1.1s"],
+    ],
+  });
+  assert.equal(cards.shouldStackTableOnMobile(shortBench), false);
+
+  const fourColProse = cards.parseVisualCard({
+    kind: "table",
+    title: "三个项目各自解决的硬核工程问题",
+    headers: ["项目", "核心工程问题", "关键机制", "可验证证据"],
+    rows: [
+      [
+        "CareerPilot",
+        "LLM 应用的不确定性：模型选档、证据可追溯、流式中断恢复",
+        "确定性 Auto 双档策略 + 内容哈希版本化检索 + 30s 租约的尝试恢复",
+        "AUTO · 19/24",
+      ],
+    ],
+  });
+  assert.equal(cards.shouldStackTableOnMobile(fourColProse), true);
+
+  const threeColLongProse = cards.parseVisualCard({
+    kind: "table",
+    title: "三列长文对比",
+    headers: ["方案", "原理说明", "优缺点"],
+    rows: [["方案 A", "基于 OTel 调用图自动推导爆炸半径并与保护组绑定", "零侵入但依赖埋点"]],
+  });
+  assert.equal(cards.shouldStackTableOnMobile(threeColLongProse), true);
+});
+
+test("isNumericLikeCell distinguishes metric values from natural-language prose", () => {
+  assert.equal(cards.isNumericLikeCell("19/24"), true);
+  assert.equal(cards.isNumericLikeCell("90.55%"), true);
+  assert.equal(cards.isNumericLikeCell("<1.1s"), true);
+  assert.equal(cards.isNumericLikeCell("+7 题"), true);
+  assert.equal(cards.isNumericLikeCell("14 Pod"), true);
+  assert.equal(cards.isNumericLikeCell("确定性 Auto 双档策略 + 30s 租约"), false);
+  assert.equal(cards.isNumericLikeCell("OTel 工具调用图推导爆炸半径"), false);
+});
+
+test("formatCompactFilePath preserves trailing filename on narrow mobile headers", () => {
+  assert.equal(cards.formatCompactFilePath("src/app.ts", 28), "src/app.ts");
+  assert.equal(
+    cards.formatCompactFilePath("packages/backend/services/router/autoPolicy.ts", 28),
+    "…/router/autoPolicy.ts",
+  );
+  assert.equal(
+    cards.formatCompactFilePath("a/b/c/super-long-module-directory/checkpoint.py", 24),
+    "…/checkpoint.py",
+  );
+});
