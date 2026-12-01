@@ -195,7 +195,15 @@ test("validateVisualCardGuardrail blocks oversized diagrams/architectures and tr
   });
   assert.equal(cards.validateVisualCardGuardrail(simpleDiagram).ok, true);
 
-  const hugeEdges = Array.from({ length: 24 }, (_, i) => `  N${i}[Node ${i}] --> N${i + 1}[Node ${i + 1}]`).join("\n");
+  const mediumEdges = Array.from({ length: 20 }, (_, i) => `  M${i}[Node ${i}] --> M${i + 1}[Node ${i + 1}]`).join("\n");
+  const mediumDiagram = cards.parseVisualCard({
+    kind: "diagram",
+    title: "完整全景架构",
+    code: `flowchart TD\n${mediumEdges}`,
+  });
+  assert.equal(cards.validateVisualCardGuardrail(mediumDiagram).ok, true);
+
+  const hugeEdges = Array.from({ length: 36 }, (_, i) => `  N${i}[Node ${i}] --> N${i + 1}[Node ${i + 1}]`).join("\n");
   const hugeDiagram = cards.parseVisualCard({
     kind: "diagram",
     title: "过载大图",
@@ -224,4 +232,61 @@ test("validateVisualCardGuardrail blocks oversized diagrams/architectures and tr
   });
   assert.ok(parsedCode.code.split("\n").length <= 25);
   assert.ok(parsedCode.code.includes("已精简展示核心片段"));
+});
+
+test("all visual_card presets in shared/presets.json parse cleanly and pass guardrails without leaking code in talkingPoints", () => {
+  const presets = JSON.parse(readFileSync(fileURLToPath(new URL("../shared/presets.json", import.meta.url)), "utf8"));
+  const visualEntries = Object.entries(presets).filter(([, entry]) => entry.type === "visual_card");
+  assert.ok(visualEntries.length >= 6);
+  for (const [id, entry] of visualEntries) {
+    assert.ok(entry.whenToUse && entry.whenToUse.length > 8, `${id} missing whenToUse`);
+    assert.ok(Array.isArray(entry.llmTalkingPoints) && entry.llmTalkingPoints.length >= 2, `${id} missing talkingPoints`);
+    assert.ok(entry.frontendPayload, `${id} missing frontendPayload`);
+    const card = cards.parseVisualCard(entry.frontendPayload);
+    assert.ok(card, `${id} frontendPayload failed parseVisualCard`);
+    const guard = cards.validateVisualCardGuardrail(card);
+    assert.equal(guard.ok, true, `${id} failed guardrail: ${guard.ok ? "" : guard.reason}`);
+    for (const tp of entry.llmTalkingPoints) {
+      assert.ok(!tp.includes("flowchart TD") && !tp.includes("sequenceDiagram"), `${id} talkingPoints leaked mermaid code`);
+    }
+  }
+});
+
+test("agentPresets render-bypass resolves visual cards locally while returning only talkingPoints to LLM", async () => {
+  const presetsJsonRaw = readFileSync(fileURLToPath(new URL("../shared/presets.json", import.meta.url)), "utf8");
+  const presetsJsonUrl = `data:text/javascript;base64,${Buffer.from(`export default ${presetsJsonRaw};`, "utf8").toString("base64")}`;
+  const visualCardsPath = fileURLToPath(new URL("../src/lib/visualCards.ts", import.meta.url));
+  const visualCardsJs = ts.transpileModule(readFileSync(visualCardsPath, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const visualCardsUrl = `data:text/javascript;base64,${Buffer.from(visualCardsJs, "utf8").toString("base64")}`;
+  const presetsTsPath = fileURLToPath(new URL("../src/lib/agentPresets.ts", import.meta.url));
+  const presetsTsSrc = readFileSync(presetsTsPath, "utf8")
+    .replaceAll("../../shared/presets.json", presetsJsonUrl)
+    .replaceAll("./visualCards", visualCardsUrl);
+  const presetsJs = ts.transpileModule(presetsTsSrc, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const agentPresets = await import(`data:text/javascript;base64,${Buffer.from(presetsJs, "utf8").toString("base64")}`);
+
+  const toolRes = agentPresets.buildPresetToolResult("careerpilot_arch_overview");
+  assert.equal(toolRes.ok, true);
+  assert.equal(toolRes.data.renderedToVisitor, true);
+  assert.ok(Array.isArray(toolRes.data.talkingPoints) && toolRes.data.talkingPoints.length >= 2);
+  const serialized = JSON.stringify(toolRes);
+  assert.ok(!serialized.includes("flowchart TD"), "LLM tool result must not include Mermaid code");
+  assert.ok(!serialized.includes("frontendPayload"), "LLM tool result must not include frontendPayload");
+
+  const cardById = agentPresets.resolvePresetVisualCard("careerpilot_arch_overview");
+  const cardByAlias = agentPresets.resolvePresetVisualCard("careerpilot-architecture");
+  assert.equal(cardById?.kind, "diagram");
+  assert.equal(cardById?.preset, "careerpilot_arch_overview");
+  assert.equal(cardByAlias?.preset, "careerpilot_arch_overview");
+  assert.ok(cardById?.code.includes("flowchart TD"));
+
+  const knowledgeCard = agentPresets.resolvePresetVisualCard("careerpilot_module_index");
+  assert.equal(knowledgeCard, null);
+  const knowledgeRes = agentPresets.buildPresetToolResult("careerpilot_module_index");
+  assert.equal(knowledgeRes.ok, true);
+  assert.equal(knowledgeRes.data.renderedToVisitor, false);
 });

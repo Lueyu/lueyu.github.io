@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { SITE_CONTACT } from '../lib/siteProfile'
 import './social-links.css'
-
-const WECHAT_ID = 'w13361862255'
 
 function SocialIcon({ kind }: { kind: 'github' | 'email' | 'linkedin' | 'wechat' }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -36,7 +35,7 @@ export default function SocialLinks() {
 
   async function copyWechat() {
     try {
-      await navigator.clipboard.writeText(WECHAT_ID)
+      await navigator.clipboard.writeText(SITE_CONTACT.wechatId)
       setMessage('微信号已复制')
     } catch {
       setMessage('请选中上方微信号手动复制。')
@@ -44,14 +43,14 @@ export default function SocialLinks() {
   }
 
   return <div className="home-socials social-links" ref={containerRef}>
-    <a className="social-icon-link" href="https://github.com/Lueyu" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><SocialIcon kind="github"/></a>
-    <a className="social-icon-link" href="mailto:lueyuwang@gmail.com" aria-label="Email" title="Email"><SocialIcon kind="email"/></a>
-    <a className="social-icon-link" href="https://www.linkedin.com/in/brian-wang-a8132b154/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><SocialIcon kind="linkedin"/></a>
+    <a className="social-icon-link" href={SITE_CONTACT.githubUrl} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><SocialIcon kind="github"/></a>
+    <a className="social-icon-link" href={`mailto:${SITE_CONTACT.email}`} aria-label="Email" title="Email"><SocialIcon kind="email"/></a>
+    <a className="social-icon-link" href={SITE_CONTACT.linkedinUrl} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><SocialIcon kind="linkedin"/></a>
     <button className="social-icon-link" type="button" ref={triggerRef} title="微信" aria-label="微信" aria-expanded={open} aria-controls="wechat-contact" onClick={() => { setOpen(!open); setMessage('') }}><SocialIcon kind="wechat"/></button>
     <span className="home-location">CHINA / EARTH</span>
     {open && <div id="wechat-contact" className="wechat-contact" role="region" aria-label="微信联系方式">
       <p>微信 <span>WeChat</span></p>
-      <div className="wechat-copy-row"><code>{WECHAT_ID}</code><button type="button" onClick={() => void copyWechat()}>复制微信号</button></div>
+      <div className="wechat-copy-row"><code>{SITE_CONTACT.wechatId}</code><button type="button" onClick={() => void copyWechat()}>复制微信号</button></div>
       <span className="wechat-copy-status" role="status">{message || '在微信中搜索此账号添加好友。'}</span>
     </div>}
   </div>

@@ -1,0 +1,224 @@
+{
+  "careerpilot_arch_overview": {
+    "type": "visual_card",
+    "project": "CareerPilot",
+    "aliases": ["careerpilot-architecture"],
+    "label": "CareerPilot 全景分层架构图",
+    "whenToUse": "访客询问 CareerPilot 整体架构、系统分层、前后端模块组成或要求画架构图/UML全景时优先调用",
+    "frontendPayload": {
+      "kind": "diagram",
+      "diagramType": "flowchart",
+      "title": "CareerPilot 系统全景架构图",
+      "kicker": "ARCHITECTURE · 全景分层",
+      "footnote": "依据 CareerPilot 真实代码结构（web/src · server/app/main.py · 32 组 v1 路由 · services/）整理",
+      "code": "flowchart TD\n    subgraph Client[\"前端工作台 web/src (React + Vite)\"]\n        WCoach[\"教练对话与学习笔记 coach/ · study_chat\"]\n        WExam[\"题库考试 · 项目深挖 · 复习播客 pages/ · podcasts/\"]\n    end\n\n    subgraph API[\"FastAPI v1 网关 server/app/api/v1 (32 路由模块)\"]\n        AStudy[\"学习与播客: coach / study_chat / study_notes / podcasts\"]\n        AExam[\"题库与复测: bank / exams / question_generation / retest_mappings\"]\n        AProj[\"项目与资产: projects / project_analysis / project_autopilot / career_assets\"]\n        AOps[\"记忆与观测: memory / dashboard / evolution / observatory / telemetry\"]\n    end\n\n    subgraph Domain[\"核心领域服务 server/app/services\"]\n        SRouter[\"双档 Auto 路由与流式推理 study_routing · llm_stream\"]\n        SEvid[\"项目哈希检索与深挖 study_evidence_search · project_analyzer\"]\n        SEval[\"评阅 · 能力估计 · 学习闭环 scorer · competency · learning_loop\"]\n        SBank[\"补题生成与人工审核 question_generation · question_review\"]\n    end\n\n    subgraph Infra[\"数据存储 · 异步 Worker · 模型代理\"]\n        PG[(\"PostgreSQL 私有题库 / 会话租约 / 版本化笔记\")]\n        Workers[\"后台异步任务 assessment / project / podcast / coach\"]\n        LLM[\"双档模型供应商代理 Flash / Strong\"]\n    end\n\n    WCoach --> AStudy\n    WExam --> AExam\n    WExam --> AProj\n    WCoach --> AOps\n    AStudy --> SRouter\n    AStudy --> SEvid\n    AExam --> SEval\n    AExam --> SBank\n    AProj --> SEvid\n    SRouter --> LLM\n    SEval --> PG\n    SBank --> PG\n    SEvid --> PG\n    AOps --> PG\n    Workers --> PG\n    Workers --> LLM"
+    },
+    "llmTalkingPoints": [
+      "全景分四层：React+Vite 工作台 (web/src)、FastAPI v1 网关 (server/app/api/v1 下 32 个路由模块)、核心领域服务 (server/app/services)、以及 PostgreSQL + 4 类后台异步 Worker + Flash/Strong 模型代理。",
+      "四大业务路由组清晰解耦：学习对话与播客、题库考试与补题复测、项目深挖与职业资产、记忆与观测台 (observatory/telemetry/evolution)。",
+      "核心工程亮点：双档 Auto 路由 (跨岗位盲测 19/24)、内容哈希项目代码检索 (Recall@8 78%)、30s 租约流式中断恢复、以及独立作答证据链驱动的学习闭环。"
+    ],
+    "drillDownPaths": [
+      "server/app/main.py",
+      "server/app/services/study_routing.py",
+      "server/app/services/study_evidence_search.py",
+      "server/app/services/learning_loop.py"
+    ]
+  },
+  "careerpilot_learning_loop": {
+    "type": "visual_card",
+    "project": "CareerPilot",
+    "aliases": ["careerpilot-learning-loop"],
+    "label": "CareerPilot 学习与复测闭环 UML 时序图",
+    "whenToUse": "访客询问 CareerPilot 学习闭环、答题评阅、能力估计、笔记复习卡或独立复测/补题时序流程时调用",
+    "frontendPayload": {
+      "kind": "diagram",
+      "diagramType": "sequence",
+      "title": "CareerPilot 学习与复测闭环时序图 (UML)",
+      "kicker": "UML · 时序图 (SEQUENCE)",
+      "footnote": "依据 docs/study-assistant.md 与 learning_loop / competency / retest_mappings 真实链路整理",
+      "code": "sequenceDiagram\n    actor U as 求职者\n    participant Web as React 工作台\n    participant API as FastAPI 服务\n    participant Eval as 评阅与能力估计\n    participant Loop as 学习闭环与补题\n    participant PG as PostgreSQL\n\n    U->>Web: 1. 独立作答面试题或提交试卷\n    Web->>API: POST /exams · 创建评阅任务\n    API->>Eval: 异步执行 scorer + llm_judge\n    Eval->>PG: 写入逐题反馈与 competency 能力证据\n    Eval-->>Web: 返回失分点与薄弱项\n\n    U->>Web: 2. 点击「围绕这个问题学习」追问\n    Web->>API: POST /study_chat (带入原题/原答/项目扫描)\n    API-->>Web: SSE 流式讲解并附项目文件行号引用\n    U->>Web: 3. 整理成版本化笔记并生成复习卡\n    Web->>API: POST /study_notes (120s Worker 租约)\n    API->>PG: 落库笔记新版本与复习卡片\n\n    U->>Web: 4. 触发新情境独立复测\n    Web->>API: POST /retest_mappings · 匹配冻结新题\n    alt 题库缺少匹配新题\n        API->>Loop: 调用 question_generation 补题\n        Loop->>PG: question_review 人工审核后入库\n    end\n    API->>Eval: 独立复测评分并更新能力画像\n    Eval-->>Web: 展示复测成绩与有效证据覆盖率"
+    },
+    "llmTalkingPoints": [
+      "时序图串起 4 个阶段：独立作答与异步评阅 (scorer + llm_judge) -> 围绕薄弱点进入学习对话 (study_chat) -> 整理版本化笔记与复习卡 (120s Worker 租约) -> 新情境独立复测 (retest_mappings)。",
+      "严格区分「学习辅助」与「能力证据」：聊天、笔记和看参考答案的练习不计入独立掌握证明，只有独立复测合格才推进 competency 画像。",
+      "题库缺少对应新情境题时，通过 question_generation 生成候选并经 question_review 人工审核后再入私有题库。"
+    ],
+    "drillDownPaths": [
+      "docs/study-assistant.md",
+      "server/app/services/learning_loop.py",
+      "server/app/services/competency.py",
+      "server/app/services/question_generation.py"
+    ]
+  },
+  "careerpilot_auto_routing": {
+    "type": "visual_card",
+    "project": "CareerPilot",
+    "aliases": ["careerpilot-auto-routing"],
+    "label": "CareerPilot 双档 Auto 路由与中断恢复图",
+    "whenToUse": "访客询问 CareerPilot 双档 Auto 路由策略、Flash/Strong 选档、代码行检索或 30s 租约流式中断恢复时调用",
+    "frontendPayload": {
+      "kind": "diagram",
+      "diagramType": "flowchart",
+      "title": "CareerPilot 双档 Auto 路由与中断恢复图",
+      "kicker": "ARCHITECTURE · AUTO 路由",
+      "footnote": "依据 docs/auto-routing.md (study-auto-v2.2 跨岗位盲测 19/24 · Recall@8 78% · 30s 租约)",
+      "code": "flowchart TD\n    Req[\"1. 接收提问 + 请求 ID 去重\"] --> Persist[\"2. 先落库占位 + 30s 租约 (10s 续租)\"]\n    Persist --> Ctx[\"3. 提取会话分支 + 项目内容哈希检索 (Top-8)\"]\n    Ctx --> Policy{\"4. 确定性策略 study-auto-v2.2\"}\n    Policy -->|\"概念解释 / 简单追问\"| Flash[\"Flash 档 (低延迟)\"]\n    Policy -->|\"多约束权衡 / 源码证据 / 结构化产物\"| Strong[\"Strong 档 (深推理)\"]\n    Flash --> Gate[\"5. 校验端点凭据 · 上下文与输出预算\"]\n    Strong --> Gate\n    Gate --> Stream[\"6. SSE 流式输出并记录首选/实际模型 Trace\"]\n    Stream --> Fault{\"正文发布前发生可恢复故障?\"}\n    Fault -->|\"是 (预算内 ≤1 次)\"| Fallback[\"切换另一可用档位重试\"]\n    Fallback --> Stream\n    Fault -->|\"否 / 正文已发布或进程中断\"| Recover[\"保留已落库草稿 · 断线只读重连 / 租约到期收敛\"]\n    Recover --> Done[\"终态写库 · 前端展示模型与运行记录\"]"
+    },
+    "llmTalkingPoints": [
+      "完整链路：请求 ID 去重 -> 先落库占位并加 30s 租约 (10s 续租) -> 按内容哈希做项目代码 Top-8 词法检索 (Recall@8 78%, MRR 0.761) -> 确定性策略 study-auto-v2.2 分流 Flash/Strong (跨岗位盲测 19/24, Macro F1 0.782)。",
+      "双档切换边界克制：仅在普通正文尚未发布且命中可恢复故障时，在共用预算内切另一可用档重试 ≤1 次；正文已流出后绝不半途切模型。",
+      "故障恢复零重复计费：断线后按消息 ID 只读重连，进程中止后由 30s 租约过期收敛并保留草稿。"
+    ],
+    "drillDownPaths": [
+      "docs/auto-routing.md",
+      "server/app/services/study_routing.py",
+      "server/app/services/study_evidence_search.py",
+      "server/app/services/llm_stream.py"
+    ]
+  },
+  "aidr_arch_overview": {
+    "type": "visual_card",
+    "project": "AIDR",
+    "aliases": ["aidr-architecture"],
+    "label": "AIDR 站内原版动态架构图",
+    "whenToUse": "访客询问 AIDR 整体原理架构、爆炸半径推导、OTel/Langfuse 观测与保护组联动或 14 Pod K8s 架构时调用",
+    "frontendPayload": {
+      "kind": "architecture",
+      "title": "AIDR 原理架构全景图",
+      "kicker": "ARCHITECTURE · 站内高精度图",
+      "preset": "aidr-architecture",
+      "footnote": "AIDR：OTel/Langfuse 工具调用图驱动爆炸半径推导 + 可插拔四端点备份契约 + 14 Pod K8s 全栈部署"
+    },
+    "llmTalkingPoints": [
+      "已内嵌站内原版 AIDR 动态架构图：核心思想是把 OpenTelemetry / Langfuse 真实工具调用图当作唯一真相源，自动推导每个 Agent 的爆炸半径并绑定保护组。",
+      "观测与保护共享同一张依赖图；备份引擎遵循统一四端点契约，支持企业存储与开源 restic 自由插拔并实现原子恢复。",
+      "工程落地指标：14 个 Pod 全栈单命令部署进 Kubernetes（含集群内昇腾 Ascend910B vLLM 推理），357 项 E2E 测试全部通过。"
+    ],
+    "drillDownPaths": [
+      "README.md"
+    ]
+  },
+  "squabble_arch_overview": {
+    "type": "visual_card",
+    "project": "Squabble",
+    "aliases": ["squabble-architecture"],
+    "label": "Squabble 双引擎架构图",
+    "whenToUse": "访客询问 Squabble 整体架构、多 Agent 多空辩论、确定性风控硬门或双语财报 RAG 检索链路时调用",
+    "frontendPayload": {
+      "kind": "architecture",
+      "title": "Squabble 双引擎投研架构图",
+      "kicker": "ARCHITECTURE · 站内高精度图",
+      "preset": "squabble-architecture",
+      "footnote": "Squabble：React + NestJS + PostgreSQL + Electron；多空辩论/风控硬门 + 双语财报 RAG (90.55%)"
+    },
+    "llmTalkingPoints": [
+      "已内嵌站内原版 Squabble 双引擎架构图：一条是 2–6 人投委会 (Council) 多空与批评者辩论引擎，经确定性风控硬门沉淀 14 节研报与版本化记忆，模拟盘仅执行用户确认策略。",
+      "另一条是双语财报资料库 RAG 引擎：结合证据段落盲重排将答案正确性提升至 90.55%，缺项自动回退 SEC EDGAR。",
+      "部署形态：Electron 桌面版内置 PostgreSQL，也支持 Docker 一键自托管，并可接入本地 CLI Agent (Codex/Claude Code) 与外部 MCP。"
+    ],
+    "drillDownPaths": [
+      "README.md"
+    ]
+  },
+  "projects_benchmark_matrix": {
+    "type": "visual_card",
+    "project": "Portfolio",
+    "aliases": ["portfolio-comparison"],
+    "label": "三大代表项目硬核问题与指标对比表",
+    "whenToUse": "访客要求对比 CareerPilot、AIDR、Squabble 三个项目各自解决什么问题、技术亮点或量化指标时调用",
+    "frontendPayload": {
+      "kind": "table",
+      "title": "三大代表项目工程问题与验证指标对比",
+      "kicker": "TABLE · 核心对比",
+      "headers": ["项目", "解决的核心工程问题", "关键机制", "已验证指标"],
+      "rows": [
+        {
+          "cells": [
+            "CareerPilot",
+            "LLM 面试助手选档不稳、证据不可溯与流式中断丢稿",
+            "确定性双档 Auto 路由 + 内容哈希代码检索 + 30s 租约恢复",
+            "19/24 · 78%"
+          ],
+          "badge": "19/24 · R@8 78%",
+          "badgeTone": "sage"
+        },
+        {
+          "cells": [
+            "AIDR",
+            "传统备份看不见 Agent 真实操作的数据世界与爆炸半径",
+            "OTel/Langfuse 调用图推导保护组 + 四端点备份契约 + 14 Pod K8s",
+            "357/357 E2E"
+          ],
+          "badge": "14 Pod · 357 E2E",
+          "badgeTone": "steel"
+        },
+        {
+          "cells": [
+            "Squabble",
+            "单 Agent 投研易幻觉缺风控，中英文财报引用难核验",
+            "多空与批评者辩论 + 确定性风控硬门 + 双语财报盲重排 RAG",
+            "90.55% 正确率"
+          ],
+          "badge": "RAG 90.55%",
+          "badgeTone": "coral"
+        }
+      ],
+      "footnote": "补充：华为全职工作项目为 OceanProtect / open-eBackup 数据保护基础设施（后端与 K8s 底座、安装部署升级、中间件供应）"
+    },
+    "llmTalkingPoints": [
+      "三个代表项目分别对应 AI Agent 落地的三个关键切面：CareerPilot（Agent 路由/评测/交互与恢复闭环）、AIDR（Agent 数据韧性与云原生 K8s 底座）、Squabble（多 Agent 协作风控与双语 RAG）。",
+      "再叠加他在华为担任基础平台 PL 的生产级 OceanProtect/open-eBackup 交付经验，形成“前沿 AI Agent + 企业级基础设施”复合壁垒。"
+    ],
+    "drillDownPaths": []
+  },
+  "careerpilot_module_index": {
+    "type": "knowledge",
+    "project": "CareerPilot",
+    "aliases": [],
+    "label": "CareerPilot 完整模块与源码路径索引",
+    "whenToUse": "访客追问 CareerPilot 具体路由划分、后端 32 个模块、某功能在哪个源码文件或需要精准下钻读源码前优先调用（0ms 定位路径，免翻目录）",
+    "llmTalkingPoints": [
+      "前端 web/src/：App.tsx、WorkspaceRoutes.tsx、coach/、pages/、podcasts/、api/、lib/、telemetry.ts。",
+      "后端入口 server/app/main.py 挂载 server/app/api/v1/ 下 32 个路由模块：学习播客组 (coach, study_chat, study_notes, study_practice, learning, learning_feedback, learning_memory, learning_projects, daily_learning_plan, podcasts)；题库复测组 (bank, exams, question_generation, retest_mappings, assessment_feedback, benchmark, public_content)；项目资产组 (projects, project_analysis, project_autopilot, project_dossier, project_resume, career_assets, profile)；记忆观测运维组 (memory, dashboard, evolution, observatory, telemetry, feedback, ops, settings)。",
+      "核心 services（server/app/services/）：Auto 路由与流式 (study_routing.py, llm.py, llm_stream.py, study_chat.py)；代码检索与项目分析 (study_evidence_search.py, study_project_evidence.py, project_analyzer.py, project_autopilot_engine.py)；评阅与闭环 (assessment_jobs.py, assessment_worker.py, scorer.py, llm_judge.py, competency.py, learning_loop.py, retest_targets.py)；补题审核 (question_generation.py, question_review.py)；播客与记忆 (podcast_jobs.py, podcast_voice.py, learning_memory.py, task_memory.py, evolution.py, tracing.py)。",
+      "拿到精确路径后，如需贴具体源码证据，直接调用 read_repo_file(repo='careerpilot', path='<上述路径>') 读对应文件即可。"
+    ],
+    "drillDownPaths": [
+      "ARCHITECTURE.md",
+      "server/app/main.py",
+      "server/app/services/study_routing.py",
+      "server/app/services/study_evidence_search.py",
+      "server/app/services/learning_loop.py",
+      "docs/auto-routing.md",
+      "docs/study-assistant.md"
+    ]
+  },
+  "profile_contact_and_social": {
+    "type": "knowledge",
+    "project": "Portfolio",
+    "aliases": [],
+    "label": "Lueyu 公开联系渠道与微信联动规则",
+    "whenToUse": "访客询问如何联系 Lueyu、邮箱/GitHub/LinkedIn、或询问微信联系渠道时调用",
+    "llmTalkingPoints": [
+      "微信 WeChat：主页 #contact 联系区已公开提供「微信 WeChat」按钮弹窗（支持查看并一键复制）。若访客想加微信，请直接调用 open_wechat() 替访客定位并弹出窗口，不要在纯文本中猜测微信号，也不要说网页上没有微信。",
+      "邮箱：主力联系邮箱 lueyuwang@gmail.com（简历页另附密歇根学术邮箱 lueyuw@umich.edu）。",
+      "社交与代码主页：GitHub (https://github.com/Lueyu)、LinkedIn (Brian Wang)。",
+      "站内直达留言：可调用 show_message_form(draft=...) 帮访客代拟草稿直接发送通知给 Lueyu。"
+    ],
+    "drillDownPaths": []
+  },
+  "blog_article_index": {
+    "type": "knowledge",
+    "project": "Portfolio",
+    "aliases": ["blog-index"],
+    "label": "站内 8 篇深度工程博客目录索引",
+    "whenToUse": "访客询问 Lueyu 写过哪些技术博客/文章、想找某篇实战复盘（如 Auto 路由盲测、流式思考先可见、财报 RAG 召回、AIDR 迁入 K8s）时调用",
+    "llmTalkingPoints": [
+      "CareerPilot 系列（4 篇）：/blog/careerpilot-product-redesign（为什么放弃旧设计，重构聊天/资料/练习关系）、/blog/careerpilot-agent-workspace（把面试系统收进聊天框与证据链复盘报告）、/blog/careerpilot-auto-routing（24 道跨岗位盲测多选对 7 道，Auto 路由与 42s 延迟实测）、/blog/careerpilot-streaming-polish（把 60s 空白修成思考先可见的流式体验）。",
+      "Squabble 系列（3 篇）：/blog/squabble-financial-rag（财报 RAG 前 20 条召回 95.83% 与盲重排 90.55% 排查）、/blog/rebuilding-squabble-for-daily-use（按真实使用动线重构估值语义与版本化技能）、/blog/squabble-from-debate-to-silence（Multi-Agent 多空辩论如何收束进 14 节研报）。",
+      "AIDR 系列（1 篇）：/blog/zero-backdoors-aidr-on-kubernetes（零后门把 14 Pod 全栈含昇腾推理迁入 Kubernetes 与 357 项 E2E）。"
+    ],
+    "drillDownPaths": []
+  }
+}

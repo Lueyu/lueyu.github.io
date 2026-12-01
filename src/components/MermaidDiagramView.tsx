@@ -1,8 +1,16 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 interface MermaidDiagramViewProps {
   code: string;
   inModal?: boolean;
+}
+
+const MIN_ZOOM = 0.6;
+const MAX_ZOOM = 2.4;
+const ZOOM_STEP = 0.2;
+
+function clampZoom(z: number): number {
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(z * 100) / 100));
 }
 
 function isNightTheme(): boolean {
@@ -11,20 +19,42 @@ function isNightTheme(): boolean {
 
 /**
  * Best-effort single-pass repair for common LLM Mermaid syntax slips
- * (e.g. unquoted parentheses/colons inside flowchart node labels).
+ * (e.g. unquoted parentheses/colons inside flowchart node labels, smart quotes).
  */
 export function repairCommonMermaidSyntax(code: string): string {
-  const lines = code.split("\n");
-  const isFlow = /^\s*(flowchart|graph)\b/i.test(lines[0] ?? "");
-  if (!isFlow) return code;
+  const normalized = code.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+  const lines = normalized.split("\n");
+  const head = (lines[0] ?? "").trim();
+  const isFlow = /^(flowchart|graph)\b/i.test(head);
+  if (!isFlow) return normalized;
   return lines
     .map((line, idx) => {
       if (idx === 0) return line;
-      // Quote square-bracket labels containing parentheses or special chars if not already quoted
-      return line.replace(/([A-Za-z0-9_]+)\[([^\]"\n]*[()（）:：,，/][^\]"\n]*)\]/g, (_m, id, label) => {
+      let out = line;
+      // Cylinder labels: ID[(text with special chars)] -> ID[("text")]
+      out = out.replace(/([A-Za-z0-9_]+)\[\(([^\]"\n]*[()（）:：,，/→][^\]"\n]*)\)\]/g, (_m, id, label) => {
         const safe = String(label).replace(/"/g, "'").trim();
-        return `${id}["${safe}"]`;
+        return `${id}[("${safe}")]`;
       });
+      // Stadium labels: ID([text with special chars]) -> ID(["text"])
+      out = out.replace(/([A-Za-z0-9_]+)\(\[([^\]"\n]*[()（）:：,，/→][^\]"\n]*)\]\)/g, (_m, id, label) => {
+        const safe = String(label).replace(/"/g, "'").trim();
+        return `${id}(["${safe}"])`;
+      });
+      // Diamond labels: ID{text with special chars} -> ID{"text"}
+      out = out.replace(/([A-Za-z0-9_]+)\{([^\}"\n]*[()（）:：,，/→][^\}"\n]*)\}/g, (_m, id, label) => {
+        const safe = String(label).replace(/"/g, "'").trim();
+        return `${id}{"${safe}"}`;
+      });
+      // Square-bracket labels: ID[text with special chars] -> ID["text"] (skip already-cylinder/stadium)
+      out = out.replace(
+        /([A-Za-z0-9_]+)\[(?![("])([^\]"\n]*[()（）:：,，/→][^\]"\n]*)\]/g,
+        (_m, id, label) => {
+          const safe = String(label).replace(/"/g, "'").trim();
+          return `${id}["${safe}"]`;
+        },
+      );
+      return out;
     })
     .join("\n");
 }
@@ -119,6 +149,11 @@ export default function MermaidDiagramView({ code, inModal = false }: MermaidDia
   const [night, setNight] = useState<boolean>(isNightTheme);
   const [svg, setSvg] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const naturalWidthRef = useRef<number | null>(null);
+  const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
 
   useEffect(() => {
     if (typeof document === "undefined" || typeof MutationObserver === "undefined") return;
@@ -128,6 +163,11 @@ export default function MermaidDiagramView({ code, inModal = false }: MermaidDia
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     return () => obs.disconnect();
   }, []);
+
+  useEffect(() => {
+    setZoom(1);
+    naturalWidthRef.current = null;
+  }, [code, inModal]);
 
   useEffect(() => {
     let cancelled = false;
@@ -181,6 +221,57 @@ export default function MermaidDiagramView({ code, inModal = false }: MermaidDia
     };
   }, [code, night, reactId]);
 
+  useEffect(() => {
+    if (!inModal || !svg) return;
+    const svgEl = canvasRef.current?.querySelector("svg");
+    if (!svgEl) return;
+    if (naturalWidthRef.current === null) {
+      const vb = svgEl.viewBox?.baseVal;
+      const measured = vb && vb.width > 0 ? vb.width : svgEl.getBoundingClientRect().width;
+      if (measured > 0) naturalWidthRef.current = measured;
+    }
+    if (naturalWidthRef.current) {
+      svgEl.style.width = `${Math.round(naturalWidthRef.current * zoom)}px`;
+      svgEl.style.maxWidth = "none";
+    }
+  }, [inModal, svg, zoom]);
+
+  const handleFit = () => {
+    const vp = viewportRef.current;
+    const nat = naturalWidthRef.current;
+    if (!vp || !nat || nat <= 0) {
+      setZoom(1);
+      return;
+    }
+    const available = Math.max(240, vp.clientWidth - 28);
+    setZoom(clampZoom(available / nat));
+  };
+
+  const handleTouchStart: React.TouchEventHandler<HTMLDivElement> = (event) => {
+    if (!inModal || event.touches.length !== 2) return;
+    const dx = event.touches[0].clientX - event.touches[1].clientX;
+    const dy = event.touches[0].clientY - event.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 10) {
+      pinchStartRef.current = { dist, zoom };
+    }
+  };
+
+  const handleTouchMove: React.TouchEventHandler<HTMLDivElement> = (event) => {
+    if (!inModal || event.touches.length !== 2 || !pinchStartRef.current) return;
+    const dx = event.touches[0].clientX - event.touches[1].clientX;
+    const dy = event.touches[0].clientY - event.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 10) {
+      const ratio = dist / pinchStartRef.current.dist;
+      setZoom(clampZoom(pinchStartRef.current.zoom * ratio));
+    }
+  };
+
+  const handleTouchEnd: React.TouchEventHandler<HTMLDivElement> = () => {
+    pinchStartRef.current = null;
+  };
+
   if (failed) {
     return (
       <div className="avc-diagram-fallback">
@@ -199,17 +290,70 @@ export default function MermaidDiagramView({ code, inModal = false }: MermaidDia
 
   return (
     <div className={`avc-diagram-pan-shell${inModal ? " is-modal" : ""}`}>
-      <div className="avc-diagram-pan-viewport" role="region" aria-label="Mermaid 矢量架构图（可左右滑动查看）">
+      {inModal && (
+        <div className="avc-diagram-zoom-bar" role="toolbar" aria-label="矢量图缩放控制">
+          <div className="avc-diagram-zoom-controls">
+            <button
+              type="button"
+              className="avc-diagram-zoom-btn"
+              disabled={zoom <= MIN_ZOOM}
+              onClick={() => setZoom((z) => clampZoom(z - ZOOM_STEP))}
+              aria-label="缩小"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="avc-diagram-zoom-btn"
+              onClick={() => setZoom(1)}
+              aria-label="重置缩放为 100%"
+              title="点击重置 100%"
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              className="avc-diagram-zoom-btn"
+              disabled={zoom >= MAX_ZOOM}
+              onClick={() => setZoom((z) => clampZoom(z + ZOOM_STEP))}
+              aria-label="放大"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="avc-diagram-zoom-btn"
+              onClick={handleFit}
+              aria-label="适配窗口宽度"
+            >
+              适配
+            </button>
+          </div>
+          <span className="avc-diagram-zoom-hint">支持拖动与双指缩放</span>
+        </div>
+      )}
+      <div
+        ref={viewportRef}
+        className="avc-diagram-pan-viewport"
+        role="region"
+        aria-label="Mermaid 矢量架构图（可左右滑动查看）"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
         <div
+          ref={canvasRef}
           className="avc-diagram-svg-canvas"
           // Safe: rendered locally by mermaid with securityLevel: "strict" after sanitizeMermaidCode()
           dangerouslySetInnerHTML={{ __html: svg }}
         />
       </div>
-      <div className="avc-swipe-hint is-mobile-only" aria-hidden="true">
-        <span>← 左右滑动查看完整矢量图 →</span>
-        <span className="avc-pill tone-steel">UML 矢量</span>
-      </div>
+      {!inModal && (
+        <div className="avc-swipe-hint is-mobile-only" aria-hidden="true">
+          <span>← 左右滑动 · 点右上角 ⤢ 全屏缩放 →</span>
+          <span className="avc-pill tone-steel">UML 矢量</span>
+        </div>
+      )}
     </div>
   );
 }

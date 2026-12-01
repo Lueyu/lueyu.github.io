@@ -68,6 +68,7 @@ export default function AgentPanel() {
     session.notes.length,
     session.showForm,
     session.isSending,
+    session.streamingText?.length,
     session.typing?.shown,
   ]);
 
@@ -111,7 +112,7 @@ export default function AgentPanel() {
             : copy.agent.statusOnline;
 
   const groupedItems = useMemo(() => groupAgentPanelItems(session.items), [session.items]);
-  const showTypingDots = session.isSending && !session.typing;
+  const showTypingDots = session.isSending && !session.typing && !session.streamingText;
 
   return (
     <div
@@ -247,6 +248,17 @@ export default function AgentPanel() {
               </div>
             </div>
           ))}
+
+          {session.streamingText && (
+            <div className="drawer-row drawer-row-agent">
+              <div className="drawer-agent-col">
+                <p className="drawer-bubble drawer-bubble-agent is-streaming">
+                  <RichMessageText text={session.streamingText} />
+                  <span className="streaming-caret" aria-hidden="true" />
+                </p>
+              </div>
+            </div>
+          )}
 
           {showTypingDots && (
             <div className="drawer-row drawer-row-agent">

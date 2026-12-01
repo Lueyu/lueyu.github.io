@@ -4,13 +4,12 @@ import { useNight } from './components/ThemeToggle'
 import ChatReveal from './components/ChatReveal'
 import ProjectVisual from './components/ProjectVisual'
 import InlineAgentThread from './components/InlineAgentThread'
-import { FEATURED_PROJECTS } from './lib/siteProfile'
+import { FEATURED_PROJECTS, SITE_CONTACT } from './lib/siteProfile'
 import { BLOG_POSTS, getBlogTopicCounts, getBlogTopicGroup, type BlogTopicGroup } from './lib/blogPosts'
 import { setLocale, useLocale, type Locale } from './lib/locale'
 import { getSiteCopy } from './lib/siteCopy'
 import './home.css'
 
-const WECHAT_ID = 'w13361862255'
 const REACTION_STORAGE_KEY = 'lueyu:home-reactions'
 
 function formatTimestamp(date: Date, locale: Locale): string {
@@ -103,6 +102,18 @@ export default function App() {
   const topicCounts = useMemo(() => getBlogTopicCounts(), [])
 
   useEffect(() => {
+    const onOpenWechat = () => {
+      setWechatOpen(true)
+      setWechatStatus('')
+      wechatRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+    window.addEventListener('lueyu-agent:open-wechat', onOpenWechat)
+    return () => {
+      window.removeEventListener('lueyu-agent:open-wechat', onOpenWechat)
+    }
+  }, [])
+
+  useEffect(() => {
     if (!wechatOpen) return
     const onPointerDown = (event: PointerEvent) => {
       if (!wechatRef.current?.contains(event.target as Node)) setWechatOpen(false)
@@ -120,7 +131,7 @@ export default function App() {
 
   async function handleCopyWechat() {
     try {
-      await navigator.clipboard.writeText(WECHAT_ID)
+      await navigator.clipboard.writeText(SITE_CONTACT.wechatId)
       setWechatStatus(copy.turns.wechatCopied)
     } catch {
       setWechatStatus(copy.turns.wechatCopyFallback)
@@ -394,7 +405,7 @@ export default function App() {
             <div className="social-pill-row" ref={wechatRef}>
               <a
                 className="social-pill"
-                href="https://github.com/Lueyu"
+                href={SITE_CONTACT.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -402,7 +413,7 @@ export default function App() {
               </a>
               <a
                 className="social-pill"
-                href="https://www.linkedin.com/in/brian-wang-a8132b154/"
+                href={SITE_CONTACT.linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -420,14 +431,14 @@ export default function App() {
               >
                 {copy.turns.wechatLabel}
               </button>
-              <a className="social-pill" href="mailto:lueyuwang@gmail.com">
+              <a className="social-pill" href={`mailto:${SITE_CONTACT.email}`}>
                 Email
               </a>
 
               {wechatOpen && (
                 <div id="home-wechat-popover" className="home-wechat-card" role="region" aria-label={copy.turns.wechatLabel}>
                   <div className="home-wechat-row">
-                    <code>{WECHAT_ID}</code>
+                    <code>{SITE_CONTACT.wechatId}</code>
                     <button type="button" onClick={() => void handleCopyWechat()}>
                       {copy.turns.wechatCopy}
                     </button>

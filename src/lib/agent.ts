@@ -69,14 +69,74 @@ function isWireMessage(value: unknown): value is WireMessage {
 }
 
 /**
+ * Zero-cost session memory compressor: when older wire turns are trimmed out of
+ * the payload window, distills discussed projects, JD/role intent, and shown cards
+ * into a single compact digest so long conversations retain key context.
+ */
+export function compressDroppedContext(dropped: WireMessage[]): string | null {
+  if (!dropped || dropped.length === 0) return null;
+  const projects = new Set<string>();
+  const shownCards: string[] = [];
+  const userTopics: string[] = [];
+  let jdHint = "";
+
+  const detectProjects = (text: string) => {
+    if (/careerpilot|career-pilot|agent-interview/i.test(text)) projects.add("CareerPilot");
+    if (/\baidr\b/i.test(text)) projects.add("AIDR");
+    if (/squabble|daily-portfolio/i.test(text)) projects.add("Squabble");
+    if (/华为|huawei|oceanprotect|open-ebackup/i.test(text)) projects.add("华为基础设施");
+  };
+
+  for (const msg of dropped) {
+    if (msg.role === "user") {
+      const clean = msg.content.replace(/\s+/g, " ").trim();
+      if (!clean || clean.startsWith("[早期对话记忆]")) continue;
+      detectProjects(clean);
+      if (!jdHint && /(jd|岗位|职位|招聘|工程师|面试|匹配)/i.test(clean)) {
+        jdHint = clean.slice(0, 48);
+      }
+      if (userTopics.length < 2) {
+        userTopics.push(clean.slice(0, 36));
+      }
+    } else if (msg.role === "assistant" && msg.tool_calls) {
+      for (const tc of msg.tool_calls) {
+        if (tc.name === "show_visual_card") {
+          try {
+            const parsed = JSON.parse(tc.arguments) as { title?: string };
+            if (parsed.title && shownCards.length < 3) shownCards.push(parsed.title.slice(0, 24));
+          } catch {
+            // Ignore malformed args
+          }
+        }
+      }
+    }
+  }
+
+  const parts: string[] = [];
+  if (projects.size > 0) parts.push(`已聊项目：${[...projects].join("、")}`);
+  if (jdHint) parts.push(`关注岗位/JD：「${jdHint}」`);
+  if (shownCards.length > 0) parts.push(`已展示卡片：${shownCards.join(" / ")}`);
+  if (parts.length === 0 && userTopics.length > 0) {
+    parts.push(`早期提问：${userTopics.join("；")}`);
+  }
+  if (parts.length === 0) return null;
+  return `[早期对话记忆] ${parts.join("；")}`.slice(0, 260);
+}
+
+/**
  * Self-healing wire sanitizer:
  * 1. Trims to the latest window starting at a `user` turn.
- * 2. Drops dangling unmatched `tool` messages or unclosed `assistant.tool_calls`
+ * 2. Compresses trimmed early turns into a compact memory digest (0 LLM cost).
+ * 3. Drops dangling unmatched `tool` messages or unclosed `assistant.tool_calls`
  *    (e.g. if the browser refreshed mid-turn), preventing backend 400 deadlocks.
  */
 export function sanitizeWireForServer(wire: WireMessage[], limit: number = PAYLOAD_LIMIT): WireMessage[] {
-  const windowed = wire.length > limit ? wire.slice(-limit) : [...wire];
+  const effectiveLimit = wire.length > limit ? Math.max(4, limit - 2) : limit;
+  const sliceStart = wire.length > limit ? wire.length - effectiveLimit : 0;
+  const windowed = wire.slice(sliceStart);
   const firstUser = windowed.findIndex((msg) => msg.role === "user");
+  const actualStart = firstUser === -1 ? wire.length : sliceStart + firstUser;
+  const dropped = actualStart > 0 ? wire.slice(0, actualStart) : [];
   const slice = firstUser === -1 ? [] : windowed.slice(firstUser);
 
   // Collect all tool_call_ids that actually have a matching tool response after them
@@ -91,6 +151,12 @@ export function sanitizeWireForServer(wire: WireMessage[], limit: number = PAYLO
   }
 
   const out: WireMessage[] = [];
+  const memorySummary = dropped.length > 0 ? compressDroppedContext(dropped) : null;
+  if (memorySummary && slice.length > 0) {
+    out.push({ role: "user", content: memorySummary });
+    out.push({ role: "assistant", content: "明白，我会结合以上早期上下文继续回答。" });
+  }
+
   const emittedCallIds = new Set<string>();
   for (const msg of slice) {
     if (msg.role === "user") {
@@ -178,14 +244,37 @@ export interface AgentTurnResponse {
   tool_calls: WireToolCall[] | null;
   reply: string | null;
   remaining: number;
+  ttftMs?: number;
+  cacheHit?: boolean;
+  streamed?: boolean;
 }
 
 let agentEndpointMissing = false;
 
-function stripRawToolMarks(text: string): string {
-  return text
+const RAW_CLOSED_TOOL_BLOCKS_RE = [
+  /<｜\s*DSML\s*｜\s*function_calls\b[^>]*>[\s\S]*?<\/\s*｜?\s*DSML\s*｜?\s*function_calls\s*>/gi,
+  /<｜\s*tool[\s_▁]*calls?[\s_▁]*begin\s*｜>[\s\S]*?<｜\s*tool[\s_▁]*calls?[\s_▁]*end\s*｜>/gi,
+  /<[^>]*\binvoke\b[^>]*>[\s\S]*?<\/[^>]*\binvoke\b[^>]*>/gi,
+  /<\s*tool[\s_]*call[\s_]*s?\b[^>]*>[\s\S]*?<\/\s*tool[\s_]*call[\s_]*s?\s*>/gi,
+];
+
+const RAW_UNCLOSED_TOOL_START_RE =
+  /(?:<｜\s*(?:DSML|tool[\s_▁]*call|function_calls)|DSML｜|<\s*\/?\s*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter)\b)/i;
+
+export function stripRawToolMarks(text: string): string {
+  if (!text) return "";
+  let cleaned = text;
+  for (const re of RAW_CLOSED_TOOL_BLOCKS_RE) {
+    cleaned = cleaned.replace(re, "");
+  }
+  const unclosedIdx = cleaned.search(RAW_UNCLOSED_TOOL_START_RE);
+  if (unclosedIdx !== -1) {
+    cleaned = cleaned.slice(0, unclosedIdx);
+  }
+  return cleaned
     .replace(/<｜[^>]*>/g, "")
-    .replace(/<\/?[^>]*(?:tool[\s_]*call[\s_]*s?|invoke|parameter|DSML)[^>]*>/gi, "")
+    .replace(/<\/?[^>]*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter|DSML)[^>]*>/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
@@ -247,47 +336,17 @@ async function fetchWithRetry(
   throw lastError instanceof AgentError ? lastError : new AgentError(0, errorText(0));
 }
 
-export async function agentCall(input: {
-  messages: WireMessage[];
-  allowTools?: boolean;
-  surface?: "panel" | "lens";
-  lens?: { title: string; text: string };
-  pageContext?: AgentPageContext;
-  signal?: AbortSignal;
-}): Promise<AgentTurnResponse | null> {
-  if (agentEndpointMissing) return null;
-  const payload = {
-    messages: input.surface === "lens" ? [] : sanitizeWireForServer(input.messages, PAYLOAD_LIMIT),
-    allowTools: input.allowTools,
-    surface: input.surface,
-    lens: input.lens,
-    pageContext: input.pageContext,
-  };
-  const res = await fetchWithRetry(
-    `${ENDPOINT}/api/agent`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    },
-    { timeoutMs: AGENT_TIMEOUT_MS, signal: input.signal, retries: 1 },
-  );
-  if (res.status === 404) {
-    agentEndpointMissing = true;
-    return null;
-  }
-  if (!res.ok) throw new AgentError(res.status, errorText(res.status));
-  let data: {
+function parseAgentTurnPayload(
+  data: {
     reply?: unknown;
     narration?: unknown;
     tool_calls?: unknown;
     remaining?: unknown;
-  };
-  try {
-    data = (await res.json()) as typeof data;
-  } catch {
-    throw new AgentError(502, errorText(502));
-  }
+    ttftMs?: unknown;
+    cacheHit?: unknown;
+  },
+  streamed: boolean,
+): AgentTurnResponse {
   const rawReply = typeof data.reply === "string" && data.reply ? data.reply : null;
   const rawNarration = typeof data.narration === "string" && data.narration ? data.narration : null;
   const reply = rawReply ? stripRawToolMarks(rawReply) : null;
@@ -308,7 +367,125 @@ export async function agentCall(input: {
     tool_calls: tool_calls.length ? tool_calls : null,
     reply,
     remaining: typeof data.remaining === "number" ? data.remaining : 0,
+    ttftMs: typeof data.ttftMs === "number" && Number.isFinite(data.ttftMs) ? data.ttftMs : undefined,
+    cacheHit: data.cacheHit === true,
+    streamed,
   };
+}
+
+async function consumeSseAgentStream(
+  res: Response,
+  onDelta?: (partialText: string) => void,
+): Promise<AgentTurnResponse> {
+  if (!res.body || typeof res.body.getReader !== "function") {
+    throw new AgentError(502, errorText(502));
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buf = "";
+  let accumulated = "";
+  let receivedDelta = false;
+  let doneData: Record<string, unknown> | null = null;
+
+  const dispatchBlock = (block: string) => {
+    let eventName = "message";
+    const dataLines: string[] = [];
+    for (const rawLine of block.split(/\r?\n/)) {
+      if (rawLine.startsWith("event:")) eventName = rawLine.slice(6).trim();
+      else if (rawLine.startsWith("data:")) dataLines.push(rawLine.slice(5).trim());
+    }
+    if (dataLines.length === 0) return;
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+    if (eventName === "delta" && typeof parsed.text === "string" && parsed.text) {
+      accumulated += parsed.text;
+      receivedDelta = true;
+      onDelta?.(stripRawToolMarks(accumulated));
+    } else if (eventName === "done") {
+      doneData = parsed;
+    } else if (eventName === "error") {
+      const status = typeof parsed.status === "number" ? parsed.status : 502;
+      throw new AgentError(status, errorText(status));
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    let sep = buf.indexOf("\n\n");
+    while (sep !== -1) {
+      const block = buf.slice(0, sep);
+      buf = buf.slice(sep + 2);
+      if (block.trim()) dispatchBlock(block);
+      sep = buf.indexOf("\n\n");
+    }
+  }
+  buf += decoder.decode();
+  if (buf.trim()) dispatchBlock(buf);
+
+  if (!doneData) {
+    if (accumulated.trim()) {
+      return parseAgentTurnPayload({ reply: accumulated }, receivedDelta);
+    }
+    throw new AgentError(502, errorText(502));
+  }
+  return parseAgentTurnPayload(doneData, receivedDelta);
+}
+
+export async function agentCall(input: {
+  messages: WireMessage[];
+  allowTools?: boolean;
+  surface?: "panel" | "lens";
+  lens?: { title: string; text: string };
+  pageContext?: AgentPageContext;
+  signal?: AbortSignal;
+  onDelta?: (partialText: string) => void;
+}): Promise<AgentTurnResponse | null> {
+  if (agentEndpointMissing) return null;
+  const wantStream = input.surface !== "lens" && typeof input.onDelta === "function";
+  const payload = {
+    messages: input.surface === "lens" ? [] : sanitizeWireForServer(input.messages, PAYLOAD_LIMIT),
+    allowTools: input.allowTools,
+    surface: input.surface,
+    lens: input.lens,
+    pageContext: input.pageContext,
+    stream: wantStream,
+  };
+  const res = await fetchWithRetry(
+    `${ENDPOINT}/api/agent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(wantStream ? { Accept: "text/event-stream, application/json" } : {}),
+      },
+      body: JSON.stringify(payload),
+    },
+    { timeoutMs: AGENT_TIMEOUT_MS, signal: input.signal, retries: 1 },
+  );
+  if (res.status === 404) {
+    agentEndpointMissing = true;
+    return null;
+  }
+  if (!res.ok) throw new AgentError(res.status, errorText(res.status));
+
+  const contentType = res.headers.get("content-type") ?? "";
+  if (contentType.includes("text/event-stream")) {
+    return consumeSseAgentStream(res, input.onDelta);
+  }
+
+  let data: Record<string, unknown>;
+  try {
+    data = (await res.json()) as Record<string, unknown>;
+  } catch {
+    throw new AgentError(502, errorText(502));
+  }
+  return parseAgentTurnPayload(data, false);
 }
 
 export async function legacyChat(wire: WireMessage[], signal?: AbortSignal): Promise<string> {

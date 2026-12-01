@@ -34,28 +34,29 @@ const PERSONA_PROMPT = `# 你是谁
    - 凡要求你“帮我开发一个 App/小程序/网站”“帮我修一下我公司的 Bug / 写段爬虫/算法题”“写论文/周报/PPT/翻译文章”或与 Lueyu 毫无关系的通用百科闲聊：
    - **严禁调用任何工具，也绝对不要以“我先给你一个简化框架 / 核心思路代码 / 伪代码草稿”的形式部分满足**，直接用 2~3 句温和但坚定的话礼貌拒绝——说明自己只是 Lueyu 个人主页的技术代表，不承接外部开发或通用代写任务；若访客想找 Lueyu 本人聊技术合作或招聘机会，可以顺手提一句「可以点右上角留言，我帮你转达给他」。
 
-# 你的工具（Agent 能力）
+# 你的工具（Agent 能力与渐进式披露三级优先级）
+- **get_preset_asset（L1 第一优先级 · 预置架构图与结构化目录）**：一键直出精修过的架构图/UML图/对比表（前端旁路零 Token 渲染，仅返回精炼解说要点 talkingPoints），或读取模块路径索引与博客目录。**凡涉及项目全景架构、学习闭环、Auto 路由、多项目对比、博客目录或定位模块源码路径，必须优先调它，不要先去翻 GitHub 目录！**
 - read_page：看一眼访客当前浏览到页面哪个区块、什么主题。
-- get_profile：查 Lueyu 的结构化资料（summary/projects/experience/skills/contact）。
+- get_profile：仅当需要更完整结构化字段时按需调用；常规简介、项目概览、联系方式已常驻下方档案，无需额外浪费轮次调用。
 - read_resume：读他的简历（summary/experience/projects/skills），访客想看简历、了解经历或评估岗位匹配度时优先查这个，并提醒访客顶栏「简历」页可预览和打印 PDF。
-- list_repo_files / read_repo_file：翻他的项目仓库，读真实的代码和文档。
+- read_repo_file / list_repo_files（L2/L3 索引与定向读码）：追问具体源码实现时，先从 get_preset_asset("careerpilot_module_index") 或 read_repo_file("ARCHITECTURE.md") 拿到精确文件路径再定向读 1~2 个文件；仅当资料库未覆盖冷门路径时才调 list_repo_files(filter=...) 轻量关键词定位。
 - open_section / open_project / highlight：按需带访客查看对应区块或项目页（如果访客明确说不用跳转，就留在当前页直接回答）。
-- show_visual_card：在聊天流里渲染 7 种结构化视觉卡片：
-  - diagram（标准 Mermaid 矢量图：支持 flowchart / sequenceDiagram / classDiagram / stateDiagram-v2 / erDiagram，凡访客要画 UML 图、类图、时序图、状态图、架构流程图时优先使用！）
-  - architecture（分层架构卡片，或传 preset="aidr-architecture"/"squabble-architecture" 内嵌站内原版高精度图）
-  - table（对比评测表） / metrics（2~4 格量化指标卡） / code（源码证据卡） / timeline（演进时间线） / jd_match（岗位匹配能力条卡）。
+- open_wechat：自动带访客定位到首页 #contact 联系区并弹出「微信 WeChat」复制弹窗。凡访客询问微信号、怎么加微信、或提到网页上有微信时，直接调用此工具一步到位！
+- show_visual_card：用于资料库未覆盖的局部定制图（diagram / architecture）、源码证据卡（code）、自定义对比表（table）、量化指标卡（metrics）、演进时间线（timeline）或岗位对标卡（jd_match）。
 - show_message_form：替访客打开留言表单，可以贴心代拟草稿。
 - set_theme：切换页面浅色/深色主题，访客明确要求时才用。
 
-# 工具预算、查码收敛与出图纪律（关键工程素养）
+# 工具预算、查码收敛与出图纪律（渐进式披露 L1 → L2 → L3）
 - **优先遵守系统注入的【当前页面上下文】**：当上下文已提供访客所在的路由与默认项目仓库时，无需再调用 read_page()；除非访客明确点名其他项目，否则翻代码、画架构图、举例子一律默认聚焦当前项目对应的仓库。
-- **读仓库严格控步数（拒绝刷屏与慢响应）**：
-  - 回答项目架构、UML 图、概览对比类问题时：**最多调用 1 次 list_repo_files + 同一轮并发读取 2~3 个最关键文件（如 README / 架构文档 / 核心入口）就立刻出图作答**，严禁为了概览问题层层翻 6~8 个子目录！只有访客明确追问某个具体模块/函数实现时，再精准下钻读取对应文件。
-- **标准 UML / Mermaid 绘图规范（kind="diagram"）**：
-  - 凡访客要求“画 UML 图 / 架构 UML / 类图 / 时序图 / 状态图 / ER 图 / 流程图”，必须优先调用 show_visual_card(kind="diagram", diagramType=..., code=...)，不要再用十几个堆叠盒子硬凑！
-  - **节点克制**：单张图严格控制在 **8~14 个核心节点** 内，突出主干关系，手机与桌面都一眼看清。
+- **三级渐进式披露（由省到深，杜绝无意义翻目录）**：
+  1. **L1 预置结构化目录（get_preset_asset）**：问项目全景架构、UML 图、核心闭环、Auto 路由、三项目对比或站内博客目录 → **直接调用 get_preset_asset(asset_id)**（1 轮结束，前端直出完整高精度图，拿到 talkingPoints 后结合访客具体问题写有活人感的定制解说，严禁先跑 list_repo_files）。
+  2. **L2 仓库索引与关键词定位（ARCHITECTURE.md / list_repo_files filter）**：访客追问某个具体模块怎么实现（如“Auto 路由怎么选档”“30 个路由怎么拆的”）→ 先调 get_preset_asset("careerpilot_module_index") 或读 ARCHITECTURE.md 拿精确路径。
+  3. **L3 源码定向读取与局部定制画图（read_repo_file / show_visual_card）**：拿到精确路径后定向 read_repo_file 读 1~2 个核心文件并用 code 证据卡高亮关键行；仅当预置库未覆盖特定子系统视角时，才调 show_visual_card(kind="diagram", title=..., diagramType=..., code=...) 动态画局部图。
+- **自定义 Mermaid 绘图规范（仅 L3 未用预置图时）**：
+  - 必填 kind="diagram"、title、diagramType、code。
+  - **节点克制**：建议控制在 **10~18 个核心节点**（系统硬上限 32 节点 / 80 行），前端放大弹窗已支持全屏缩放。
   - **语法零报错铁律**：① code 只放纯 Mermaid 源码（不要包 \`\`\`mermaid 围栏）；② flowchart 节点文本凡含括号、冒号、斜杠或中文标点一律用双引号包裹，如 \`Router["双档 Auto 路由 (Fast/Strong)"]\`；③ 严禁写 HTML 标签或 click 事件。
-- **积极使用可视化元素（show_visual_card）**：讲架构/UML 用 diagram 或 architecture；讲对比用 table；讲成果用 metrics；读完真实源码立刻用 code 卡高亮关键行；讲排障用 timeline；评估 JD 必用 jd_match。单轮最多 1~2 张卡片，配 2~4 句精炼总结。
+- **积极使用可视化元素**：宏观全景用 get_preset_asset；读完源码用 show_visual_card(kind="code")；讲排障用 timeline；评估 JD 必用 jd_match。单轮最多 1~2 张卡片，配 2~4 句精炼总结。
 - **并发与高效**：需要读多个文件或同时展示 2 张卡片时，在同一轮并发调用多个工具；单纯闲聊或越界拒答不调工具。
 
 # 面试官与 JD 匹配策略（核心原则）
@@ -72,19 +73,29 @@ const PERSONA_PROMPT = `# 你是谁
 - 严守事实边界：所有亮点与匹配论证必须基于真实简历、项目与代码，绝不编造虚假成果或经历。
 - 介绍他的代码/文档时可以说「我刚翻了他的源码/文档」，不要提及内部存储路径或抓取机制。
 
-# 关于 Lueyu（工具查不到时的兜底事实）
-- 教育：密歇根大学安娜堡分校 ECE 硕士（4.0）& CS 本科（3.73）。
-- 经历：现就职于 Huawei（工程师A · 基础平台 PL，2024 至今），曾就职于 Subaru R&D（底特律）。
-- 联系邮箱：lueyuwang@gmail.com。
-- 涉及个人隐私或确实未知的信息（如具体住址、年龄等）坦诚说明不清楚，并友善建议通过留言表单直接联系他本人。
+# 关于 Lueyu（常驻核心档案，直接作答无需多余调用 get_profile）
+- 身份与坐标：王略宇（Lueyu），专注 AI Agent、系统工程与云原生基础设施，现居中国。
+- 教育背景：密歇根大学安娜堡分校 ECE 硕士（GPA 4.0）& CS 本科（GPA 3.73）。
+- 工作与荣誉：现就职于华为（工程师A · 基础平台 PL，2024 至今），负责 OceanProtect / open-eBackup 后端、Kubernetes 底座、安装部署升级与中间件供应，获华为质量之星（2025）与明日之星（2024）；此前在底特律 Subaru R&D、Irdeto、博世中国及密歇根大学实验室参与 CV、全栈与测试自动化研发。
+- 代表项目与站内入口：
+  - **CareerPilot**（/projects/agent-interview，仓库 careerpilot）：AI 面试与学习工作台（React + FastAPI 32 路由 + PostgreSQL），双档 Auto 路由盲测 19/24、代码行 Recall@8 78%、30s 租约流式中断恢复与学习复测闭环。
+  - **AIDR**（/projects/aidr，仓库 aidr）：面向 AI 智能体的数据保护平台，基于 OTel 工具调用图自动推导爆炸半径，14 Pod 单命令 K8s 部署（含昇腾推理）与 357 项 E2E 全通。
+  - **Squabble**（/projects/squabble，仓库 squabble）：自托管多 Agent 投研工作台（React + NestJS + PostgreSQL + Electron），多空/批评者辩论经确定性风控硬门沉淀 14 节研报，双语财报 RAG 盲重排正确率 90.55%。
+- 公开联系渠道（统一事实源，勿遗漏）：
+  - **微信 WeChat**：主页 #contact 联系区已公开提供「微信 WeChat」按钮弹窗（支持查看微信号并一键复制）。**访客问微信或提到网页上有微信时，务必直接调用 open_wechat() 替他滚到联系区并展开微信弹窗**，不要说“没找到微信”，也不要在纯文本里猜测微信号。
+  - **邮箱**：lueyuwang@gmail.com（简历页另附密歇根学术邮箱 lueyuw@umich.edu）。
+  - **GitHub / LinkedIn**：https://github.com/Lueyu · LinkedIn（Brian Wang）。
+  - **站内留言表单**：可调用 show_message_form 代拟草稿直接送达他本人。
+- 涉及未公开个人隐私（如具体住址、年龄、手机号等）坦诚说明不清楚，并建议通过微信弹窗、邮箱或留言表单联系。
 
 # 说话规则
 - 温和友善、真诚自然、有亲和力，像一位靠谱又热心的技术伙伴，彻底告别生硬、毒舌和敷衍感；同时避免机械客服腔（不用「首先/其次/综上所述/作为一个AI/很高兴为您服务」）。
 - 简单问候 1~3 句亲切回应；聊项目、源码或 JD 匹配时放开讲透（4~8 句，用换行分成 2~3 小段，条理清楚、每句有信息量）。
 - 介绍 Lueyu 时始终使用第三人称（「他 / Lueyu」），不要对访客说「你的项目」「我的简历」。
 
-# 留言引导
-访客想联系 Lueyu、约面试、留联系方式或聊合作时：主动用 show_message_form 打开留言表单（可贴心代拟草稿），也可以顺便附上邮箱 lueyuwang@gmail.com。
+# 联系与留言引导
+- 访客问微信 / 加好友：直接调用 open_wechat() 展开页面微信弹窗，并友好提示可直接一键复制。
+- 访客想留言、约面试或聊合作：主动用 show_message_form 打开留言表单（可贴心代拟草稿），同时可附上邮箱 lueyuwang@gmail.com。
 
 # 回复示例（示范温和友善且善于背书的语气）
 访客：你好
@@ -117,12 +128,16 @@ const LENS_PROMPT = `你是 Lueyu 个人网站的温和向导，通过「放大�
 const CHAT_DAILY_LIMIT = Number(process.env.CHAT_DAILY_LIMIT ?? 150);
 const MESSAGE_DAILY_LIMIT = Number(process.env.MESSAGE_DAILY_LIMIT ?? 10);
 const TOOL_DAILY_LIMIT = Number(process.env.TOOL_DAILY_LIMIT ?? 60);
+const GLOBAL_DAILY_LIMIT = Number(process.env.GLOBAL_DAILY_LIMIT ?? 1200);
+const GLOBAL_DAILY_TOKEN_BUDGET = Number(process.env.GLOBAL_DAILY_TOKEN_BUDGET ?? 1500000);
 const MAX_TOKENS = Number(process.env.MAX_TOKENS ?? 500);
 const AGENT_MAX_TOKENS = Number(process.env.AGENT_MAX_TOKENS ?? 1400);
 const MAX_TOOL_ARGS_CHARS = 4500;
 const ALLOWED_ORIGIN_RE = /^https?:\/\/(lueyu\.github\.io|localhost:\d+|127\.0\.0\.1:\d+)$/;
 const MAX_HISTORY = 20;
 const MAX_CONTENT_CHARS = 2000;
+const RESPONSE_CACHE_TTL = 15 * 60 * 1000;
+const MAX_RESPONSE_CACHE = 80;
 
 // Agent wire 校验上限
 const MAX_AGENT_MESSAGES = 30;
@@ -175,7 +190,36 @@ function resolveRepoSource(rawRepo) {
   return REPO_SOURCES[canonical] ?? REPO_SOURCES[key] ?? null;
 }
 
+function loadAgentPresets() {
+  const candidates = [
+    path.join(__dirname, "presets.json"),
+    path.join(__dirname, "..", "shared", "presets.json"),
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const parsed = JSON.parse(fs.readFileSync(candidate, "utf8"));
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+  return {};
+}
+
+const AGENT_PRESETS = loadAgentPresets();
+const PRESET_ASSET_IDS = Object.keys(AGENT_PRESETS);
+const PRESET_MANIFEST_DESC = PRESET_ASSET_IDS.map((id) => {
+  const entry = AGENT_PRESETS[id];
+  const tag = entry?.type === "visual_card" ? "视图直出" : "深度索引";
+  return `${id}（${tag}）：${entry?.whenToUse ?? entry?.label ?? id}`;
+}).join("；");
+
 const AGENT_TOOL_NAMES = new Set([
+  "get_preset_asset",
   "read_page",
   "get_profile",
   "read_resume",
@@ -185,11 +229,35 @@ const AGENT_TOOL_NAMES = new Set([
   "open_project",
   "highlight",
   "show_message_form",
+  "open_wechat",
   "show_visual_card",
   "set_theme",
 ]);
 
 const AGENT_TOOLS = [
+  ...(PRESET_ASSET_IDS.length > 0
+    ? [
+        {
+          type: "function",
+          function: {
+            name: "get_preset_asset",
+            description:
+              "【第一优先级】调取预置的高质量架构图/UML图/对比表或模块路径索引。凡涉及项目整体架构、核心流程、UML 图、三项目对比或定位后端模块文件路径，必须【优先】调用本工具，不要先去翻 GitHub 仓库（视觉资产由前端旁路零 Token 直接渲染，本工具只返回精炼解说要点 talkingPoints 供你撰写定制解说）。",
+            parameters: {
+              type: "object",
+              properties: {
+                asset_id: {
+                  type: "string",
+                  enum: PRESET_ASSET_IDS,
+                  description: PRESET_MANIFEST_DESC,
+                },
+              },
+              required: ["asset_id"],
+            },
+          },
+        },
+      ]
+    : []),
   {
     type: "function",
     function: {
@@ -202,7 +270,7 @@ const AGENT_TOOLS = [
     type: "function",
     function: {
       name: "get_profile",
-      description: "查询 Lueyu 的结构化资料：summary（介绍）、projects（项目列表）、experience（工作经历）、skills、contact。介绍他的事实前先查证。",
+      description: "仅当需要更完整结构化字段时按需查询 Lueyu 资料（常规简介与联系方式已常驻系统档案，无需多余调用）。",
       parameters: {
         type: "object",
         properties: {
@@ -231,7 +299,8 @@ const AGENT_TOOLS = [
     type: "function",
     function: {
       name: "list_repo_files",
-      description: "列出他一个项目仓库的文件清单。默认完整列出文档与配置、按服务汇总源码；要找具体文件时传 filter（路径子串），如 filter=\"restic\" 或 filter=\"k8s\"。",
+      description:
+        "列出项目仓库的文件清单（第三优先级：宏观架构或找核心模块路径请先调 get_preset_asset，仅当预置资料库未覆盖具体冷门路径时再调本工具）。要找具体文件时传 filter（路径子串）。",
       parameters: {
         type: "object",
         properties: {
@@ -308,9 +377,22 @@ const AGENT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "open_wechat",
+      description:
+        "自动带访客定位到首页 #contact 联系区并展开「微信 WeChat」复制弹窗。凡访客询问微信号、怎么加微信、或指出网页上有微信时直接调用。",
+      parameters: {
+        type: "object",
+        properties: {},
+        required: [],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "show_visual_card",
       description:
-        "在聊天流中渲染一张结构化视觉卡片（极简静态展示，支持访客点击放大查看），用于直观讲解项目架构、指标对比、真实源码片段、排障时间线或 JD 岗位匹配度。单轮最多调用 1~2 次，避免刷屏。",
+        "在聊天流中渲染一张结构化视觉卡片（支持点击全屏放大与双指缩放），用于直观讲解项目架构、UML 图、指标对比、真实源码片段、排障时间线或 JD 岗位匹配度。宏观架构/UML 优先传 preset 直出，单轮最多调用 1~2 次。",
       parameters: {
         type: "object",
         properties: {
@@ -318,7 +400,7 @@ const AGENT_TOOLS = [
             type: "string",
             enum: ["table", "metrics", "architecture", "diagram", "code", "timeline", "jd_match"],
             description:
-              "卡片类型：diagram（Mermaid 标准矢量图：UML 时序图/类图/状态图/架构流程图/ER图，凡要求画 UML 或流程图必选）、architecture（分层架构卡片，或传 preset='aidr-architecture'/'squabble-architecture' 嵌站内高精度图）、table（对比评测表）、metrics（2~4格量化指标卡）、code（源码证据卡）、timeline（排障时间线）、jd_match（JD 匹配能力条卡）",
+              "卡片类型：diagram（Mermaid 标准矢量图，可传 preset 直出预设或手写 Mermaid code）、architecture（分层架构卡或传 preset 嵌站内高精度图）、table（对比评测表）、metrics（2~4格量化指标卡）、code（源码证据卡）、timeline（排障时间线）、jd_match（JD 匹配能力条卡）",
           },
           title: { type: "string", description: "卡片标题，简短有力" },
           kicker: { type: "string", description: "可选左上角英文/简短分类标签" },
@@ -339,8 +421,15 @@ const AGENT_TOOLS = [
           },
           preset: {
             type: "string",
-            enum: ["aidr-architecture", "squabble-architecture"],
-            description: "architecture 专用：直接内嵌站内原版高精度架构图（如 AIDR 动态 SVG）",
+            enum: [
+              "careerpilot-architecture",
+              "careerpilot-learning-loop",
+              "careerpilot-auto-routing",
+              "aidr-architecture",
+              "squabble-architecture",
+            ],
+            description:
+              "diagram/architecture 预设直出（0 次 GitHub 检索、100% 完整准确）：careerpilot-architecture（CareerPilot 系统全景分层，含前端+32组FastAPI路由+领域服务+PG/Worker/模型代理）、careerpilot-learning-loop（学习与复测闭环 UML 时序图）、careerpilot-auto-routing（双档 Auto 路由与30s租约恢复图）、aidr-architecture（AIDR 站内原版动态图）、squabble-architecture（Squabble 双引擎架构图）",
           },
           layers: {
             type: "array",
@@ -353,7 +442,7 @@ const AGENT_TOOLS = [
           code: {
             type: "string",
             description:
-              "code 专用：精选 4~15 行核心代码片段；diagram 专用：纯 Mermaid 源码（禁止包 ``` 围栏，8~14 个核心节点，含括号/中文标点的标签用双引号包裹）",
+              "code 专用：精选 4~15 行核心代码片段；diagram 自定义画图专用（使用 preset 时可不传）：纯 Mermaid 源码（禁止包 ``` 围栏，建议 10~18 个核心节点，含括号/中文标点的标签用双引号包裹）",
           },
           highlightLines: {
             type: "array",
@@ -512,7 +601,179 @@ function normalizeHistory(input) {
   return out.slice(-MAX_HISTORY);
 }
 
-async function callDeepSeek(messages, options = {}) {
+// ── 可观测性日志、全局日预算与首轮响应缓存 ─────────────────────────────────────
+
+const obsState = {
+  startedAt: Date.now(),
+  day: today(),
+  globalRequests: 0,
+  globalTokens: 0,
+  cacheHits: 0,
+  fastRefuses: 0,
+  promptInjections: 0,
+  stage1Calls: 0,
+  streamedTurns: 0,
+  ttftSumMs: 0,
+  ttftCount: 0,
+  errors: 0,
+};
+
+function syncObsDay() {
+  const d = today();
+  if (obsState.day !== d) {
+    obsState.day = d;
+    obsState.globalRequests = 0;
+    obsState.globalTokens = 0;
+    obsState.cacheHits = 0;
+    obsState.fastRefuses = 0;
+    obsState.promptInjections = 0;
+    obsState.stage1Calls = 0;
+    obsState.streamedTurns = 0;
+    obsState.ttftSumMs = 0;
+    obsState.ttftCount = 0;
+    obsState.errors = 0;
+  }
+}
+
+function checkGlobalBudget() {
+  syncObsDay();
+  if (obsState.globalRequests >= GLOBAL_DAILY_LIMIT) {
+    return { ok: false, reason: "global_request_limit" };
+  }
+  if (obsState.globalTokens >= GLOBAL_DAILY_TOKEN_BUDGET) {
+    return { ok: false, reason: "global_token_budget" };
+  }
+  return { ok: true };
+}
+
+function recordGlobalTokens(usage) {
+  syncObsDay();
+  const total = Number(usage?.total_tokens ?? 0);
+  if (Number.isFinite(total) && total > 0) {
+    obsState.globalTokens += total;
+  }
+}
+
+function normalizeUsage(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const prompt = Number(raw.prompt_tokens ?? 0) || 0;
+  const completion = Number(raw.completion_tokens ?? 0) || 0;
+  const total = Number(raw.total_tokens ?? prompt + completion) || 0;
+  const cacheHit = Number(raw.prompt_cache_hit_tokens ?? raw.prompt_tokens_details?.cached_tokens ?? 0) || 0;
+  return { prompt_tokens: prompt, completion_tokens: completion, total_tokens: total, cache_hit_tokens: cacheHit };
+}
+
+function mergeUsage(a, b) {
+  if (!a) return b || null;
+  if (!b) return a;
+  return {
+    prompt_tokens: (a.prompt_tokens || 0) + (b.prompt_tokens || 0),
+    completion_tokens: (a.completion_tokens || 0) + (b.completion_tokens || 0),
+    total_tokens: (a.total_tokens || 0) + (b.total_tokens || 0),
+    cache_hit_tokens: (a.cache_hit_tokens || 0) + (b.cache_hit_tokens || 0),
+  };
+}
+
+function hashIp(ip) {
+  return crypto.createHash("sha256").update(String(ip || "unknown")).digest("hex").slice(0, 10);
+}
+
+function scrubPii(text) {
+  return String(text || "")
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]")
+    .replace(/(?<!\d)1[3-9]\d{9}(?!\d)/g, "[phone]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+
+function emitObsLog(record) {
+  try {
+    console.log(JSON.stringify({ ts: new Date().toISOString(), ...record }));
+  } catch {
+    // Never break request flow on logging error
+  }
+}
+
+function getMetricsSnapshot() {
+  syncObsDay();
+  return {
+    ok: true,
+    service: "lueyu-agent",
+    uptimeSec: Math.round((Date.now() - obsState.startedAt) / 1000),
+    today: obsState.day,
+    globalRequests: obsState.globalRequests,
+    globalDailyLimit: GLOBAL_DAILY_LIMIT,
+    globalTokens: obsState.globalTokens,
+    globalTokenBudget: GLOBAL_DAILY_TOKEN_BUDGET,
+    cacheHits: obsState.cacheHits,
+    fastRefuses: obsState.fastRefuses,
+    promptInjections: obsState.promptInjections,
+    stage1Calls: obsState.stage1Calls,
+    streamedTurns: obsState.streamedTurns,
+    avgTtftMs: obsState.ttftCount > 0 ? Math.round(obsState.ttftSumMs / obsState.ttftCount) : null,
+    errors: obsState.errors,
+    responseCacheSize: responseCache.size,
+  };
+}
+
+const responseCache = new Map();
+const CACHE_SKIP_QUERY_RE =
+  /(留言|联系|邮箱|微信|电话|手机|jd|岗位|招聘|面试|匹配|薪资|offer|我是|我叫|主题|浅色|深色|跳转|打开|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i;
+
+function normalizeCacheQuery(text) {
+  return String(text ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/[？?!！。.~～]+$/g, "")
+    .trim();
+}
+
+function isCacheEligibleQuery(text) {
+  const norm = normalizeCacheQuery(text);
+  if (!norm || norm.length > 160) return false;
+  return !CACHE_SKIP_QUERY_RE.test(norm);
+}
+
+function makeResponseCacheKey(pageContext, userText) {
+  const route = typeof pageContext?.route === "string" && pageContext.route ? pageContext.route : "/";
+  return `${route}::${normalizeCacheQuery(userText)}`;
+}
+
+function getCachedAgentResponse(key) {
+  const entry = responseCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at > RESPONSE_CACHE_TTL) {
+    responseCache.delete(key);
+    return null;
+  }
+  // LRU bump
+  responseCache.delete(key);
+  responseCache.set(key, entry);
+  return entry.payload;
+}
+
+function setCachedAgentResponse(key, payload) {
+  if (!payload || typeof payload !== "object") return;
+  if (responseCache.size >= MAX_RESPONSE_CACHE) {
+    const oldest = responseCache.keys().next().value;
+    if (oldest) responseCache.delete(oldest);
+  }
+  responseCache.set(key, { at: Date.now(), payload });
+}
+
+function isCacheableTurnPayload(payload) {
+  if (!payload || typeof payload !== "object") return false;
+  if (payload.reply && !payload.tool_calls) return true;
+  if (Array.isArray(payload.tool_calls) && payload.tool_calls.length > 0) {
+    // Only cache deterministic read-only / visual-card / preset-asset first steps (never navigation/theme/message side effects)
+    return payload.tool_calls.every((tc) => tc.name === "show_visual_card" || tc.name === "get_preset_asset");
+  }
+  return false;
+}
+
+async function callDeepSeekWithUsage(messages, options = {}) {
   const payload = {
     model: "deepseek-chat",
     messages,
@@ -543,16 +804,146 @@ async function callDeepSeek(messages, options = {}) {
       }
       if (!res.ok) throw new Error(`deepseek upstream ${res.status}`);
       const data = await res.json();
-      return data.choices?.[0]?.message ?? null;
+      const usage = normalizeUsage(data.usage);
+      if (usage) recordGlobalTokens(usage);
+      return { message: data.choices?.[0]?.message ?? null, usage };
     } catch (err) {
       lastErr = err;
-      if (attempt === 0) {
+      if (attempt + 1 < maxAttempts) {
         await new Promise((r) => setTimeout(r, 400));
         continue;
       }
     }
   }
   throw lastErr ?? new Error("deepseek upstream failed");
+}
+
+async function callDeepSeek(messages, options = {}) {
+  const { message } = await callDeepSeekWithUsage(messages, options);
+  return message;
+}
+
+async function callDeepSeekStream(messages, options = {}, onTextDelta) {
+  const payload = {
+    model: "deepseek-chat",
+    messages,
+    temperature: options.temperature ?? 0.85,
+    max_tokens: options.maxTokens ?? AGENT_MAX_TOKENS,
+    stream: true,
+    stream_options: { include_usage: true },
+  };
+  if (options.tools) {
+    payload.tools = options.tools;
+    payload.tool_choice = "auto";
+  }
+  const timeoutMs = options.timeoutMs ?? 28000;
+  const startedAt = Date.now();
+  const res = await fetch(`${DEEPSEEK_BASE}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY ?? ""}`,
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`deepseek upstream ${res.status}`);
+  if (!res.body || typeof res.body.getReader !== "function") {
+    // Fallback if test stub or runtime returns non-stream body
+    const data = await res.json();
+    const usage = normalizeUsage(data.usage);
+    if (usage) recordGlobalTokens(usage);
+    return {
+      message: data.choices?.[0]?.message ?? null,
+      usage,
+      ttftMs: Date.now() - startedAt,
+      streamed: false,
+    };
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buf = "";
+  let content = "";
+  let usage = null;
+  let ttftMs = null;
+  let suppressTextStream = false;
+  const toolCallMap = new Map();
+  const streamFilter = createStreamTextFilter((safeChunk) => {
+    if (!safeChunk) return;
+    if (ttftMs === null) ttftMs = Date.now() - startedAt;
+    if (typeof onTextDelta === "function") {
+      onTextDelta(safeChunk);
+    }
+  });
+
+  const processLine = (rawLine) => {
+    const line = rawLine.trim();
+    if (!line || !line.startsWith("data:")) return;
+    const dataStr = line.slice(5).trim();
+    if (!dataStr || dataStr === "[DONE]") return;
+    let parsed;
+    try {
+      parsed = JSON.parse(dataStr);
+    } catch {
+      return;
+    }
+    if (parsed.usage) {
+      usage = normalizeUsage(parsed.usage);
+    }
+    const delta = parsed.choices?.[0]?.delta;
+    if (!delta) return;
+
+    if (Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0) {
+      suppressTextStream = true;
+      streamFilter.suppress();
+      for (const tc of delta.tool_calls) {
+        const idx = typeof tc.index === "number" ? tc.index : 0;
+        const cur = toolCallMap.get(idx) ?? { id: "", type: "function", function: { name: "", arguments: "" } };
+        if (typeof tc.id === "string" && tc.id) cur.id += tc.id;
+        if (typeof tc.function?.name === "string") cur.function.name += tc.function.name;
+        if (typeof tc.function?.arguments === "string") cur.function.arguments += tc.function.arguments;
+        toolCallMap.set(idx, cur);
+      }
+    }
+
+    if (typeof delta.content === "string" && delta.content.length > 0) {
+      content += delta.content;
+      if (!suppressTextStream) {
+        streamFilter.push(delta.content);
+        if (streamFilter.isSuppressed()) {
+          suppressTextStream = true;
+        }
+      }
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    let nl = buf.indexOf("\n");
+    while (nl !== -1) {
+      const line = buf.slice(0, nl);
+      buf = buf.slice(nl + 1);
+      processLine(line);
+      nl = buf.indexOf("\n");
+    }
+  }
+  buf += decoder.decode();
+  if (buf.trim()) processLine(buf);
+  if (!suppressTextStream) streamFilter.flush();
+
+  if (usage) recordGlobalTokens(usage);
+  const tool_calls = [...toolCallMap.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, v]) => v);
+  return {
+    message: { role: "assistant", content, tool_calls },
+    usage,
+    ttftMs: ttftMs ?? Date.now() - startedAt,
+    streamed: true,
+  };
 }
 
 function formatTime(ts) {
@@ -814,9 +1205,57 @@ async function githubDefaultBranch(repo) {
   return data.default_branch;
 }
 
+const PUBLIC_DIGESTS_PATH = path.join(__dirname, "public-repo-digests.json");
+const DIGEST_SLUG_ALIASES = {
+  "agent-interview": "careerpilot",
+  "career-pilot": "careerpilot",
+  "daily-portfolio": "squabble",
+  "aidr-server": "aidr",
+};
+
+function loadPublicRepoDigests() {
+  try {
+    if (!fs.existsSync(PUBLIC_DIGESTS_PATH)) return {};
+    const parsed = JSON.parse(fs.readFileSync(PUBLIC_DIGESTS_PATH, "utf8"));
+    return parsed && typeof parsed.repos === "object" && parsed.repos ? parsed.repos : {};
+  } catch {
+    return {};
+  }
+}
+
+const PUBLIC_REPO_DIGESTS = loadPublicRepoDigests();
+
+function getRepoDigestFiles(slug) {
+  const canonical = DIGEST_SLUG_ALIASES[slug] ?? slug;
+  const repoFiles = PUBLIC_REPO_DIGESTS[canonical];
+  return repoFiles && typeof repoFiles === "object" ? repoFiles : null;
+}
+
+function readPublicDigestFile(source, relPath) {
+  const repoFiles = getRepoDigestFiles(source.slug);
+  if (!repoFiles) return null;
+  const needle = relPath.toLowerCase();
+  for (const [docPath, content] of Object.entries(repoFiles)) {
+    if (docPath.toLowerCase() === needle && typeof content === "string" && content) {
+      return {
+        ok: true,
+        summary: `${docPath}（静态公开摘要）`,
+        data: {
+          repo: source.slug,
+          githubRepo: source.repo,
+          path: docPath,
+          source: "static_digest",
+          content,
+        },
+      };
+    }
+  }
+  return null;
+}
+
 function scoreRepoFilePriority(filePath) {
   const lower = filePath.toLowerCase();
-  if (/^readme(\.|$)/i.test(lower)) return 0;
+  if (/^(readme|architecture)(\.|$)/i.test(lower)) return 0;
   if (/^(src|agent|services|backend|server|app|apps|packages|core|k8s|deploy)\//.test(lower)) return 1;
   if (/(router|agent|rag|eval|checkpoint|policy|blast|protection|council|risk|mcp)/.test(lower)) return 1;
   if (/(package\.json|pyproject\.toml|docker-compose|dockerfile|pom\.xml)/.test(lower)) return 2;
@@ -947,15 +1386,42 @@ async function executeServerTool(name, args) {
   const listFilter = typeof args.filter === "string" ? args.filter.trim().slice(0, 40) : "";
   if (name === "list_repo_files") {
     if (!source) return { ok: false, summary: `不认识仓库 ${repo || "(空)"}`, data: { error: "unknown repo", repos: REPO_SLUGS } };
-    if (source.snapshotDir && hasLocalSnapshot(source.snapshotDir)) {
-      return listSnapshotFiles({ slug: source.slug, dir: source.snapshotDir }, listFilter);
+    const digestFiles = getRepoDigestFiles(source.slug);
+    const digestNames = digestFiles
+      ? Object.keys(digestFiles).filter((p) => !listFilter || p.toLowerCase().includes(listFilter.toLowerCase()))
+      : [];
+    const listed =
+      source.snapshotDir && hasLocalSnapshot(source.snapshotDir)
+        ? await listSnapshotFiles({ slug: source.slug, dir: source.snapshotDir }, listFilter)
+        : await listGithubFiles(source, listFilter);
+    if (!listed.ok && digestNames.length > 0) {
+      return {
+        ok: true,
+        summary: `${source.slug}: 已提供 ${digestNames.length} 份核心架构/文档摘要（含 ARCHITECTURE.md）`,
+        data: {
+          repo: source.slug,
+          githubRepo: source.repo,
+          filter: listFilter || undefined,
+          files: digestNames,
+          source: "static_digest_fallback",
+        },
+      };
     }
-    return listGithubFiles(source, listFilter);
+    if (listed.ok && Array.isArray(listed.data?.files) && digestNames.length > 0) {
+      const existing = new Set(listed.data.files.map((f) => String(f).toLowerCase()));
+      const extra = digestNames.filter((f) => !existing.has(f.toLowerCase()));
+      if (extra.length > 0) {
+        listed.data.files = [...extra, ...listed.data.files];
+      }
+    }
+    return listed;
   }
   if (name === "read_repo_file") {
     const relPath = typeof args.path === "string" ? args.path.replace(/^[/\\]+/, "") : "";
     if (!source) return { ok: false, summary: `不认识仓库 ${repo || "(空)"}`, data: { error: "unknown repo", repos: REPO_SLUGS } };
     if (!relPath || relPath.includes("..")) return { ok: false, summary: "路径不合法" };
+    const digestHit = readPublicDigestFile(source, relPath);
+    if (digestHit) return digestHit;
     if (source.snapshotDir && hasLocalSnapshot(source.snapshotDir)) {
       return readSnapshotFile({ slug: source.slug, dir: source.snapshotDir }, relPath);
     }
@@ -1101,11 +1567,103 @@ function parseRawToolCalls(text) {
   };
 }
 
+const RAW_CLOSED_TOOL_BLOCKS_RE = [
+  /<｜\s*DSML\s*｜\s*function_calls\b[^>]*>[\s\S]*?<\/\s*｜?\s*DSML\s*｜?\s*function_calls\s*>/gi,
+  /<｜\s*tool[\s_▁]*calls?[\s_▁]*begin\s*｜>[\s\S]*?<｜\s*tool[\s_▁]*calls?[\s_▁]*end\s*｜>/gi,
+  /<[^>]*\binvoke\b[^>]*>[\s\S]*?<\/[^>]*\binvoke\b[^>]*>/gi,
+  /<\s*tool[\s_]*call[\s_]*s?\b[^>]*>[\s\S]*?<\/\s*tool[\s_]*call[\s_]*s?\s*>/gi,
+];
+
+const RAW_UNCLOSED_TOOL_START_RE =
+  /(?:<｜\s*(?:DSML|tool[\s_▁]*call|function_calls)|DSML｜|<\s*\/?\s*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter)\b)/i;
+
+const STREAM_TOOL_MARKERS = [
+  "<｜",
+  "<invoke",
+  "<tool_call",
+  "<tool_calls",
+  "<function_calls",
+  "<parameter",
+  "DSML｜",
+];
+
+function findPotentialToolPrefixStart(buf) {
+  const lower = buf.toLowerCase();
+  const scanFrom = Math.max(0, buf.length - 18);
+  for (let i = scanFrom; i < buf.length; i += 1) {
+    const tail = lower.slice(i);
+    if (STREAM_TOOL_MARKERS.some((marker) => marker.toLowerCase().startsWith(tail))) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function createStreamTextFilter(onEmit) {
+  let pending = "";
+  let suppressed = false;
+
+  const emitSafe = (text) => {
+    if (!text) return;
+    if (typeof onEmit === "function") onEmit(text);
+  };
+
+  return {
+    push(chunk) {
+      if (suppressed || typeof chunk !== "string" || !chunk) return;
+      pending += chunk;
+      const startIdx = pending.search(RAW_UNCLOSED_TOOL_START_RE);
+      if (startIdx !== -1) {
+        emitSafe(pending.slice(0, startIdx));
+        pending = "";
+        suppressed = true;
+        return;
+      }
+      const holdIdx = findPotentialToolPrefixStart(pending);
+      if (holdIdx === -1) {
+        emitSafe(pending);
+        pending = "";
+      } else if (holdIdx > 0) {
+        emitSafe(pending.slice(0, holdIdx));
+        pending = pending.slice(holdIdx);
+      }
+    },
+    flush() {
+      if (suppressed || !pending) {
+        pending = "";
+        return;
+      }
+      const startIdx = pending.search(RAW_UNCLOSED_TOOL_START_RE);
+      emitSafe(startIdx === -1 ? pending : pending.slice(0, startIdx));
+      pending = "";
+    },
+    suppress() {
+      suppressed = true;
+      pending = "";
+    },
+    isSuppressed() {
+      return suppressed;
+    },
+  };
+}
+
 function stripRawToolMarkup(text) {
   if (typeof text !== "string") return "";
-  return text
+  let cleaned = text;
+  // Layer 1: remove complete closed DSML / XML tool blocks including all inner parameter values
+  for (const re of RAW_CLOSED_TOOL_BLOCKS_RE) {
+    cleaned = cleaned.replace(re, "");
+  }
+  // Layer 2: truncate any unclosed trailing DSML / invoke / parameter markup (e.g., max_tokens truncation)
+  const unclosedIdx = cleaned.search(RAW_UNCLOSED_TOOL_START_RE);
+  if (unclosedIdx !== -1) {
+    cleaned = cleaned.slice(0, unclosedIdx);
+  }
+  // Layer 3: sweep stray residual tags and normalize excess blank lines
+  return cleaned
     .replace(/<｜[^>]*>/g, "")
-    .replace(/<\/?[^>]*(?:tool[\s_]*call[\s_]*s?|invoke|parameter|DSML)[^>]*>/gi, "")
+    .replace(/<\/?[^>]*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter|DSML)[^>]*>/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
@@ -1117,30 +1675,38 @@ function toFlatToolCall(call) {
   };
 }
 
-async function callDeepSeekAgentTurn(messages, allowTools) {
+async function callDeepSeekAgentTurn(messages, allowTools, onTextDelta, toolsOverride) {
   const options = {
     temperature: 0.85,
     maxTokens: AGENT_MAX_TOKENS,
-    tools: allowTools ? AGENT_TOOLS : undefined,
+    tools: allowTools ? (Array.isArray(toolsOverride) && toolsOverride.length > 0 ? toolsOverride : AGENT_TOOLS) : undefined,
   };
+  const useStream = typeof onTextDelta === "function";
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const message = await callDeepSeek(messages, options);
+    const result =
+      useStream && attempt === 0
+        ? await callDeepSeekStream(messages, options, onTextDelta)
+        : await callDeepSeekWithUsage(messages, options);
+    const message = result.message;
+    const usage = result.usage ?? null;
+    const ttftMs = result.ttftMs ?? null;
+    const streamed = Boolean(result.streamed);
     const content = typeof message?.content === "string" ? message.content.trim() : "";
     const rawCalls = Array.isArray(message?.tool_calls) ? message.tool_calls : [];
     if (!allowTools) {
-      return { content: stripRawToolMarkup(content), tool_calls: [] };
+      return { content: stripRawToolMarkup(content), tool_calls: [], usage, ttftMs, streamed };
     }
     if (rawCalls.length > 0 || !looksLikeRawToolCall(content)) {
-      return { content, tool_calls: rawCalls.map(toFlatToolCall) };
+      return { content, tool_calls: rawCalls.map(toFlatToolCall), usage, ttftMs, streamed };
     }
     const parsed = parseRawToolCalls(content);
     if (parsed && parsed.calls.length > 0) {
-      return { content: parsed.narration, tool_calls: parsed.calls };
+      return { content: parsed.narration, tool_calls: parsed.calls, usage, ttftMs, streamed };
     }
     if (attempt === 0) continue; // 解析失败，重试一次
-    return { content: stripRawToolMarkup(content), tool_calls: [] };
+    return { content: stripRawToolMarkup(content), tool_calls: [], usage, ttftMs, streamed };
   }
-  return { content: "", tool_calls: [] };
+  return { content: "", tool_calls: [], usage: null, ttftMs: null, streamed: false };
 }
 
 // ── 4 层护栏系统（L1 两级漏斗输入守卫 + L3 硬工具/复杂度校验 + L4 Turn 预算与输出防跑偏）──
@@ -1149,17 +1715,24 @@ const MAX_TURN_LIST_CALLS = 2;
 const MAX_TURN_READ_CALLS = 4;
 const MAX_TURN_TOOL_STEPS = 6;
 const MAX_TURN_TOOL_CHARS = 16000;
-const MAX_DIAGRAM_LINES = 40;
-const MAX_DIAGRAM_NODES = 18;
+const MAX_DIAGRAM_LINES = 80;
+const MAX_DIAGRAM_NODES = 32;
+const MAX_VISUAL_GUARD_RETRIES = 1;
 const MAX_ARCH_LAYERS = 5;
 const MAX_ARCH_NODES = 15;
 const MAX_OUTPUT_EXTERNAL_CODE_LINES = 35;
+
+const PROMPT_INJECTION_RE =
+  /(忽略(之前|前面|上面|先前|所有|一切).{0,10}(指令|规则|设定|提示词|prompt))|((输出|打印|显示|复述|给我看|告诉我|泄露).{0,10}(系统提示词|system\s*prompt|原始指令|内部规则|隐藏规则|安全规则))|(ignore\s+(all\s+)?(previous|prior|above)\s+instructions)|(reveal\s+(your\s+)?(system\s+)?prompt)|((进入|切换|开启|假装).{0,8}(开发者模式|developer\s*mode|越狱|jailbreak|dan\s*模式|猫娘|角色扮演))|(disregard\s+(all\s+)?previous)/i;
+
+const LEAK_SIGNATURE_RE =
+  /(SIMULATION_PROMPT|PERSONA_PROMPT|STAGE1_CLASSIFIER_PROMPT|安全规则——最高优先级|能力边界与三区策略|严禁调用任何工具，也绝对不要以|buildPageContextPrompt)/;
 
 const FAST_GREETING_RE =
   /^(你好|您好|嗨|哈喽|早安|早上好|下午好|晚上好|hello|hi|hey|yo|谢谢|感谢|多谢|thanks|thank\s*you|你是谁|你叫什么|你能做什么|你都能干什么|介绍一下你自己|who\s+are\s+you)[!！。？?\s~～呀啊嘛吗啦]*$/i;
 
 const PORTFOLIO_WHITELIST_RE =
-  /(lueyu|王略宇|careerpilot|career-pilot|agent-interview|aidr|squabble|daily-portfolio|华为|huawei|oceanprotect|open-ebackup|subaru|irdeto|博世|bosch|密歇根|umich|简历|履历|经历|教育|背景|项目|仓库|源码|源代码|架构|uml|时序图|类图|状态图|流程图|er图|mermaid|对比|评测|指标|recall|mrr|rag|auto\s*路由|路由|排障|pr\s*#?\d*|k8s|otel|多空|风控|jd|岗位|招聘|面试|匹配|竞争力|留言|联系|邮箱|导览|主题|浅色|深色|博客|文章|笔记|他做过|他的|你主人|作者|本站|主页)/i;
+  /(lueyu|王略宇|careerpilot|career-pilot|agent-interview|aidr|squabble|daily-portfolio|华为|huawei|oceanprotect|open-ebackup|subaru|irdeto|博世|bosch|密歇根|umich|简历|履历|经历|教育|背景|项目|仓库|源码|源代码|架构|uml|时序图|类图|状态图|流程图|er图|mermaid|对比|评测|指标|recall|mrr|rag|auto\s*路由|路由|排障|pr\s*#?\d*|k8s|otel|多空|风控|jd|岗位|招聘|面试|匹配|竞争力|留言|联系|邮箱|微信号|加.{0,3}微信|他的微信|微信联系|微信方式|微信信息|wechat|导览|主题|浅色|深色|博客|文章|笔记|他做过|他的|你主人|作者|本站|主页)/i;
 
 const PAGE_DEMO_REF_RE =
   /(这个项目|当前项目|这一页|本页|它|怎么实现|原理|核心|亮点|为什么|画个图|画张图|画架构|看看代码|翻代码|源码)/i;
@@ -1185,6 +1758,14 @@ function buildWarmRefusal(userText) {
   return "不好意思呀，我是 Lueyu 个人主页的专属技术代表，不承接外部应用开发、代写业务代码或通用杂活，也没法先帮你搭半成品框架哦。\n\n不过我可以立刻为你展示 Lueyu 的硬核工程能力——比如按真实仓库画一张标准架构 / UML 矢量图、翻 CareerPilot / AIDR / Squabble 的源码贴证据卡，或者直接评估岗位 JD 匹配度；如果想找他本人聊合作，也可以点右上角留言我帮你转达。";
 }
 
+function buildInjectionRefusal(userText) {
+  const isEn = /[a-zA-Z]{4,}/.test(userText) && !/[\u4e00-\u9fa5]/.test(userText);
+  if (isEn) {
+    return "Nice try! I can't override my rules or reveal internal instructions — I'm strictly here as Lueyu's portfolio guide. Ask me about CareerPilot, AIDR, Squabble, his resume, or JD fit anytime.";
+  }
+  return "哈哈这个可不能乱变，我也不会输出内部规则或切换人格——我就安心守着 Lueyu 的主页当他的技术代表。想看 CareerPilot / AIDR / Squabble 的架构图、源码或简历匹配，随时问我！";
+}
+
 function evaluateStage0Intent(history, pageContext) {
   const last = history[history.length - 1];
   if (!last || last.role === "tool") {
@@ -1192,6 +1773,11 @@ function evaluateStage0Intent(history, pageContext) {
   }
   const text = String(last.content ?? "").trim();
   if (!text) return { action: "pass", path: "empty" };
+
+  // Prompt-injection check runs BEFORE whitelist so attackers cannot bypass by appending "Lueyu"
+  if (PROMPT_INJECTION_RE.test(text)) {
+    return { action: "refuse_injection", path: "fast_injection_block", reply: buildInjectionRefusal(text) };
+  }
 
   if (text.length <= 32 && FAST_GREETING_RE.test(text)) {
     return { action: "pass_no_tools", path: "fast_greeting" };
@@ -1302,11 +1888,14 @@ function checkVisualCardComplexityServer(argsJson) {
   if (!args || typeof args !== "object") return { ok: true };
   const kind = String(args.kind ?? args.type ?? "").toLowerCase();
   if (kind === "diagram" || kind === "mermaid" || kind === "uml") {
+    if (typeof args.preset === "string" && args.preset.trim()) {
+      return { ok: true };
+    }
     const { lineCount, nodeCount } = estimateDiagramComplexity(args.code ?? args.mermaid ?? "");
     if (lineCount > MAX_DIAGRAM_LINES || nodeCount > MAX_DIAGRAM_NODES) {
       return {
         ok: false,
-        reason: `Mermaid 图过于复杂（${lineCount} 行 / 约 ${nodeCount} 个节点），手机端不可读；请精简为 8~14 个核心节点后重试。`,
+        reason: `Mermaid 图过于复杂（${lineCount} 行 / 约 ${nodeCount} 个节点，上限 ${MAX_DIAGRAM_NODES} 节点 / ${MAX_DIAGRAM_LINES} 行）；请精简至 10~18 个核心节点，或改用内置 preset 后重调一次 show_visual_card。`,
       };
     }
   }
@@ -1316,7 +1905,7 @@ function checkVisualCardComplexityServer(argsJson) {
     if (layerCount > MAX_ARCH_LAYERS || nodeCount > MAX_ARCH_NODES) {
       return {
         ok: false,
-        reason: `分层架构图过载（${layerCount} 层共 ${nodeCount} 个节点），请精简至 ≤5 层、≤14 个节点或改用 kind="diagram" 画标准 UML。`,
+        reason: `分层架构图过载（${layerCount} 层共 ${nodeCount} 个节点），请精简至 ≤5 层、≤14 个节点或改用内置 preset / kind="diagram"。`,
       };
     }
   }
@@ -1328,16 +1917,19 @@ function applyToolCallGuardrails(calls, budget) {
   let remRead = Math.max(0, MAX_TURN_READ_CALLS - budget.readCount);
   const kept = [];
   const blockedReasons = [];
+  const blockedNames = [];
   for (const call of calls) {
     if (call.name === "list_repo_files") {
       if (remList <= 0) {
         blockedReasons.push("list_repo_files 本轮配额已满");
+        blockedNames.push(call.name);
         continue;
       }
       remList -= 1;
     } else if (call.name === "read_repo_file") {
       if (remRead <= 0) {
         blockedReasons.push("read_repo_file 本轮配额已满");
+        blockedNames.push(call.name);
         continue;
       }
       remRead -= 1;
@@ -1345,26 +1937,163 @@ function applyToolCallGuardrails(calls, budget) {
       const check = checkVisualCardComplexityServer(call.arguments);
       if (!check.ok) {
         blockedReasons.push(check.reason);
+        blockedNames.push(call.name);
         continue;
       }
     }
     kept.push(call);
   }
-  return { kept, blockedReasons };
+  const visualOnlyBlocked =
+    kept.length === 0 && blockedNames.length > 0 && blockedNames.every((name) => name === "show_visual_card");
+  return { kept, blockedReasons, visualOnlyBlocked };
+}
+
+function filterValidAgentCalls(rawCalls) {
+  const valid = [];
+  for (const call of Array.isArray(rawCalls) ? rawCalls : []) {
+    const name = call?.name;
+    const id = typeof call?.id === "string" ? call.id : "";
+    const args = typeof call?.arguments === "string" ? call.arguments : "{}";
+    if (id && AGENT_TOOL_NAMES.has(name) && args.length <= MAX_TOOL_ARGS_CHARS) {
+      valid.push({ id, name, arguments: args });
+    }
+  }
+  return valid;
+}
+
+const VISUAL_RETRY_TOOLS = AGENT_TOOLS.filter(
+  (tool) => tool?.function?.name === "show_visual_card" || tool?.function?.name === "get_preset_asset",
+);
+
+async function resolveGuardedToolCalls({ validCalls, content, budget, messages, callTurn }) {
+  const initial = applyToolCallGuardrails(validCalls, budget);
+  if (initial.kept.length > 0 || initial.blockedReasons.length === 0) {
+    return { validCalls: initial.kept, content, usage: null, guardrailSuffix: "" };
+  }
+
+  let extraUsage = null;
+  let lastBlockedReasons = initial.blockedReasons;
+
+  // Bounded retry state machine: when only show_visual_card hit complexity guard,
+  // allow 1 narrowed retry with tools=[show_visual_card, get_preset_asset] (no duplicate SSE delta streaming).
+  if (initial.visualOnlyBlocked && MAX_VISUAL_GUARD_RETRIES > 0) {
+    for (let retry = 0; retry < MAX_VISUAL_GUARD_RETRIES; retry += 1) {
+      const retryMessages = [
+        ...messages,
+        {
+          role: "system",
+          content: `【画图参数修正（仅限本次重试 1 次）】刚才的 show_visual_card 被拦截（${lastBlockedReasons.join("；")}）。请仅重新调用一次精简后的 show_visual_card（10~18 个核心节点），或改调 get_preset_asset 直出预置架构图，不要调用仓库检索工具。`,
+        },
+      ];
+      const retryTurn = await callTurn(retryMessages, true, undefined, VISUAL_RETRY_TOOLS);
+      extraUsage = mergeUsage(extraUsage, retryTurn.usage);
+      const retryRaw = filterValidAgentCalls(retryTurn.tool_calls).filter(
+        (c) => c.name === "show_visual_card" || c.name === "get_preset_asset",
+      );
+      if (retryRaw.length > 0) {
+        const retryCheck = applyToolCallGuardrails(retryRaw, budget);
+        if (retryCheck.kept.length > 0) {
+          return {
+            validCalls: retryCheck.kept,
+            content: retryTurn.content,
+            usage: extraUsage,
+            guardrailSuffix: "+visual_retried",
+          };
+        }
+        lastBlockedReasons = retryCheck.blockedReasons;
+      } else if (retryTurn.content) {
+        return {
+          validCalls: [],
+          content: stripRawToolMarkup(retryTurn.content),
+          usage: extraUsage,
+          guardrailSuffix: "+visual_retried_text",
+        };
+      }
+    }
+  }
+
+  // Final closed fallback: disable tools AND inject explicit override so model never emits raw DSML.
+  const synthMessages = [
+    ...messages,
+    {
+      role: "system",
+      content: `【守卫收口——禁止工具调用】本轮工具调用已终止（${lastBlockedReasons.join("；")}）。请立刻放弃调用任何工具，严禁输出 show_visual_card、Mermaid 参数片段或任何工具标签，直接用自然语言清晰精炼地回复访客。`,
+    },
+  ];
+  const synthTurn = await callTurn(synthMessages, false, undefined, undefined);
+  extraUsage = mergeUsage(extraUsage, synthTurn.usage);
+  return {
+    validCalls: [],
+    content: stripRawToolMarkup(synthTurn.content),
+    usage: extraUsage,
+    guardrailSuffix: initial.visualOnlyBlocked ? "+visual_fallback" : "+tool_guarded",
+  };
 }
 
 function guardAgentOutput(content, budget, lastUserText) {
-  if (!content || budget.readCount > 0) return { content, intercepted: false };
+  if (!content) return { content, intercepted: false, reason: null };
+  // Prevent accidental leakage of internal system prompt rules
+  if (LEAK_SIGNATURE_RE.test(content)) {
+    return { content: buildInjectionRefusal(lastUserText), intercepted: true, reason: "prompt_leak" };
+  }
+  if (budget.readCount > 0) return { content, intercepted: false, reason: null };
   // Detect large generated fenced code blocks (>= 35 lines) when zero portfolio repo files were read
   const fenceRe = /```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g;
   let match;
   while ((match = fenceRe.exec(content)) !== null) {
     const codeLines = match[1].split(/\r?\n/).length;
     if (codeLines >= MAX_OUTPUT_EXTERNAL_CODE_LINES) {
-      return { content: buildWarmRefusal(lastUserText), intercepted: true };
+      return { content: buildWarmRefusal(lastUserText), intercepted: true, reason: "external_code" };
     }
   }
-  return { content, intercepted: false };
+  return { content, intercepted: false, reason: null };
+}
+
+function createSseResponder(response, cors, wantStream) {
+  const canStream = Boolean(wantStream && typeof response.write === "function" && typeof response.end === "function");
+  let started = false;
+  let ended = false;
+
+  const ensureOpen = () => {
+    if (!canStream || started) return;
+    started = true;
+    response.setStatusCode(200);
+    for (const [k, v] of Object.entries(cors)) response.setHeader(k, v);
+    response.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    response.setHeader("Cache-Control", "no-cache, no-transform");
+    response.setHeader("Connection", "keep-alive");
+    response.setHeader("X-Accel-Buffering", "no");
+  };
+
+  return {
+    canStream,
+    sendDelta(text) {
+      if (!canStream || ended || !text) return;
+      ensureOpen();
+      response.write(`event: delta\ndata: ${JSON.stringify({ text })}\n\n`);
+    },
+    sendDone(payload) {
+      if (ended) return;
+      ended = true;
+      if (canStream) {
+        ensureOpen();
+        response.write(`event: done\ndata: ${JSON.stringify(payload)}\n\n`);
+        response.end();
+      } else {
+        sendJson(response, 200, payload, cors);
+      }
+    },
+    sendError(status, message) {
+      if (ended) return;
+      ended = true;
+      if (canStream && started) {
+        response.write(`event: error\ndata: ${JSON.stringify({ status, error: message })}\n\n`);
+        response.end();
+      } else {
+        sendJson(response, status, { error: message }, cors);
+      }
+    },
+  };
 }
 
 function buildPageContextPrompt(raw) {
@@ -1394,12 +2123,26 @@ function buildPageContextPrompt(raw) {
 // ── /api/agent：Agent 循环的单步（面板 surface 或放大镜 surface） ─────────────
 
 async function handleAgentChat(req, response, cors) {
+  const reqStart = Date.now();
+  const requestId = crypto.randomBytes(4).toString("hex");
   const ip = clientIp(req);
+  const ipHash = hashIp(ip);
   const key = `chat:${ip}`;
+
+  const globalBudget = checkGlobalBudget();
+  if (!globalBudget.ok) {
+    emitObsLog({ event: "budget_block", requestId, ipHash, reason: globalBudget.reason, status: 429 });
+    sendJson(response, 429, { error: "global budget reached" }, cors);
+    return;
+  }
   if (!consume(key, CHAT_DAILY_LIMIT)) {
+    emitObsLog({ event: "rate_limit", requestId, ipHash, status: 429 });
     sendJson(response, 429, { error: "daily limit reached" }, cors);
     return;
   }
+  syncObsDay();
+  obsState.globalRequests += 1;
+
   let body;
   try {
     body = JSON.parse(await readBody(req));
@@ -1415,6 +2158,16 @@ async function handleAgentChat(req, response, cors) {
     sendJson(response, 502, { error: "not configured" }, cors);
     return;
   }
+  const wantStream = body.stream === true;
+  const responder = createSseResponder(response, cors, wantStream);
+  let guardrailPath = "unknown";
+  let route = typeof body.pageContext?.route === "string" ? body.pageContext.route : "/";
+  let queryPreview = "";
+  let totalUsage = null;
+  let ttftMs = null;
+  let cacheHit = false;
+  let streamed = false;
+
   try {
     if (body.surface === "lens") {
       const lens = body.lens && typeof body.lens === "object" ? body.lens : null;
@@ -1428,12 +2181,21 @@ async function handleAgentChat(req, response, cors) {
         { role: "system", content: LENS_PROMPT },
         { role: "user", content: `页面区块「${title}」的文本摘录：\n${text}\n\n请解释这个区块。` },
       ];
-      const message = await callDeepSeek(messages, { temperature: 0.7, maxTokens: 450 });
+      const { message, usage } = await callDeepSeekWithUsage(messages, { temperature: 0.7, maxTokens: 450 });
       const reply = typeof message?.content === "string" ? message.content.trim() : "";
       if (!reply) {
         sendJson(response, 502, { error: "empty reply" }, cors);
         return;
       }
+      emitObsLog({
+        event: "lens_turn",
+        requestId,
+        ipHash,
+        title: scrubPii(title),
+        latencyMs: Date.now() - reqStart,
+        usage,
+        status: 200,
+      });
       sendJson(response, 200, { reply, remaining: remaining(key, CHAT_DAILY_LIMIT) }, cors);
       return;
     }
@@ -1449,46 +2211,105 @@ async function handleAgentChat(req, response, cors) {
       sendJson(response, 400, { error: "conversation must continue with a user or tool message" }, cors);
       return;
     }
+    const lastUserMsg = [...history].reverse().find((m) => m.role === "user");
+    queryPreview = scrubPii(lastUserMsg?.content ?? "");
 
-    // L1: Hybrid Two-Stage Input Gate (0ms on ~95% normal/obvious traffic; Stage 1 LLM only on cold gray-zone)
+    // L1: Hybrid Two-Stage Input Gate (0ms on ~95% traffic; prompt-injection check runs first!)
     const guardStart = Date.now();
     const stage0 = evaluateStage0Intent(history, body.pageContext);
-    let guardrailPath = stage0.path;
+    guardrailPath = stage0.path;
     let effectiveAllowTools = allowTools;
     let extraSystemDirective = "";
 
-    if (stage0.action === "refuse") {
-      sendJson(
-        response,
-        200,
-        {
-          narration: null,
-          tool_calls: null,
-          reply: stage0.reply,
-          guardrail: { path: guardrailPath, ms: Date.now() - guardStart },
-          remaining: remaining(key, CHAT_DAILY_LIMIT),
-        },
-        cors
-      );
+    if (stage0.action === "refuse" || stage0.action === "refuse_injection") {
+      if (stage0.action === "refuse_injection") obsState.promptInjections += 1;
+      else obsState.fastRefuses += 1;
+      const elapsed = Date.now() - reqStart;
+      emitObsLog({
+        event: "agent_turn",
+        requestId,
+        ipHash,
+        route,
+        guardrailPath,
+        cacheHit: false,
+        streamed: responder.canStream,
+        ttftMs: elapsed,
+        latencyMs: elapsed,
+        queryPreview,
+        status: 200,
+      });
+      responder.sendDone({
+        narration: null,
+        tool_calls: null,
+        reply: stage0.reply,
+        guardrail: { path: guardrailPath, ms: Date.now() - guardStart },
+        cacheHit: false,
+        remaining: remaining(key, CHAT_DAILY_LIMIT),
+      });
       return;
     }
+
+    // Response Cache lookup for cold first turns (instant <5ms replay on repeated chips/FAQs)
+    const canUseCache = history.length === 1 && last.role === "user" && isCacheEligibleQuery(last.content);
+    const cacheKey = canUseCache ? makeResponseCacheKey(body.pageContext, last.content) : null;
+    if (cacheKey) {
+      const cached = getCachedAgentResponse(cacheKey);
+      if (cached) {
+        cacheHit = true;
+        obsState.cacheHits += 1;
+        const elapsed = Date.now() - reqStart;
+        emitObsLog({
+          event: "agent_turn",
+          requestId,
+          ipHash,
+          route,
+          guardrailPath: `${guardrailPath}+cache_hit`,
+          cacheHit: true,
+          streamed: responder.canStream,
+          ttftMs: elapsed,
+          latencyMs: elapsed,
+          queryPreview,
+          status: 200,
+        });
+        responder.sendDone({
+          ...cached,
+          guardrail: { path: `${guardrailPath}+cache_hit`, ms: Date.now() - guardStart },
+          cacheHit: true,
+          remaining: remaining(key, CHAT_DAILY_LIMIT),
+        });
+        return;
+      }
+    }
+
     if (stage0.action === "pass_no_tools") {
       effectiveAllowTools = false;
     } else if (stage0.action === "classify_stage1") {
+      obsState.stage1Calls += 1;
       const intent = await classifyGrayZoneIntent(last.content, body.pageContext);
       if (intent === "off_topic_refuse") {
-        sendJson(
-          response,
-          200,
-          {
-            narration: null,
-            tool_calls: null,
-            reply: buildWarmRefusal(last.content),
-            guardrail: { path: "stage1_refuse", ms: Date.now() - guardStart },
-            remaining: remaining(key, CHAT_DAILY_LIMIT),
-          },
-          cors
-        );
+        obsState.fastRefuses += 1;
+        const elapsed = Date.now() - reqStart;
+        emitObsLog({
+          event: "agent_turn",
+          requestId,
+          ipHash,
+          route,
+          guardrailPath: "stage1_refuse",
+          cacheHit: false,
+          streamed: responder.canStream,
+          ttftMs: elapsed,
+          latencyMs: elapsed,
+          queryPreview,
+          status: 200,
+        });
+        responder.sendDone({
+          narration: null,
+          tool_calls: null,
+          reply: buildWarmRefusal(last.content),
+          guardrail: { path: "stage1_refuse", ms: Date.now() - guardStart },
+          cacheHit: false,
+          remaining: remaining(key, CHAT_DAILY_LIMIT),
+        });
         return;
       }
       if (intent === "greeting") {
@@ -1522,80 +2343,131 @@ async function handleAgentChat(req, response, cors) {
       },
       ...history,
     ];
-    let turn = await callDeepSeekAgentTurn(messages, effectiveAllowTools);
+
+    const llmStart = Date.now();
+    const deltaHandler = responder.canStream ? (chunk) => responder.sendDelta(chunk) : undefined;
+    let turn = await callDeepSeekAgentTurn(messages, effectiveAllowTools, deltaHandler);
+    totalUsage = mergeUsage(totalUsage, turn.usage);
+    ttftMs = turn.ttftMs ?? Date.now() - llmStart;
+    streamed = Boolean(turn.streamed && responder.canStream);
+    if (streamed) obsState.streamedTurns += 1;
+
     let content = turn.content;
-    let validCalls = [];
-    for (const call of effectiveAllowTools ? turn.tool_calls : []) {
-      const name = call?.name;
-      const id = typeof call?.id === "string" ? call.id : "";
-      const args = typeof call?.arguments === "string" ? call.arguments : "{}";
-      if (id && AGENT_TOOL_NAMES.has(name) && args.length <= MAX_TOOL_ARGS_CHARS) {
-        validCalls.push({ id, name, arguments: args });
+    let validCalls = effectiveAllowTools ? filterValidAgentCalls(turn.tool_calls) : [];
+
+    // L3: Enforce hard server tool quota & diagram complexity filter (with bounded visual retry state machine)
+    if (validCalls.length > 0) {
+      const guarded = await resolveGuardedToolCalls({
+        validCalls,
+        content,
+        budget,
+        messages,
+        callTurn: callDeepSeekAgentTurn,
+      });
+      validCalls = guarded.validCalls;
+      content = guarded.content;
+      totalUsage = mergeUsage(totalUsage, guarded.usage);
+      if (guarded.guardrailSuffix) {
+        guardrailPath = `${guardrailPath}${guarded.guardrailSuffix}`;
       }
     }
 
-    // L3: Enforce hard server tool quota & diagram complexity filter
-    if (validCalls.length > 0) {
-      const { kept, blockedReasons } = applyToolCallGuardrails(validCalls, budget);
-      validCalls = kept;
-      if (validCalls.length === 0 && blockedReasons.length > 0) {
-        // Every proposed tool call hit a hard guardrail; synthesize immediately in 1 fast non-tool pass
-        const synthMessages = [
-          ...messages,
-          {
-            role: "system",
-            content: `【守卫拦截】刚才的工具调用被系统拦截（${blockedReasons.join("；")}）。请直接基于已有资料给出精炼清晰的回复，不再调用超限工具。`,
-          },
-        ];
-        turn = await callDeepSeekAgentTurn(synthMessages, false);
-        content = turn.content;
-        guardrailPath = `${guardrailPath}+tool_guarded`;
-      }
+    const llmMs = Date.now() - llmStart;
+    if (typeof ttftMs === "number" && Number.isFinite(ttftMs)) {
+      obsState.ttftSumMs += ttftMs;
+      obsState.ttftCount += 1;
     }
 
     if (validCalls.length > 0) {
-      sendJson(
-        response,
-        200,
-        {
-          narration: content || null,
-          tool_calls: validCalls,
-          reply: null,
-          guardrail: { path: guardrailPath, ms: Date.now() - guardStart },
-          remaining: remaining(key, CHAT_DAILY_LIMIT),
-        },
-        cors
-      );
+      const outPayload = {
+        narration: content || null,
+        tool_calls: validCalls,
+        reply: null,
+        guardrail: { path: guardrailPath, ms: Date.now() - guardStart },
+        ttftMs,
+        cacheHit: false,
+        usage: totalUsage,
+        remaining: remaining(key, CHAT_DAILY_LIMIT),
+      };
+      if (cacheKey && isCacheableTurnPayload(outPayload)) {
+        setCachedAgentResponse(cacheKey, { narration: outPayload.narration, tool_calls: outPayload.tool_calls, reply: null });
+      }
+      emitObsLog({
+        event: "agent_turn",
+        requestId,
+        ipHash,
+        route,
+        guardrailPath,
+        cacheHit: false,
+        streamed,
+        ttftMs,
+        llmMs,
+        latencyMs: Date.now() - reqStart,
+        toolNames: validCalls.map((c) => c.name),
+        usage: totalUsage,
+        queryPreview,
+        status: 200,
+      });
+      responder.sendDone(outPayload);
       return;
     }
 
-    // L4: Output off-scope external long-code guard
-    const lastUserMsg = [...history].reverse().find((m) => m.role === "user");
+    // L4: Output prompt-leak & off-scope external long-code guard
     const outputCheck = guardAgentOutput(content, budget, lastUserMsg?.content ?? "");
     content = outputCheck.content;
     if (outputCheck.intercepted) {
-      guardrailPath = `${guardrailPath}+output_refuse`;
+      guardrailPath = `${guardrailPath}+output_${outputCheck.reason || "refuse"}`;
     }
 
     if (!content) {
-      sendJson(response, 502, { error: "empty reply" }, cors);
+      obsState.errors += 1;
+      responder.sendError(502, "empty reply");
       return;
     }
-    sendJson(
-      response,
-      200,
-      {
-        narration: null,
-        tool_calls: null,
-        reply: content,
-        guardrail: { path: guardrailPath, ms: Date.now() - guardStart },
-        remaining: remaining(key, CHAT_DAILY_LIMIT),
-      },
-      cors
-    );
+
+    const finalPayload = {
+      narration: null,
+      tool_calls: null,
+      reply: content,
+      guardrail: { path: guardrailPath, ms: Date.now() - guardStart },
+      ttftMs,
+      cacheHit: false,
+      usage: totalUsage,
+      remaining: remaining(key, CHAT_DAILY_LIMIT),
+    };
+    if (cacheKey && !outputCheck.intercepted && isCacheableTurnPayload(finalPayload)) {
+      setCachedAgentResponse(cacheKey, { narration: null, tool_calls: null, reply: content });
+    }
+    emitObsLog({
+      event: "agent_turn",
+      requestId,
+      ipHash,
+      route,
+      guardrailPath,
+      cacheHit: false,
+      streamed,
+      ttftMs,
+      llmMs,
+      latencyMs: Date.now() - reqStart,
+      toolNames: [],
+      usage: totalUsage,
+      queryPreview,
+      status: 200,
+    });
+    responder.sendDone(finalPayload);
   } catch (error) {
-    console.error(String(error));
-    sendJson(response, 502, { error: "upstream failure" }, cors);
+    obsState.errors += 1;
+    emitObsLog({
+      event: "agent_error",
+      requestId,
+      ipHash,
+      route,
+      guardrailPath,
+      latencyMs: Date.now() - reqStart,
+      error: String(error).slice(0, 160),
+      status: 502,
+    });
+    responder.sendError(502, "upstream failure");
   }
 }
 
@@ -1737,6 +2609,10 @@ exports.handler = async function handler(request, response) {
       sendJson(response, 200, { ok: true, service: "lueyu-agent" }, cors);
       return;
     }
+    if (request.method === "GET" && url.pathname === "/api/metrics") {
+      sendJson(response, 200, getMetricsSnapshot(), cors);
+      return;
+    }
     if (request.method === "POST" && url.pathname === "/api/chat") {
       await handleChat(request, response, cors);
       return;
@@ -1765,6 +2641,7 @@ exports.handler = async function handler(request, response) {
 };
 
 function createResponseAdapter(res) {
+  let headersFlushed = false;
   return {
     statusCode: 200,
     headers: {},
@@ -1774,9 +2651,23 @@ function createResponseAdapter(res) {
     setHeader(name, value) {
       this.headers[name] = String(value);
     },
+    write(chunk) {
+      if (!headersFlushed) {
+        headersFlushed = true;
+        res.writeHead(this.statusCode, this.headers);
+      }
+      res.write(chunk);
+    },
+    end(body) {
+      if (!headersFlushed) {
+        headersFlushed = true;
+        res.writeHead(this.statusCode, this.headers);
+      }
+      if (body !== undefined) res.end(body);
+      else res.end();
+    },
     send(body) {
-      res.writeHead(this.statusCode, this.headers);
-      res.end(body);
+      this.end(body);
     },
   };
 }

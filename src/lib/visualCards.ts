@@ -103,6 +103,7 @@ export interface DiagramVisualCard {
   title: string;
   kicker?: string;
   diagramType: DiagramKindTag;
+  preset?: string;
   code: string;
   footnote?: string;
 }
@@ -411,7 +412,7 @@ export function sanitizeMermaidCode(raw: string): string {
     .replace(/<script[\s\S]*?<\/script>/gi, "")
     .replace(/javascript\s*:/gi, "")
     .replace(/^\s*click\s+[^\n]+$/gim, "");
-  return cleaned.trim().slice(0, 3200);
+  return cleaned.trim().slice(0, 4800);
 }
 
 export function detectMermaidType(code: string, hint?: string): DiagramKindTag {
@@ -455,6 +456,7 @@ export function validateVisualCardGuardrail(
   card: VisualCardSpec,
 ): { ok: true } | { ok: false; reason: string } {
   if (card.kind === "diagram") {
+    if (card.preset) return { ok: true };
     const lines = card.code
       .split(/\r?\n/)
       .map((l) => l.trim())
@@ -470,10 +472,10 @@ export function validateVisualCardGuardrail(
         }
       }
     }
-    if (lines.length > 40 || ids.size > 18) {
+    if (lines.length > 80 || ids.size > 32) {
       return {
         ok: false,
-        reason: `Mermaid 图过于复杂（${lines.length} 行 / 约 ${ids.size} 个节点），请精简至 8~14 个核心节点`,
+        reason: `Mermaid 图过于复杂（${lines.length} 行 / 约 ${ids.size} 个节点，上限 32 节点 / 80 行），请精简至 10~18 个核心节点或改用预设 preset`,
       };
     }
   }

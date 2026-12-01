@@ -159,9 +159,11 @@ export function TurnTelemetryMeta({ telemetry }: { telemetry?: TurnTelemetry }) 
   if (!telemetry) return null;
   const elapsed = formatDurationMs(telemetry.elapsedMs);
   if (!elapsed) return null;
+  const ttft = telemetry.ttftMs !== undefined ? formatDurationMs(telemetry.ttftMs) : "";
   return (
     <span className="chat-telemetry-meta">
       {elapsed}
+      {telemetry.cacheHit ? " · 缓存秒回" : ttft && telemetry.elapsedMs >= 900 ? ` · 首字 ${ttft}` : ""}
       {telemetry.toolCount > 0 ? ` · ${telemetry.toolCount} 次工具` : ""}
     </span>
   );

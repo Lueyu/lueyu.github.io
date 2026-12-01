@@ -16,11 +16,13 @@ export type AgentPhase = "thinking" | "acting" | "done";
 
 const MAX_TOOL_ROUNDS = 6;
 const PAYLOAD_LIMIT = 24;
-const NAVIGATION_TOOLS = new Set(["open_project", "open_section"]);
+const NAVIGATION_TOOLS = new Set(["open_project", "open_section", "open_wechat"]);
 
 export interface TurnTelemetry {
   elapsedMs: number;
   toolCount: number;
+  ttftMs?: number;
+  cacheHit?: boolean;
 }
 
 export interface TurnHooks {
@@ -28,12 +30,14 @@ export interface TurnHooks {
   onPhase?: (phase: AgentPhase, detail?: string) => void;
   onNavigate?: (toolName: string) => void;
   onToolTiming?: (toolCallId: string, durationMs: number) => void;
+  onStreamDelta?: (partialText: string) => void;
 }
 
 export interface TurnResult {
   wire: WireMessage[];
   reply: string;
   telemetry: TurnTelemetry;
+  streamed?: boolean;
 }
 
 export interface RuntimeDeps {
@@ -42,6 +46,7 @@ export interface RuntimeDeps {
     allowTools: boolean;
     pageContext?: AgentPageContext;
     signal?: AbortSignal;
+    onDelta?: (partialText: string) => void;
   }) => Promise<AgentTurnResponse | null>;
   runTool?: (name: string, argsJson: string, signal?: AbortSignal) => Promise<ToolResult>;
   fallbackChat?: (wire: WireMessage[], signal?: AbortSignal) => Promise<string>;
@@ -87,6 +92,9 @@ export async function runAgentTurn(
   const signal = deps.signal;
   const startedAt = Date.now();
   let totalToolCount = 0;
+  let firstTtftMs: number | undefined;
+  let anyCacheHit = false;
+  let finalStreamed = false;
 
   const wire: WireMessage[] = [...base];
   const seenSignatures = new Map<string, ToolResult>();
@@ -104,27 +112,44 @@ export async function runAgentTurn(
     }
     const isFinalRound = round === MAX_TOOL_ROUNDS;
     hooks.onPhase?.("thinking");
+    hooks.onStreamDelta?.("");
+    let streamedThisRound = false;
     const response = await callAgent({
       messages: sanitizeWireForServer(wire, PAYLOAD_LIMIT),
       allowTools: !isFinalRound,
       pageContext: deps.pageContext,
       signal,
+      onDelta: hooks.onStreamDelta
+        ? (partial) => {
+            if (partial && firstTtftMs === undefined) {
+              firstTtftMs = Date.now() - startedAt;
+            }
+            streamedThisRound = true;
+            hooks.onStreamDelta?.(partial);
+          }
+        : undefined,
     });
+    if (response?.ttftMs !== undefined && firstTtftMs === undefined) {
+      firstTtftMs = response.ttftMs;
+    }
+    if (response?.cacheHit) anyCacheHit = true;
 
     if (response === null) {
+      hooks.onStreamDelta?.("");
       const reply = await fallbackChat(sanitizeWireForServer(wire, PAYLOAD_LIMIT), signal);
       push([{ role: "assistant", content: reply }]);
       hooks.onPhase?.("done");
       return {
         wire,
         reply,
-        telemetry: { elapsedMs: Date.now() - startedAt, toolCount: totalToolCount },
+        telemetry: { elapsedMs: Date.now() - startedAt, toolCount: totalToolCount, ttftMs: firstTtftMs },
       };
     }
 
     const hasToolCalls = Boolean(response.tool_calls && response.tool_calls.length > 0);
 
     if (hasToolCalls && !isFinalRound) {
+      hooks.onStreamDelta?.("");
       const calls = response.tool_calls!;
       push([{ role: "assistant", content: response.narration ?? "", tool_calls: calls }]);
       hooks.onPhase?.("acting");
@@ -181,6 +206,8 @@ export async function runAgentTurn(
       continue;
     }
 
+    hooks.onStreamDelta?.("");
+    finalStreamed = streamedThisRound || Boolean(response.streamed);
     let reply = response.reply?.trim() ?? "";
     if (!reply) {
       try {
@@ -197,7 +224,13 @@ export async function runAgentTurn(
     return {
       wire,
       reply,
-      telemetry: { elapsedMs: Date.now() - startedAt, toolCount: totalToolCount },
+      streamed: finalStreamed,
+      telemetry: {
+        elapsedMs: Date.now() - startedAt,
+        toolCount: totalToolCount,
+        ttftMs: firstTtftMs,
+        cacheHit: anyCacheHit || undefined,
+      },
     };
   }
 

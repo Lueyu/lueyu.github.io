@@ -11,6 +11,7 @@ import {
 } from "./agent";
 import { runAgentTurn, type AgentPhase, type TurnTelemetry } from "./agentRuntime";
 import { formatToolCall, registerFormLauncher, toolKind } from "./agentTools";
+import { resolvePresetVisualCard } from "./agentPresets";
 import { formatFriendlyToolTitle } from "./chatRichText";
 import { resolvePageContext } from "./pageContext";
 import { parseVisualCard, type VisualCardSpec } from "./visualCards";
@@ -49,6 +50,7 @@ export interface AgentSessionSnapshot {
   notes: AgentNote[];
   isSending: boolean;
   phase: AgentPhase | null;
+  streamingText: string | null;
   typing: { index: number; shown: number } | null;
   showForm: boolean;
   form: AgentFormState;
@@ -107,8 +109,29 @@ export function deriveAgentItems(wire: WireMessage[], isRunning: boolean): Agent
           summary: result?.summary,
           durationMs: toolTimings.get(call.id),
         });
-        if (call.name === "show_visual_card" && state !== "fail") {
-          const card = parseVisualCard(call.arguments);
+        if (call.name === "get_preset_asset" && state !== "fail") {
+          try {
+            const parsedArgs = JSON.parse(call.arguments || "{}") as Record<string, unknown>;
+            const card = resolvePresetVisualCard(parsedArgs.asset_id);
+            if (card) {
+              items.push({ key: `c${index}-${call.id}`, kind: "card", card });
+            }
+          } catch {
+            // Ignore malformed args
+          }
+        } else if (call.name === "show_visual_card" && state !== "fail") {
+          let card: VisualCardSpec | null = null;
+          try {
+            const parsedArgs = JSON.parse(call.arguments || "{}") as Record<string, unknown>;
+            card =
+              resolvePresetVisualCard(parsedArgs.preset, {
+                title: typeof parsedArgs.title === "string" ? parsedArgs.title : undefined,
+                kicker: typeof parsedArgs.kicker === "string" ? parsedArgs.kicker : undefined,
+                footnote: typeof parsedArgs.footnote === "string" ? parsedArgs.footnote : undefined,
+              }) ?? parseVisualCard(parsedArgs);
+          } catch {
+            card = parseVisualCard(call.arguments);
+          }
           if (card) {
             items.push({ key: `c${index}-${call.id}`, kind: "card", card });
           }
@@ -129,6 +152,7 @@ let state: AgentSessionSnapshot = {
   notes: [],
   isSending: false,
   phase: null,
+  streamingText: null,
   typing: null,
   showForm: false,
   form: { ...EMPTY_FORM },
@@ -225,7 +249,7 @@ export async function askAgent(question: string): Promise<void> {
         )
       : undefined;
 
-  update({ isSending: true, phase: "thinking", notes: [] });
+  update({ isSending: true, phase: "thinking", streamingText: null, notes: [] });
   let latestWire = base;
   try {
     const result = await runAgentTurn(
@@ -239,10 +263,17 @@ export async function askAgent(question: string): Promise<void> {
         onPhase: (phase) => {
           update({ phase });
         },
+        onStreamDelta: (partialText) => {
+          update({ streamingText: partialText || null });
+        },
         onToolTiming: (toolCallId, durationMs) => {
           toolTimings.set(toolCallId, durationMs);
         },
-        onNavigate: () => {
+        onNavigate: (toolName) => {
+          if (toolName === "open_wechat") {
+            setDrawerOpen(false);
+            return;
+          }
           if (typeof window !== "undefined" && window.location.pathname !== "/") {
             setDrawerOpen(true);
           }
@@ -254,12 +285,12 @@ export async function askAgent(question: string): Promise<void> {
     const replyIndex = saved.length - 1;
     turnTelemetryByIndex.set(replyIndex, result.telemetry);
     saveWire(saved);
-    update({ wire: saved, isSending: false, phase: null });
+    update({ wire: saved, isSending: false, phase: null, streamingText: null });
 
     const total = result.reply.length;
     const reduced =
       typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduced && total > 0 && !controller.signal.aborted) {
+    if (!result.streamed && !reduced && total > 0 && !controller.signal.aborted) {
       const step = Math.max(2, Math.ceil(total / 42));
       for (let shown = step; shown < total; shown += step) {
         update({ typing: { index: replyIndex, shown } });
@@ -269,7 +300,7 @@ export async function askAgent(question: string): Promise<void> {
     update({ typing: null });
   } catch (error) {
     saveWire(trimWire(base));
-    update({ wire: base, isSending: false, phase: null, typing: null });
+    update({ wire: base, isSending: false, phase: null, streamingText: null, typing: null });
     if (error instanceof AgentError && error.aborted) {
       addNote("已停止本次回复，你可以继续提问或换个角度聊聊。");
     } else {
@@ -315,7 +346,7 @@ export function clearAgentHistory(): void {
   clearWire();
   toolTimings.clear();
   turnTelemetryByIndex.clear();
-  update({ wire: [], notes: [], showForm: false, typing: null, formError: "", isSending: false, phase: null });
+  update({ wire: [], notes: [], showForm: false, streamingText: null, typing: null, formError: "", isSending: false, phase: null });
 }
 
 if (typeof window !== "undefined") {

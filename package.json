@@ -9,6 +9,7 @@
     "start": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "eval": "node scripts/eval-agent.mjs",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
     "eo:dev": "npx edgeone makers dev",

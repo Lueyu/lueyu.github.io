@@ -1,4 +1,5 @@
 import { callServerTool, type ToolResult } from "./agent";
+import { buildPresetToolResult, resolvePresetVisualCard } from "./agentPresets";
 import { getProfile, HOME_SECTIONS, PROJECT_SLUGS, type HomeSectionId } from "./siteProfile";
 import { RESUME_EXPERIENCE, RESUME_HONORS, RESUME_META, RESUME_PROJECTS, RESUME_SKILLS, RESUME_SUMMARY } from "./resume";
 import { parseVisualCard, validateVisualCardGuardrail, visualCardSummary } from "./visualCards";
@@ -7,11 +8,12 @@ const HOME_SECTION_IDS: readonly string[] = HOME_SECTIONS.map((section) => secti
 
 export type ToolKind = "read" | "act";
 
-const READ_TOOLS = new Set(["read_page", "get_profile", "read_resume", "list_repo_files", "read_repo_file"]);
+const READ_TOOLS = new Set(["read_page", "get_profile", "read_resume", "get_preset_asset", "list_repo_files", "read_repo_file"]);
 const PARALLEL_SAFE_TOOLS = new Set([
   "read_page",
   "get_profile",
   "read_resume",
+  "get_preset_asset",
   "list_repo_files",
   "read_repo_file",
   "show_visual_card",
@@ -88,6 +90,7 @@ function readPage(): ToolResult {
       title: document.title,
       sections: HOME_SECTIONS.map((entry) => ({ id: entry.id, title: entry.title })),
       projects: PROJECT_SLUGS,
+      availableUiActions: ["open_wechat", "show_message_form", "open_section", "open_project", "set_theme"],
       time: new Date().toISOString(),
     },
   };
@@ -148,6 +151,19 @@ function showMessageForm(draft: unknown): ToolResult {
   return { ok: true, summary: draftText ? "表单已打开（含草稿）" : "表单已打开" };
 }
 
+async function openWechatModal(): Promise<ToolResult> {
+  if (window.location.pathname !== "/") {
+    if (!activeRouter) return { ok: false, summary: "导航暂时不可用，请前往首页底部「联系」区点「微信 WeChat」查看" };
+    await activeRouter.navigate("/");
+  }
+  const el = await waitForElement(() => document.getElementById("contact"), 2400);
+  if (!el) return { ok: false, summary: "首页联系区尚未加载，请稍后点「微信 WeChat」按钮查看" };
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  window.dispatchEvent(new CustomEvent("lueyu-agent:open-wechat"));
+  await sleep(160);
+  return { ok: true, summary: "已定位至联系区并展开微信弹窗（访客可直接一键复制）" };
+}
+
 async function setTheme(mode: unknown): Promise<ToolResult> {
   if (mode !== "day" && mode !== "night") return { ok: false, summary: "mode 只能是 day 或 night" };
   window.dispatchEvent(new CustomEvent("lueyu-agent:set-theme", { detail: mode }));
@@ -197,6 +213,8 @@ export async function executeTool(name: string, argsJson: string, signal?: Abort
     }
     case "read_resume":
       return readResume(args.section);
+    case "get_preset_asset":
+      return buildPresetToolResult(args.asset_id);
     case "open_section":
       return openSection(typeof args.section === "string" ? args.section : "");
     case "open_project":
@@ -205,8 +223,15 @@ export async function executeTool(name: string, argsJson: string, signal?: Abort
       return highlightTarget(typeof args.target === "string" ? args.target : "");
     case "show_message_form":
       return showMessageForm(args.draft);
+    case "open_wechat":
+      return openWechatModal();
     case "show_visual_card": {
-      const card = parseVisualCard(args);
+      const presetCard = resolvePresetVisualCard(args.preset, {
+        title: typeof args.title === "string" ? args.title : undefined,
+        kicker: typeof args.kicker === "string" ? args.kicker : undefined,
+        footnote: typeof args.footnote === "string" ? args.footnote : undefined,
+      });
+      const card = presetCard ?? parseVisualCard(args);
       if (!card) return { ok: false, summary: "视觉卡片参数不完整" };
       const guard = validateVisualCardGuardrail(card);
       if (!guard.ok) return { ok: false, summary: guard.reason };

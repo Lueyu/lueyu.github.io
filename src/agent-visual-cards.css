@@ -668,8 +668,53 @@ html.night,
   display: block;
 }
 
+.avc-diagram-pan-shell.is-modal .avc-diagram-pan-viewport {
+  overflow: auto;
+  max-height: min(70vh, 680px);
+}
+
 .avc-diagram-pan-shell.is-modal .avc-diagram-svg-canvas svg {
   max-height: none;
+}
+
+.avc-diagram-zoom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.avc-diagram-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.avc-diagram-zoom-btn {
+  border: 1px solid var(--border-soft);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1;
+  padding: 5px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.avc-diagram-zoom-btn:hover:not(:disabled) {
+  border-color: var(--accent, #4a7399);
+}
+
+.avc-diagram-zoom-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.avc-diagram-zoom-hint {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .avc-diagram-fallback {

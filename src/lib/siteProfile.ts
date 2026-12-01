@@ -191,9 +191,21 @@ const PROFILE_SKILLS = [
   "可观测性：OpenTelemetry · Langfuse",
 ];
 
-const PROFILE_CONTACT = {
+export const SITE_CONTACT = {
   email: "lueyuwang@gmail.com",
-  messageForm: "首页底部对话栏或顶栏 Agent 中的留言表单（由我帮你转交）",
+  academicEmail: "lueyuw@umich.edu",
+  githubUrl: "https://github.com/Lueyu",
+  linkedinUrl: "https://www.linkedin.com/in/brian-wang-a8132b154/",
+  wechatId: "w13361862255",
+} as const;
+
+const PROFILE_CONTACT = {
+  email: SITE_CONTACT.email,
+  academicEmail: SITE_CONTACT.academicEmail,
+  github: SITE_CONTACT.githubUrl,
+  linkedin: SITE_CONTACT.linkedinUrl,
+  wechat: "主页 #contact 区块公开提供「微信 WeChat」弹窗查看与一键复制（请调用 open_wechat 帮访客定位并打开弹窗，不要在文本中猜测或凭空编造微信号）",
+  messageForm: "首页底部对话栏或顶栏 Agent 中的留言表单（调用 show_message_form 打开，由我帮你转交）",
 };
 
 const PROFILE_FIELDS = ["summary", "projects", "experience", "skills", "contact", "all"] as const;

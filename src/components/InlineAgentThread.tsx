@@ -60,8 +60,8 @@ export default function InlineAgentThread() {
   }
 
   const groupedItems = useMemo(() => groupAgentPanelItems(session.items), [session.items]);
-  const showTypingDots = session.isSending && !session.typing;
-  const hasLiveHistory = session.items.length > 0 || session.notes.length > 0;
+  const showTypingDots = session.isSending && !session.typing && !session.streamingText;
+  const hasLiveHistory = session.items.length > 0 || session.notes.length > 0 || Boolean(session.streamingText);
 
   return (
     <div className="inline-agent-wrap">
@@ -139,6 +139,17 @@ export default function InlineAgentThread() {
               </div>
             </div>
           ))}
+
+          {session.streamingText && (
+            <div className="bubble-row bubble-row-left bubble-live-pop">
+              <div className="inline-agent-col">
+                <p className="chat-bubble chat-bubble-reply is-streaming">
+                  <RichMessageText text={session.streamingText} />
+                  <span className="streaming-caret" aria-hidden="true" />
+                </p>
+              </div>
+            </div>
+          )}
 
           {showTypingDots && (
             <div className="bubble-row bubble-row-left bubble-live-pop">

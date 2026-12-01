@@ -97,6 +97,21 @@ export function formatFriendlyToolTitle(name: string, argsJson: string): string 
     }
     case "read_resume":
       return "核对完整简历资料";
+    case "get_preset_asset": {
+      const id = typeof args.asset_id === "string" ? args.asset_id : "";
+      const presetTitles: Record<string, string> = {
+        careerpilot_arch_overview: "调取 CareerPilot 全景架构图",
+        careerpilot_learning_loop: "调取 CareerPilot 学习闭环 UML 图",
+        careerpilot_auto_routing: "调取 CareerPilot Auto 路由图",
+        aidr_arch_overview: "调取 AIDR 站内原版架构图",
+        squabble_arch_overview: "调取 Squabble 双引擎架构图",
+        projects_benchmark_matrix: "调取三大项目对比评测表",
+        careerpilot_module_index: "查阅 CareerPilot 模块路径索引",
+        profile_contact_and_social: "查阅公开联系渠道规范",
+        blog_article_index: "查阅站内技术博客目录",
+      };
+      return presetTitles[id] ?? "调取预置架构图与资料库";
+    }
     case "list_repo_files": {
       const filter = typeof args.filter === "string" && args.filter.trim() ? `（筛选 ${args.filter.trim()}）` : "";
       return `检索 ${repoName} 源码目录${filter}`;
@@ -124,6 +139,8 @@ export function formatFriendlyToolTitle(name: string, argsJson: string): string 
       return "高亮对应页面区块";
     case "show_message_form":
       return "打开留言联系表单";
+    case "open_wechat":
+      return "定位并打开微信联系弹窗";
     case "set_theme":
       return args.mode === "day" ? "切换浅色主题" : "切换深色主题";
     default:
