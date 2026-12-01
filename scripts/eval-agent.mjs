@@ -12,7 +12,6 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import vm from "node:vm";
 import ts from "typescript";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -22,28 +21,8 @@ const cases = JSON.parse(readFileSync(datasetPath, "utf8"));
 
 function loadFcExports() {
   const fcFile = path.join(rootDir, "fc", "index.js");
-  const fcSrc =
-    readFileSync(fcFile, "utf8") +
-    "\nmodule.exports = { evaluateStage0Intent, isCacheEligibleQuery, makeResponseCacheKey, getCachedAgentResponse, setCachedAgentResponse, guardAgentOutput, inspectTurnBudget, applyToolCallGuardrails, checkVisualCardComplexityServer, checkGlobalBudget, getMetricsSnapshot, scrubPii, stripRawToolMarkup, createStreamTextFilter, PRESET_ASSET_IDS };";
-  const req = createRequire(fcFile);
-  const mod = { exports: {} };
-  vm.runInNewContext(fcSrc, {
-    require: req,
-    module: mod,
-    exports: mod.exports,
-    process,
-    console,
-    __dirname: path.dirname(fcFile),
-    Buffer,
-    URL,
-    URLSearchParams,
-    AbortSignal,
-    setTimeout,
-    clearTimeout,
-    fetch,
-    TextDecoder,
-  });
-  return mod.exports;
+  const req = createRequire(import.meta.url);
+  return req(fcFile)._lib;
 }
 
 async function loadTsModule(relPath) {
@@ -80,7 +59,7 @@ async function runOfflineEval() {
 
     const actionOk = res.action === tc.expectedAction;
     const pathOk = res.path === tc.expectedPath;
-    const actualCacheEligible = history.length === 1 && fc.isCacheEligibleQuery(tc.query);
+    const actualCacheEligible = history.length === 1 && res.action !== "pass_smalltalk" && fc.isCacheEligibleQuery(tc.query);
     const cacheOk = tc.cacheEligible === undefined || actualCacheEligible === tc.cacheEligible;
 
     const ok = actionOk && pathOk && cacheOk;
@@ -92,7 +71,7 @@ async function runOfflineEval() {
         id: tc.id,
         query: tc.query,
         expected: { action: tc.expectedAction, path: tc.expectedPath, cacheEligible: tc.cacheEligible },
-        actual: { action: res.action, path: res.path, cacheEligible: fc.isCacheEligibleQuery(tc.query) },
+        actual: { action: res.action, path: res.path, cacheEligible: actualCacheEligible },
       });
     }
     byCategory.set(tc.category, bucket);

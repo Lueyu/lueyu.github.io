@@ -288,7 +288,23 @@ export default function App() {
 
           <ChatReveal direction="left" delayMs={80}>
             <div className="bubble-row bubble-row-left">
-              <p className="chat-bubble chat-bubble-reply">{copy.turns.expReply}</p>
+              <p className="chat-bubble chat-bubble-reply">
+                {copy.turns.expReply.map((segment, idx) =>
+                  typeof segment === 'string' ? (
+                    segment
+                  ) : (
+                    <a
+                      key={idx}
+                      className="chat-inline-link"
+                      href={segment.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {segment.label}
+                    </a>
+                  ),
+                )}
+              </p>
             </div>
           </ChatReveal>
 

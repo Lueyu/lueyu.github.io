@@ -26,6 +26,8 @@ export interface LocalizedWorkCopy {
   linkLabels: string[];
 }
 
+export type InlineTextSegment = string | { label: string; href: string };
+
 export interface SiteCopy {
   nav: {
     homeAria: string;
@@ -54,7 +56,7 @@ export interface SiteCopy {
     viewDetailShort: string;
     allProjects: string;
     expPrompt: string;
-    expReply: string;
+    expReply: InlineTextSegment[];
     fullResume: string;
     blogPrompt: string;
     blogReply: string;
@@ -184,7 +186,15 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       viewDetailShort: "详情 →",
       allProjects: "查看全部项目 →",
       expPrompt: "目前的公司和背景是？",
-      expReply: "现在在华为做基础设施与自动化，此前在底特律的 Subaru 研究院，毕业于密歇根大学。",
+      expReply: [
+        "现在在",
+        { label: "华为", href: "https://www.huawei.com/cn/" },
+        "做基础设施与自动化，此前在底特律的 ",
+        { label: "Subaru 研究院", href: "https://www.subaru.com/about/our-company.html" },
+        "，毕业于",
+        { label: "密歇根大学", href: "https://umich.edu/" },
+        "。",
+      ],
       fullResume: "查看完整简历 →",
       blogPrompt: "你也会写文章吗？",
       blogReply: "会的，主要记录 AI Agent 架构取舍、离线评测和踩过的真实工程坑。",
@@ -385,8 +395,15 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       viewDetailShort: "Details →",
       allProjects: "View all projects →",
       expPrompt: "Where do you work & what's your background?",
-      expReply:
-        "I work on infrastructure & automation at Huawei. Previously at Subaru R&D in Detroit, and studied at the University of Michigan.",
+      expReply: [
+        "I work on infrastructure & automation at ",
+        { label: "Huawei", href: "https://www.huawei.com/en/" },
+        ". Previously at ",
+        { label: "Subaru R&D", href: "https://www.subaru.com/about/our-company.html" },
+        " in Detroit, and studied at the ",
+        { label: "University of Michigan", href: "https://umich.edu/" },
+        ".",
+      ],
       fullResume: "Full resume →",
       blogPrompt: "Do you write as well?",
       blogReply:

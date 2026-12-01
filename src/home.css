@@ -162,6 +162,22 @@ html:not(.night) .chat-bubble-reply {
   font-size: 13.5px;
 }
 
+.chat-inline-link {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.chat-inline-link:hover,
+.chat-inline-link:focus-visible {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
 .chat-bubble-accent {
   background: var(--accent-bubble);
   color: var(--accent-bubble-ink);

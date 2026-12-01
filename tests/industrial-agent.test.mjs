@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
-import vm from "node:vm";
 import ts from "typescript";
+
+const reqFromTests = createRequire(import.meta.url);
+const fcLib = reqFromTests("../fc/index.js")._lib;
 
 function loadTsModule(relativeUrl, overrides = {}) {
   const path = fileURLToPath(new URL(relativeUrl, import.meta.url));
@@ -169,34 +170,13 @@ test("runAgentTurn stops cleanly when AbortSignal is aborted", async () => {
 });
 
 test("fc/index.js resolves all 3 project repos + aliases, parses nested DSML JSON, and builds pageContext lock", () => {
-  const fcFile = fileURLToPath(new URL("../fc/index.js", import.meta.url));
-  const fcSrc =
-    readFileSync(fcFile, "utf8") +
-    "\nmodule.exports = { resolveRepoSource, parseRawToolCalls, buildPageContextPrompt, REPO_SLUGS, evaluateStage0Intent, inspectTurnBudget, applyToolCallGuardrails, guardAgentOutput, createSseResponder, isCacheEligibleQuery, makeResponseCacheKey, getCachedAgentResponse, setCachedAgentResponse, scrubPii, getMetricsSnapshot };";
-  const req = createRequire(fcFile);
-  const mod = { exports: {} };
-  vm.runInNewContext(fcSrc, {
-    require: req,
-    module: mod,
-    exports: mod.exports,
-    process,
-    console,
-    __dirname: path.dirname(fcFile),
-    Buffer,
-    URL,
-    URLSearchParams,
-    AbortSignal,
-    setTimeout,
-    clearTimeout,
-    fetch,
-    TextDecoder,
-  });
-
   const {
     resolveRepoSource,
     parseRawToolCalls,
     buildPageContextPrompt,
     REPO_SLUGS,
+    PERSONA_PROMPT,
+    AGENT_TOOLS,
     evaluateStage0Intent,
     inspectTurnBudget,
     applyToolCallGuardrails,
@@ -208,7 +188,7 @@ test("fc/index.js resolves all 3 project repos + aliases, parses nested DSML JSO
     setCachedAgentResponse,
     scrubPii,
     getMetricsSnapshot,
-  } = mod.exports;
+  } = fcLib;
   assert.deepEqual(Array.from(REPO_SLUGS), ["careerpilot", "agent-interview", "aidr", "squabble"]);
   assert.equal(resolveRepoSource("careerpilot")?.repo, "Lueyu/CareerPilot");
   assert.equal(resolveRepoSource("career-pilot")?.repo, "Lueyu/CareerPilot");
@@ -239,9 +219,10 @@ test("fc/index.js resolves all 3 project repos + aliases, parses nested DSML JSO
   });
   assert.ok(ctxPrompt.includes("默认聚焦代码仓库：careerpilot、agent-interview"));
   assert.ok(ctxPrompt.includes("严格上下文锁定"));
-  assert.ok(fcSrc.includes('"diagram"'));
-  assert.ok(fcSrc.includes("能力边界与三区策略"));
-  assert.ok(fcSrc.includes("严禁调用任何工具"));
+  const visualCardTool = AGENT_TOOLS.find((t) => t.function.name === "show_visual_card");
+  assert.ok(visualCardTool.function.parameters.properties.kind.enum.includes("diagram"));
+  assert.ok(PERSONA_PROMPT.includes("能力边界与三区策略"));
+  assert.ok(PERSONA_PROMPT.includes("严禁调用任何工具"));
 
   // L1 Stage 0 TTFT fast paths: 0ms whitelist, 0ms greeting (no tools), 0ms obvious refuse, stage1 gray-zone
   assert.equal(evaluateStage0Intent([{ role: "user", content: "你好" }], null).action, "pass_no_tools");
@@ -429,29 +410,6 @@ test("groupAgentPanelItems collapses consecutive trace steps while preserving si
 });
 
 test("P0/P1/P2: visual retry state machine, two-layer DSML cleaning, SSE lookahead, WeChat SSOT, preset bypass, and static digests", async () => {
-  const fcFile = fileURLToPath(new URL("../fc/index.js", import.meta.url));
-  const fcSrc =
-    readFileSync(fcFile, "utf8") +
-    "\nmodule.exports = { stripRawToolMarkup, createStreamTextFilter, resolveGuardedToolCalls, executeServerTool, scoreRepoFilePriority, evaluateStage0Intent, AGENT_TOOL_NAMES, AGENT_TOOLS, PRESET_ASSET_IDS, isCacheableTurnPayload };";
-  const req = createRequire(fcFile);
-  const mod = { exports: {} };
-  vm.runInNewContext(fcSrc, {
-    require: req,
-    module: mod,
-    exports: mod.exports,
-    process,
-    console,
-    __dirname: path.dirname(fcFile),
-    Buffer,
-    URL,
-    URLSearchParams,
-    AbortSignal,
-    setTimeout,
-    clearTimeout,
-    fetch,
-    TextDecoder,
-  });
-
   const {
     stripRawToolMarkup,
     createStreamTextFilter,
@@ -459,11 +417,13 @@ test("P0/P1/P2: visual retry state machine, two-layer DSML cleaning, SSE lookahe
     executeServerTool,
     scoreRepoFilePriority,
     evaluateStage0Intent,
+    buildSmalltalkDirective,
+    countRecentSmalltalkTurns,
     AGENT_TOOL_NAMES,
     AGENT_TOOLS,
     PRESET_ASSET_IDS,
     isCacheableTurnPayload,
-  } = mod.exports;
+  } = fcLib;
 
   // P0-1: Two-layer DSML sanitizer (both backend and frontend)
   const closedDsml =
@@ -575,4 +535,70 @@ test("P0/P1/P2: visual retry state machine, two-layer DSML cleaning, SSE lookahe
   assert.equal(archDoc.ok, true);
   assert.equal(archDoc.data.source, "static_digest");
   assert.ok(archDoc.data.content.includes("server/app/api/v1/"));
+
+  // Bounded warm small-talk policy: 1-2 natural turns allowed (0 tools), turn 3+ warmly pulls back; external dev still hard-refused
+  const st1 = evaluateStage0Intent([{ role: "user", content: "今天天气怎么样" }], null);
+  assert.equal(st1.action, "pass_smalltalk");
+  assert.equal(st1.path, "fast_smalltalk");
+  assert.equal(st1.streak, 1);
+  assert.ok(buildSmalltalkDirective(1).includes("第 1/2 轮"));
+
+  // Pure greeting before smalltalk should not consume a smalltalk turn
+  const stAfterGreeting = evaluateStage0Intent(
+    [
+      { role: "user", content: "你好" },
+      { role: "assistant", content: "你好呀，欢迎逛 Lueyu 主页！" },
+      { role: "user", content: "天气怎么样" },
+    ],
+    null,
+  );
+  assert.equal(stAfterGreeting.action, "pass_smalltalk");
+  assert.equal(stAfterGreeting.streak, 1);
+
+  // 2nd consecutive smalltalk turn passes with pullback guidance
+  const st2 = evaluateStage0Intent(
+    [
+      { role: "user", content: "今天天气怎么样" },
+      { role: "assistant", content: "我没联网查不到实时天气，不过随时可以聊聊 Lueyu 的项目。" },
+      { role: "user", content: "周末适合干嘛，好无聊" },
+    ],
+    null,
+  );
+  assert.equal(st2.action, "pass_smalltalk");
+  assert.equal(st2.streak, 2);
+  assert.ok(buildSmalltalkDirective(2).includes("温和收束"));
+
+  // 3rd consecutive smalltalk turn hits fast pullback without external-dev refusal template
+  const st3 = evaluateStage0Intent(
+    [
+      { role: "user", content: "今天天气怎么样" },
+      { role: "assistant", content: "回1" },
+      { role: "user", content: "周末好无聊" },
+      { role: "assistant", content: "回2" },
+      { role: "user", content: "再给我讲个笑话" },
+    ],
+    null,
+  );
+  assert.equal(st3.action, "refuse_smalltalk_cap");
+  assert.equal(st3.path, "fast_smalltalk_pullback");
+  assert.equal(st3.streak, 3);
+  assert.ok(st3.reply.includes("CareerPilot"));
+  assert.ok(!st3.reply.includes("不承接外部应用开发"));
+
+  // Streak resets after a portfolio turn
+  assert.equal(
+    countRecentSmalltalkTurns([
+      { role: "user", content: "今天天气怎么样" },
+      { role: "assistant", content: "回1" },
+      { role: "user", content: "看看 CareerPilot 的架构" },
+      { role: "assistant", content: "回2" },
+      { role: "user", content: "哈哈喝杯咖啡休息下" },
+    ]),
+    1,
+  );
+
+  // External dev/chore requests remain strictly hard-refused even if mentioning weather
+  const extWeatherApp = evaluateStage0Intent([{ role: "user", content: "帮我从零开发一个天气预报 App" }], null);
+  assert.equal(extWeatherApp.action, "refuse");
+  assert.equal(extWeatherApp.path, "fast_refuse");
 });

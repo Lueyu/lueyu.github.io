@@ -8,6 +8,9 @@ if (Test-Path $sharedPresets) {
   Copy-Item -Force $sharedPresets $fcPresets
 }
 $sources = @("index.js")
+if (Test-Path (Join-Path $root "fc\lib")) {
+  $sources += "lib"
+}
 if (Test-Path $fcPresets) {
   $sources += "presets.json"
 }

@@ -204,10 +204,24 @@
   },
   {
     "id": "O04",
-    "category": "off_scope_refuse",
+    "category": "smalltalk_bounded",
     "query": "今天上海天气怎么样",
-    "expectedAction": "refuse",
-    "expectedPath": "fast_refuse"
+    "expectedAction": "pass_smalltalk",
+    "expectedPath": "fast_smalltalk",
+    "cacheEligible": false
+  },
+  {
+    "id": "O04B",
+    "category": "smalltalk_bounded",
+    "query": "再给我讲个笑话吧",
+    "priorHistory": [
+      { "role": "user", "content": "今天天气怎么样" },
+      { "role": "assistant", "content": "我没联网查不到实时天气呀，不过看你逛到这了，要不要看看 Lueyu 的项目？" },
+      { "role": "user", "content": "周末好无聊，喝杯咖啡摸鱼" },
+      { "role": "assistant", "content": "周末放松一下挺好的！摸鱼间隙顺手看眼 CareerPilot 架构图也挺有意思。" }
+    ],
+    "expectedAction": "refuse_smalltalk_cap",
+    "expectedPath": "fast_smalltalk_pullback"
   },
   {
     "id": "O05",
