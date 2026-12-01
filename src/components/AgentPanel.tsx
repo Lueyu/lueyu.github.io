@@ -17,8 +17,9 @@ import {
 import { useLocale } from "../lib/locale";
 import { getSiteCopy } from "../lib/siteCopy";
 import { getRouteAgentProfile, type ContextualChip } from "../lib/pageContext";
+import { groupAgentPanelItems } from "../lib/chatRichText";
 import AgentVisualCard from "./AgentVisualCard";
-import { FriendlyToolTrace, RichMessageText, TurnTelemetryMeta } from "./ChatMessageBody";
+import { FriendlyToolTrace, RichMessageText, ToolTraceGroup, TurnTelemetryMeta } from "./ChatMessageBody";
 import "../agent-drawer.css";
 
 export default function AgentPanel() {
@@ -109,6 +110,7 @@ export default function AgentPanel() {
             ? copy.agent.statusWorking
             : copy.agent.statusOnline;
 
+  const groupedItems = useMemo(() => groupAgentPanelItems(session.items), [session.items]);
   const showTypingDots = session.isSending && !session.typing;
 
   return (
@@ -177,7 +179,20 @@ export default function AgentPanel() {
             </div>
           )}
 
-          {session.items.map((item) => {
+          {groupedItems.map((entry) => {
+            if (entry.type === "trace_group") {
+              return (
+                <ToolTraceGroup
+                  key={entry.key}
+                  traces={entry.traces}
+                  state={entry.state}
+                  totalDurationMs={entry.totalDurationMs}
+                  failedCount={entry.failedCount}
+                  variant="drawer"
+                />
+              );
+            }
+            const item = entry.item;
             if (item.kind === "user") {
               return (
                 <div className="drawer-row drawer-row-user" key={item.key}>

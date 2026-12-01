@@ -162,3 +162,66 @@ test("formatCompactFilePath preserves trailing filename on narrow mobile headers
     "…/checkpoint.py",
   );
 });
+
+test("parses Mermaid UML diagram cards, strips fences/scripts, and detects diagram type", () => {
+  const uml = cards.parseVisualCard({
+    kind: "diagram",
+    title: "CareerPilot 请求时序图",
+    code: '```mermaid\nsequenceDiagram\n  User->>Router: 提问\n  Router->>Strong: 深度推理\n  <script>alert(1)</script>\n  click User "javascript:alert(1)"\n```',
+  });
+  assert.equal(uml?.kind, "diagram");
+  assert.equal(uml?.diagramType, "sequence");
+  assert.ok(!uml?.code.includes("```"));
+  assert.ok(!uml?.code.includes("<script>"));
+  assert.ok(!uml?.code.includes("javascript:"));
+  assert.ok(uml?.code.includes("User->>Router"));
+
+  const cls = cards.parseVisualCard({
+    kind: "uml",
+    title: "核心类图",
+    code: "classDiagram\n  class Router {\n    +route()\n  }",
+  });
+  assert.equal(cls?.kind, "diagram");
+  assert.equal(cls?.diagramType, "class");
+
+  assert.equal(cards.parseVisualCard({ kind: "diagram", title: "空图", code: "   " }), null);
+});
+
+test("validateVisualCardGuardrail blocks oversized diagrams/architectures and trims long code cards", () => {
+  const simpleDiagram = cards.parseVisualCard({
+    kind: "diagram",
+    title: "核心流程",
+    code: "flowchart TD\n  A[User] --> B[Router]\n  B --> C[Strong]\n  B --> D[Flash]",
+  });
+  assert.equal(cards.validateVisualCardGuardrail(simpleDiagram).ok, true);
+
+  const hugeEdges = Array.from({ length: 24 }, (_, i) => `  N${i}[Node ${i}] --> N${i + 1}[Node ${i + 1}]`).join("\n");
+  const hugeDiagram = cards.parseVisualCard({
+    kind: "diagram",
+    title: "过载大图",
+    code: `flowchart TD\n${hugeEdges}`,
+  });
+  const diagCheck = cards.validateVisualCardGuardrail(hugeDiagram);
+  assert.equal(diagCheck.ok, false);
+  assert.ok(diagCheck.reason.includes("精简"));
+
+  const hugeArch = cards.parseVisualCard({
+    kind: "architecture",
+    title: "过载架构",
+    layers: Array.from({ length: 6 }, (_, i) => ({
+      label: `L${i}`,
+      nodes: [{ title: `A${i}` }, { title: `B${i}` }, { title: `C${i}` }],
+    })),
+  });
+  assert.equal(cards.validateVisualCardGuardrail(hugeArch).ok, false);
+
+  const longCode = Array.from({ length: 40 }, (_, i) => `const line${i} = ${i};`).join("\n");
+  const parsedCode = cards.parseVisualCard({
+    kind: "code",
+    title: "长片段自动精简",
+    filePath: "src/app.ts",
+    code: longCode,
+  });
+  assert.ok(parsedCode.code.split("\n").length <= 25);
+  assert.ok(parsedCode.code.includes("已精简展示核心片段"));
+});

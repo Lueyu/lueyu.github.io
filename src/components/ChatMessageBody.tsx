@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { formatDurationMs, parseInlineRichText } from "../lib/chatRichText";
+import { formatDurationMs, parseInlineRichText, type TraceItemLike } from "../lib/chatRichText";
 import type { TurnTelemetry } from "../lib/agentRuntime";
 
 export function RichMessageText({ text }: { text: string }) {
@@ -42,6 +42,7 @@ export function FriendlyToolTrace({
   state,
   durationMs,
   variant = "drawer",
+  compact = false,
 }: {
   friendlyLabel: string;
   rawLabel: string;
@@ -49,6 +50,7 @@ export function FriendlyToolTrace({
   state: "run" | "ok" | "fail";
   durationMs?: number;
   variant?: "drawer" | "inline";
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const dur = formatDurationMs(durationMs);
@@ -56,10 +58,10 @@ export function FriendlyToolTrace({
   const dotClass = variant === "inline" ? "inline-tool-mark" : "drawer-trace-dot";
 
   return (
-    <div className={`trace-pill-wrap trace-wrap-${variant}`}>
+    <div className={`trace-pill-wrap trace-wrap-${variant}${compact ? " is-nested" : ""}`}>
       <button
         type="button"
-        className={`${baseClass} is-${state} is-interactive`}
+        className={`${baseClass} is-${state} is-interactive${compact ? " is-nested-step" : ""}`}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
         title="点击展开或收起底层工具调用明细"
@@ -68,15 +70,85 @@ export function FriendlyToolTrace({
           {state === "run" ? "…" : state === "ok" ? "✓" : "×"}
         </span>
         <span className="trace-friendly-label">{friendlyLabel}</span>
-        {dur && state !== "run" && <span className="trace-duration">{dur}</span>}
-        <span className="trace-chevron" aria-hidden="true">
-          {open ? "▴" : "▾"}
+        <span className="trace-meta-right">
+          {dur && state !== "run" && <span className="trace-duration">{dur}</span>}
+          <span className="trace-chevron" aria-hidden="true">
+            {open ? "▴" : "▾"}
+          </span>
         </span>
       </button>
       {open && (
         <div className="trace-detail-box">
           <code>{rawLabel}</code>
           {summary && <span>{summary}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ToolTraceGroup({
+  traces,
+  state,
+  totalDurationMs,
+  failedCount,
+  variant = "drawer",
+}: {
+  traces: TraceItemLike[];
+  state: "run" | "ok" | "partial";
+  totalDurationMs?: number;
+  failedCount: number;
+  variant?: "drawer" | "inline";
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const baseClass = variant === "inline" ? "inline-tool-trace" : "drawer-trace";
+  const dotClass = variant === "inline" ? "inline-tool-mark" : "drawer-trace-dot";
+  const dur = formatDurationMs(totalDurationMs);
+  const latest = traces[traces.length - 1];
+
+  const headline =
+    state === "run"
+      ? `正在执行第 ${traces.length} 步：${latest?.friendlyLabel ?? "处理中"}`
+      : failedCount > 0
+        ? `已完成 ${traces.length} 步检索与生成（${failedCount} 步跳过）`
+        : `已完成 ${traces.length} 步检索与生成`;
+
+  const toneClass = state === "run" ? "is-run" : state === "partial" ? "is-partial" : "is-ok";
+
+  return (
+    <div className={`trace-group-wrap trace-wrap-${variant}`}>
+      <button
+        type="button"
+        className={`${baseClass} trace-group-toggle ${toneClass} is-interactive`}
+        aria-expanded={expanded}
+        onClick={() => setExpanded((prev) => !prev)}
+        title="点击展开或收起本轮所有工具调用步骤"
+      >
+        <span className={dotClass} aria-hidden="true">
+          {state === "run" ? "…" : "✓"}
+        </span>
+        <span className="trace-friendly-label">{headline}</span>
+        <span className="trace-meta-right">
+          {dur && state !== "run" && <span className="trace-duration">{dur}</span>}
+          <span className="trace-chevron" aria-hidden="true">
+            {expanded ? "▴" : "▾"}
+          </span>
+        </span>
+      </button>
+      {expanded && (
+        <div className="trace-group-list">
+          {traces.map((step) => (
+            <FriendlyToolTrace
+              key={step.key}
+              friendlyLabel={step.friendlyLabel}
+              rawLabel={step.label}
+              summary={step.summary}
+              state={step.state}
+              durationMs={step.durationMs}
+              variant={variant}
+              compact
+            />
+          ))}
         </div>
       )}
     </div>

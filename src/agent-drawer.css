@@ -216,16 +216,17 @@ html:not(.night) .agent-drawer-panel {
 .drawer-trace {
   align-self: flex-start;
   display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: 92%;
-  padding: 5px 11px;
-  border-radius: 999px;
+  align-items: flex-start;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 11px;
+  border-radius: 12px;
   border: 1px solid var(--border-soft);
   background: var(--surface-nested);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 11.8px;
+  line-height: 1.45;
+  text-align: left;
 }
 
 .drawer-trace code {
@@ -257,12 +258,14 @@ html:not(.night) .agent-drawer-panel {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  padding: 6px 11px;
+  border-radius: 14px;
   border: 1px solid var(--border-soft);
   background: var(--surface-nested);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 12.2px;
+  line-height: 1.35;
+  text-align: left;
   cursor: pointer;
   transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
 }
@@ -538,16 +541,32 @@ html:not(.night) .agent-drawer-panel {
   user-select: none;
 }
 
-.trace-pill-wrap {
+.trace-pill-wrap,
+.trace-group-wrap {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 5px;
-  max-width: 96%;
+  max-width: 100%;
+}
+
+.trace-pill-wrap.is-nested {
+  width: 100%;
+  margin-bottom: 0;
 }
 
 .trace-wrap-inline {
   margin-bottom: 6px;
+}
+
+.trace-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding-left: 10px;
+  margin-left: 4px;
+  border-left: 2px solid var(--border-soft);
 }
 
 .drawer-trace.is-interactive,
@@ -558,6 +577,26 @@ html:not(.night) .agent-drawer-panel {
   transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
 }
 
+.drawer-trace.is-nested-step,
+.inline-tool-trace.is-nested-step {
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+}
+
+.drawer-trace.is-partial .drawer-trace-dot,
+.inline-tool-trace.is-partial .inline-tool-mark {
+  color: var(--accent);
+}
+
+.drawer-trace-dot,
+.inline-tool-mark {
+  flex-shrink: 0;
+  line-height: 1.45;
+  font-weight: 700;
+}
+
 .drawer-trace.is-interactive:hover,
 .inline-tool-trace.is-interactive:hover {
   border-color: var(--border-hover);
@@ -565,8 +604,20 @@ html:not(.night) .agent-drawer-panel {
 }
 
 .trace-friendly-label {
+  flex: 1 1 auto;
+  min-width: 0;
   font-weight: 500;
   color: var(--ink);
+  word-break: break-word;
+}
+
+.trace-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  white-space: nowrap;
 }
 
 .trace-duration {

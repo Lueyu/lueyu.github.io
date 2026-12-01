@@ -96,10 +96,22 @@ export interface JdMatchVisualCard {
   note?: string;
 }
 
+export type DiagramKindTag = "flowchart" | "sequence" | "class" | "state" | "er";
+
+export interface DiagramVisualCard {
+  kind: "diagram";
+  title: string;
+  kicker?: string;
+  diagramType: DiagramKindTag;
+  code: string;
+  footnote?: string;
+}
+
 export type VisualCardSpec =
   | TableVisualCard
   | MetricsVisualCard
   | ArchitectureVisualCard
+  | DiagramVisualCard
   | CodeVisualCard
   | TimelineVisualCard
   | JdMatchVisualCard;
@@ -269,10 +281,36 @@ export function parseVisualCard(raw: unknown): VisualCardSpec | null {
     };
   }
 
-  if (rawKind === "code") {
-    const code = typeof merged.code === "string" ? merged.code.replace(/\r\n/g, "\n").trimEnd().slice(0, 2600) : "";
-    const filePath = asString(merged.filePath ?? merged.path, 160);
+  if (rawKind === "diagram" || rawKind === "mermaid" || rawKind === "uml") {
+    const rawCode = typeof merged.code === "string"
+      ? merged.code
+      : typeof merged.mermaid === "string"
+        ? merged.mermaid
+        : typeof merged.source === "string"
+          ? merged.source
+          : "";
+    const code = sanitizeMermaidCode(rawCode);
     if (!code) return null;
+    const diagramType = detectMermaidType(code, asOptionalString(merged.diagramType, 32));
+    return {
+      kind: "diagram",
+      title: title || defaultDiagramTitle(diagramType),
+      kicker,
+      diagramType,
+      code,
+      footnote: asOptionalString(merged.footnote, 240),
+    };
+  }
+
+  if (rawKind === "code") {
+    const rawCode = typeof merged.code === "string" ? merged.code.replace(/\r\n/g, "\n").trimEnd().slice(0, 2600) : "";
+    const filePath = asString(merged.filePath ?? merged.path, 160);
+    if (!rawCode) return null;
+    const rawLines = rawCode.split("\n");
+    const code =
+      rawLines.length > 28
+        ? `${rawLines.slice(0, 24).join("\n")}\n// … (已精简展示核心片段)`
+        : rawCode;
     const startLineRaw = Number(merged.startLine);
     const startLine = Number.isFinite(startLineRaw) && startLineRaw >= 1 ? Math.floor(startLineRaw) : 1;
     const highlightLines = Array.isArray(merged.highlightLines)
@@ -363,16 +401,92 @@ export function parseVisualCard(raw: unknown): VisualCardSpec | null {
   return null;
 }
 
+export function sanitizeMermaidCode(raw: string): string {
+  if (typeof raw !== "string") return "";
+  let cleaned = raw.replace(/\r\n?/g, "\n").trim();
+  // Strip wrapping markdown code fences if the LLM included ```mermaid ... ```
+  cleaned = cleaned.replace(/^```(?:mermaid|uml)?\s*\n?/i, "").replace(/\n?```\s*$/, "").trim();
+  // Block obvious raw HTML script / click-js injection patterns as defense-in-depth
+  cleaned = cleaned
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/javascript\s*:/gi, "")
+    .replace(/^\s*click\s+[^\n]+$/gim, "");
+  return cleaned.trim().slice(0, 3200);
+}
+
+export function detectMermaidType(code: string, hint?: string): DiagramKindTag {
+  const head = `${hint ?? ""} ${code.split("\n").slice(0, 3).join(" ")}`.toLowerCase();
+  if (/sequencediagram|\bsequence\b/.test(head)) return "sequence";
+  if (/classdiagram|\bclass\b/.test(head)) return "class";
+  if (/statediagram|\bstate\b/.test(head)) return "state";
+  if (/erdiagram|\ber\b/.test(head)) return "er";
+  return "flowchart";
+}
+
+function defaultDiagramTitle(type: DiagramKindTag): string {
+  switch (type) {
+    case "sequence":
+      return "系统交互时序图 (UML)";
+    case "class":
+      return "核心模块类图 (UML)";
+    case "state":
+      return "状态流转图 (UML)";
+    case "er":
+      return "数据实体关系图 (ER)";
+    default:
+      return "系统架构流程图";
+  }
+}
+
 export function visualCardSummary(card: VisualCardSpec): string {
   const labels: Record<VisualCardSpec["kind"], string> = {
     table: "对比表",
     metrics: "指标卡",
     architecture: "架构图",
+    diagram: "UML / 矢量图",
     code: "源码卡",
     timeline: "时间线",
     jd_match: "JD 对标卡",
   };
   return `已展示${labels[card.kind]}：${card.title}`;
+}
+
+export function validateVisualCardGuardrail(
+  card: VisualCardSpec,
+): { ok: true } | { ok: false; reason: string } {
+  if (card.kind === "diagram") {
+    const lines = card.code
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("%%"));
+    const ids = new Set<string>();
+    for (let i = 1; i < lines.length; i += 1) {
+      const line = lines[i];
+      const part = line.match(/^(?:participant|actor|class|state)\s+([A-Za-z0-9_]+)/i);
+      if (part) ids.add(part[1]);
+      for (const em of line.matchAll(/\b([A-Za-z][A-Za-z0-9_]*)\s*(?:\[|\(|\{|-->|->|->>|-->>|==>|---|<--)/g)) {
+        if (!/^(subgraph|end|style|classDef|linkStyle|note|loop|alt|opt|else)$/i.test(em[1])) {
+          ids.add(em[1]);
+        }
+      }
+    }
+    if (lines.length > 40 || ids.size > 18) {
+      return {
+        ok: false,
+        reason: `Mermaid 图过于复杂（${lines.length} 行 / 约 ${ids.size} 个节点），请精简至 8~14 个核心节点`,
+      };
+    }
+  }
+  if (card.kind === "architecture" && card.layers) {
+    const nodeCount = card.layers.reduce((sum, l) => sum + l.nodes.length, 0);
+    if (card.layers.length > 5 || nodeCount > 15) {
+      return {
+        ok: false,
+        reason: `分层架构图节点过多（${card.layers.length} 层共 ${nodeCount} 节点），请精简至 ≤5 层、≤14 节点`,
+      };
+    }
+  }
+  return { ok: true };
 }
 
 /**

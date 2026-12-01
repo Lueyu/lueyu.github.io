@@ -172,7 +172,7 @@ test("fc/index.js resolves all 3 project repos + aliases, parses nested DSML JSO
   const fcFile = fileURLToPath(new URL("../fc/index.js", import.meta.url));
   const fcSrc =
     readFileSync(fcFile, "utf8") +
-    "\nmodule.exports = { resolveRepoSource, parseRawToolCalls, buildPageContextPrompt, REPO_SLUGS };";
+    "\nmodule.exports = { resolveRepoSource, parseRawToolCalls, buildPageContextPrompt, REPO_SLUGS, evaluateStage0Intent, inspectTurnBudget, applyToolCallGuardrails, guardAgentOutput };";
   const req = createRequire(fcFile);
   const mod = { exports: {} };
   vm.runInNewContext(fcSrc, {
@@ -191,7 +191,16 @@ test("fc/index.js resolves all 3 project repos + aliases, parses nested DSML JSO
     fetch,
   });
 
-  const { resolveRepoSource, parseRawToolCalls, buildPageContextPrompt, REPO_SLUGS } = mod.exports;
+  const {
+    resolveRepoSource,
+    parseRawToolCalls,
+    buildPageContextPrompt,
+    REPO_SLUGS,
+    evaluateStage0Intent,
+    inspectTurnBudget,
+    applyToolCallGuardrails,
+    guardAgentOutput,
+  } = mod.exports;
   assert.deepEqual(Array.from(REPO_SLUGS), ["careerpilot", "agent-interview", "aidr", "squabble"]);
   assert.equal(resolveRepoSource("careerpilot")?.repo, "Lueyu/CareerPilot");
   assert.equal(resolveRepoSource("career-pilot")?.repo, "Lueyu/CareerPilot");
@@ -222,4 +231,97 @@ test("fc/index.js resolves all 3 project repos + aliases, parses nested DSML JSO
   });
   assert.ok(ctxPrompt.includes("默认聚焦代码仓库：careerpilot、agent-interview"));
   assert.ok(ctxPrompt.includes("严格上下文锁定"));
+  assert.ok(fcSrc.includes('"diagram"'));
+  assert.ok(fcSrc.includes("能力边界与三区策略"));
+  assert.ok(fcSrc.includes("严禁调用任何工具"));
+
+  // L1 Stage 0 TTFT fast paths: 0ms whitelist, 0ms greeting (no tools), 0ms obvious refuse, stage1 gray-zone
+  assert.equal(evaluateStage0Intent([{ role: "user", content: "你好" }], null).action, "pass_no_tools");
+  assert.equal(evaluateStage0Intent([{ role: "user", content: "给我画 CareerPilot 架构 UML 图" }], null).path, "fast_whitelist");
+  assert.equal(
+    evaluateStage0Intent([{ role: "user", content: "它的核心亮点是什么" }], { projectName: "CareerPilot", pageType: "project" }).path,
+    "fast_page_context",
+  );
+  const fastRefuse = evaluateStage0Intent([{ role: "user", content: "帮我从零开发一个完整的电商 App" }], null);
+  assert.equal(fastRefuse.action, "refuse");
+  assert.equal(fastRefuse.path, "fast_refuse");
+  assert.ok(fastRefuse.reply.includes("Lueyu"));
+  assert.equal(
+    evaluateStage0Intent([{ role: "user", content: "帮我写个简单的登录页吧" }], null).action,
+    "classify_stage1",
+  );
+  assert.equal(
+    evaluateStage0Intent(
+      [
+        { role: "user", content: "看看 CareerPilot" },
+        { role: "assistant", content: "好", tool_calls: [{ id: "1", type: "function", function: { name: "list_repo_files", arguments: "{}" } }] },
+        { role: "tool", tool_call_id: "1", content: "{}" },
+      ],
+      null,
+    ).path,
+    "tool_continuation",
+  );
+
+  // L3 Turn read-budget & hard tool call guardrail
+  const heavyHistory = [
+    { role: "user", content: "看架构" },
+    {
+      role: "assistant",
+      content: "",
+      tool_calls: [
+        { id: "c1", type: "function", function: { name: "list_repo_files", arguments: "{}" } },
+        { id: "c2", type: "function", function: { name: "list_repo_files", arguments: "{}" } },
+        { id: "c3", type: "function", function: { name: "read_repo_file", arguments: "{}" } },
+        { id: "c4", type: "function", function: { name: "read_repo_file", arguments: "{}" } },
+        { id: "c5", type: "function", function: { name: "read_repo_file", arguments: "{}" } },
+        { id: "c6", type: "function", function: { name: "read_repo_file", arguments: "{}" } },
+      ],
+    },
+    { role: "tool", tool_call_id: "c1", content: "x".repeat(500) },
+  ];
+  const budget = inspectTurnBudget(heavyHistory);
+  assert.equal(budget.listCount, 2);
+  assert.equal(budget.readCount, 4);
+  const filtered = applyToolCallGuardrails(
+    [
+      { id: "n1", name: "list_repo_files", arguments: "{}" },
+      { id: "n2", name: "read_repo_file", arguments: "{}" },
+      { id: "n3", name: "show_visual_card", arguments: JSON.stringify({ kind: "metrics", title: "指标", items: [{ value: "78%", label: "Recall@8" }] }) },
+    ],
+    budget,
+  );
+  assert.equal(filtered.kept.length, 1);
+  assert.equal(filtered.kept[0].name, "show_visual_card");
+  assert.equal(filtered.blockedReasons.length, 2);
+
+  // L4 Output off-scope huge code guard (blocks >=35-line generated code when no repo was read, allows when repo was read)
+  const giantCodeReply = "这是完整代码：\n```tsx\n" + Array.from({ length: 42 }, (_, i) => `line ${i}`).join("\n") + "\n```";
+  const blockedOut = guardAgentOutput(giantCodeReply, { readCount: 0 }, "帮我写个商城");
+  assert.equal(blockedOut.intercepted, true);
+  assert.ok(blockedOut.content.includes("Lueyu"));
+  const allowedOut = guardAgentOutput(giantCodeReply, { readCount: 2 }, "贴下 CareerPilot 源码");
+  assert.equal(allowedOut.intercepted, false);
+});
+
+test("groupAgentPanelItems collapses consecutive trace steps while preserving single traces and cards", () => {
+  const sample = [
+    { key: "u0", kind: "user", text: "画架构 UML 图" },
+    { key: "t1", kind: "trace", label: "list_repo_files(careerpilot)", friendlyLabel: "检索目录", read: true, state: "ok", durationMs: 1200 },
+    { key: "t2", kind: "trace", label: "read_repo_file(README.md)", friendlyLabel: "阅读 README", read: true, state: "ok", durationMs: 800 },
+    { key: "t3", kind: "trace", label: "show_visual_card(diagram)", friendlyLabel: "生成 UML 图", read: false, state: "ok", durationMs: 25 },
+    { key: "c1", kind: "card", card: { kind: "diagram" } },
+    { key: "t4", kind: "trace", label: "get_profile(projects)", friendlyLabel: "查阅档案", read: true, state: "ok", durationMs: 15 },
+    { key: "a1", kind: "agent", text: "图已画好" },
+  ];
+  const grouped = richMod.groupAgentPanelItems(sample);
+  assert.equal(grouped.length, 5);
+  assert.equal(grouped[0].type, "item");
+  assert.equal(grouped[1].type, "trace_group");
+  assert.equal(grouped[1].traces.length, 3);
+  assert.equal(grouped[1].state, "ok");
+  assert.equal(grouped[1].totalDurationMs, 2025);
+  assert.equal(grouped[2].type, "item");
+  assert.equal(grouped[3].type, "item");
+  assert.equal(grouped[3].item.key, "t4");
+  assert.equal(grouped[4].type, "item");
 });

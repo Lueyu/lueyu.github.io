@@ -1,7 +1,7 @@
 import { callServerTool, type ToolResult } from "./agent";
 import { getProfile, HOME_SECTIONS, PROJECT_SLUGS, type HomeSectionId } from "./siteProfile";
 import { RESUME_EXPERIENCE, RESUME_HONORS, RESUME_META, RESUME_PROJECTS, RESUME_SKILLS, RESUME_SUMMARY } from "./resume";
-import { parseVisualCard, visualCardSummary } from "./visualCards";
+import { parseVisualCard, validateVisualCardGuardrail, visualCardSummary } from "./visualCards";
 
 const HOME_SECTION_IDS: readonly string[] = HOME_SECTIONS.map((section) => section.id);
 
@@ -208,6 +208,8 @@ export async function executeTool(name: string, argsJson: string, signal?: Abort
     case "show_visual_card": {
       const card = parseVisualCard(args);
       if (!card) return { ok: false, summary: "视觉卡片参数不完整" };
+      const guard = validateVisualCardGuardrail(card);
+      if (!guard.ok) return { ok: false, summary: guard.reason };
       return { ok: true, summary: visualCardSummary(card) };
     }
     case "set_theme":

@@ -49,6 +49,7 @@ const CARD_KIND_LABELS: Record<string, string> = {
   table: "对比评测表",
   metrics: "量化指标卡",
   architecture: "架构链路图",
+  diagram: "UML / 架构矢量图",
   code: "源码证据卡",
   timeline: "演进时间线",
   jd_match: "JD 匹配能力条卡",
@@ -134,4 +135,68 @@ export function formatDurationMs(ms?: number): string {
   if (typeof ms !== "number" || !Number.isFinite(ms) || ms < 0) return "";
   if (ms < 1000) return `${Math.max(10, Math.round(ms))}ms`;
   return `${(ms / 1000).toFixed(1)}s`;
+}
+
+export interface TraceItemLike {
+  key: string;
+  kind: "trace";
+  label: string;
+  friendlyLabel: string;
+  read: boolean;
+  state: "run" | "ok" | "fail";
+  summary?: string;
+  durationMs?: number;
+}
+
+export type GroupedPanelEntry<T extends { key: string; kind: string }> =
+  | { type: "item"; item: T }
+  | {
+      type: "trace_group";
+      key: string;
+      traces: TraceItemLike[];
+      state: "run" | "ok" | "partial";
+      totalDurationMs?: number;
+      failedCount: number;
+    };
+
+/**
+ * Collapses 2+ consecutive trace steps into a single expandable summary bar so
+ * multi-step tool turns never flood mobile viewports with stacked pills.
+ */
+export function groupAgentPanelItems<T extends { key: string; kind: string }>(
+  items: T[],
+): Array<GroupedPanelEntry<T>> {
+  const result: Array<GroupedPanelEntry<T>> = [];
+  let i = 0;
+  while (i < items.length) {
+    if (items[i].kind !== "trace") {
+      result.push({ type: "item", item: items[i] });
+      i += 1;
+      continue;
+    }
+    const bucket: TraceItemLike[] = [];
+    while (i < items.length && items[i].kind === "trace") {
+      bucket.push(items[i] as unknown as TraceItemLike);
+      i += 1;
+    }
+    if (bucket.length === 1) {
+      result.push({ type: "item", item: bucket[0] as unknown as T });
+    } else {
+      const hasRun = bucket.some((t) => t.state === "run");
+      const failedCount = bucket.filter((t) => t.state === "fail").length;
+      const durations = bucket
+        .map((t) => t.durationMs)
+        .filter((d): d is number => typeof d === "number" && Number.isFinite(d) && d >= 0);
+      const totalDurationMs = durations.length > 0 ? durations.reduce((a, b) => a + b, 0) : undefined;
+      result.push({
+        type: "trace_group",
+        key: `tg-${bucket[0].key}-${bucket.length}`,
+        traces: bucket,
+        state: hasRun ? "run" : failedCount > 0 ? "partial" : "ok",
+        totalDurationMs,
+        failedCount,
+      });
+    }
+  }
+  return result;
 }

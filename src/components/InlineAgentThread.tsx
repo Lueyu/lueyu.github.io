@@ -15,8 +15,9 @@ import {
 import { useLocale } from "../lib/locale";
 import { getSiteCopy } from "../lib/siteCopy";
 import { getRouteAgentProfile, type ContextualChip } from "../lib/pageContext";
+import { groupAgentPanelItems } from "../lib/chatRichText";
 import AgentVisualCard from "./AgentVisualCard";
-import { FriendlyToolTrace, RichMessageText, TurnTelemetryMeta } from "./ChatMessageBody";
+import { FriendlyToolTrace, RichMessageText, ToolTraceGroup, TurnTelemetryMeta } from "./ChatMessageBody";
 
 export default function InlineAgentThread() {
   const session = useAgentSession();
@@ -58,6 +59,7 @@ export default function InlineAgentThread() {
     void askAgent(chip.prompt);
   }
 
+  const groupedItems = useMemo(() => groupAgentPanelItems(session.items), [session.items]);
   const showTypingDots = session.isSending && !session.typing;
   const hasLiveHistory = session.items.length > 0 || session.notes.length > 0;
 
@@ -65,7 +67,20 @@ export default function InlineAgentThread() {
     <div className="inline-agent-wrap">
       {hasLiveHistory && (
         <div className="inline-agent-thread" aria-live="polite">
-          {session.items.map((item) => {
+          {groupedItems.map((entry) => {
+            if (entry.type === "trace_group") {
+              return (
+                <ToolTraceGroup
+                  key={entry.key}
+                  traces={entry.traces}
+                  state={entry.state}
+                  totalDurationMs={entry.totalDurationMs}
+                  failedCount={entry.failedCount}
+                  variant="inline"
+                />
+              );
+            }
+            const item = entry.item;
             if (item.kind === "user") {
               return (
                 <div className="bubble-row bubble-row-right bubble-live-pop" key={item.key}>

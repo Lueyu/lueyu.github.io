@@ -12,6 +12,7 @@ import "../agent-visual-cards.css";
 
 const LazyAidrPixelMap = lazy(() => import("./AidrPixelMap"));
 const LazySquabbleSystemMap = lazy(() => import("../pages/SquabbleSystemMap"));
+const LazyMermaidDiagramView = lazy(() => import("./MermaidDiagramView"));
 
 const CODE_TOKEN_RE =
   /(\/\/.*$|#.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:export|import|from|async|await|function|const|let|var|return|if|else|for|while|def|class|with|as|try|except|raise|in|not|and|or|true|false|null|None|True|False)\b|\b[A-Z][A-Za-z0-9_]*\b)/gm;
@@ -56,6 +57,16 @@ function defaultKicker(card: VisualCardSpec): { text: string; dot: VisualCardTon
         text: card.preset ? "ARCHITECTURE · 站内高精度图" : "ARCHITECTURE · 链路图",
         dot: "steel",
       };
+    case "diagram": {
+      const map: Record<string, string> = {
+        sequence: "UML · 时序图 (SEQUENCE)",
+        class: "UML · 类图 (CLASS)",
+        state: "UML · 状态图 (STATE)",
+        er: "ER · 实体关系图",
+        flowchart: "MERMAID · 架构流程图",
+      };
+      return { text: map[card.diagramType] ?? "MERMAID · 架构矢量图", dot: "steel" };
+    }
     case "code":
       return { text: "CODE EVIDENCE · 源码证据", dot: "coral" };
     case "timeline":
@@ -353,6 +364,17 @@ function CardBody({
     );
   }
 
+  if (card.kind === "diagram") {
+    return (
+      <>
+        <Suspense fallback={<p className="avc-footnote avc-diagram-loading">正在加载矢量图引擎…</p>}>
+          <LazyMermaidDiagramView code={card.code} inModal={inModal} />
+        </Suspense>
+        {card.footnote && <p className="avc-footnote">{card.footnote}</p>}
+      </>
+    );
+  }
+
   if (card.kind === "code") {
     const start = card.startLine ?? 1;
     const lines = card.code.split("\n");
@@ -509,7 +531,7 @@ export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
   }, [expanded]);
 
   async function handleCopyCode() {
-    if (card.kind !== "code") return;
+    if (card.kind !== "code" && card.kind !== "diagram") return;
     try {
       await navigator.clipboard.writeText(card.code);
       setCopied(true);
@@ -521,7 +543,7 @@ export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
 
   const meta = defaultKicker(card);
   const canExpand = !(card.kind === "jd_match" && card.verdict === "mismatch");
-  const isWideModal = card.kind === "architecture" && Boolean(card.preset);
+  const isWideModal = (card.kind === "architecture" && Boolean(card.preset)) || card.kind === "diagram";
 
   const renderCard = (inModal: boolean) => (
     <section
@@ -543,15 +565,15 @@ export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
           <h4 className="avc-title">{card.title}</h4>
         </div>
         <div className="avc-actions">
-          {card.kind === "code" && (
+          {(card.kind === "code" || card.kind === "diagram") && (
             <button
               type="button"
               className="avc-icon-btn"
               onClick={() => void handleCopyCode()}
-              aria-label="复制代码"
-              title="复制代码"
+              aria-label={card.kind === "diagram" ? "复制 Mermaid 代码" : "复制代码"}
+              title={card.kind === "diagram" ? "复制 Mermaid 定义" : "复制代码"}
             >
-              <span>{copied ? "✓ 已复制" : "⧉ 复制"}</span>
+              <span>{copied ? "✓ 已复制" : card.kind === "diagram" ? "⧉ Mermaid" : "⧉ 复制"}</span>
             </button>
           )}
           {canExpand && !inModal && (

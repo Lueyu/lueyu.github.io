@@ -283,12 +283,12 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     },
     agent: {
       drawerWelcome:
-        "你好，我是 Lueyu 的个人 Agent。我和首页底部的对话共享同一份上下文——可以现场翻他的真实仓库代码、带你 3 分钟逛项目、读简历，或直接把留言转交给他。",
+        "你好，我是 Lueyu 的个人主页技术代表（与首页底部对话同步）。专注 5 件事：① **画项目架构 / UML 矢量图**；② **现场翻仓库源码贴证据卡**；③ **对比项目与评测指标**；④ **评估岗位 JD 匹配度**；⑤ **带你 3 分钟导览或转达留言**。",
       statusThinking: "思考中…",
       statusActing: "调用工具中…",
       statusTyping: "回复中…",
       statusWorking: "处理中…",
-      statusOnline: "在线 · 可查源码 / 导览 / 留言",
+      statusOnline: "在线 · 源码 / UML 图 / JD 评估",
       msgButton: "留言",
       clearButton: "清空",
       clearConfirm: "清空聊天记录？",
@@ -486,12 +486,12 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     },
     agent: {
       drawerWelcome:
-        "Hi, I'm Lueyu's personal Agent. I share the same conversation with the homepage thread — ask me to inspect real repo code, run a 3-minute guided tour, read his resume, or forward a message.",
+        "Hi, I'm Lueyu's portfolio technical representative (synced with the homepage thread). I specialize in 5 things: **architecture & UML diagrams**, **live repo code citations**, **project benchmarks**, **JD fit analysis**, and **guided tours / leaving a note**.",
       statusThinking: "Thinking…",
       statusActing: "Running tool…",
       statusTyping: "Typing…",
       statusWorking: "Working…",
-      statusOnline: "Online · Code / Tour / Message",
+      statusOnline: "Online · Code / UML / JD Fit",
       msgButton: "Message",
       clearButton: "Clear",
       clearConfirm: "Clear chat history?",

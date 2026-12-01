@@ -699,16 +699,17 @@ html:not(.night) .chat-bubble-accent {
 .inline-tool-trace {
   align-self: flex-start;
   display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: 90%;
+  align-items: flex-start;
+  gap: 7px;
+  max-width: 100%;
   margin-bottom: 8px;
-  padding: 5px 12px;
-  border-radius: 999px;
+  padding: 6px 11px;
+  border-radius: 12px;
   border: 1px solid var(--border-soft);
   background: var(--surface-nested);
   font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
   color: var(--muted);
 }
 
