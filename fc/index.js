@@ -614,8 +614,8 @@ async function handleLeaveMessage(req, response, cors) {
   const text = cleanText(body.body, 1000);
   const name = cleanText(body.name, 100);
   const contact = cleanText(body.contact, 100);
-  if (text.length < 5) {
-    sendJson(response, 400, { error: "message too short" }, cors);
+  if (!text) {
+    sendJson(response, 400, { error: "message empty" }, cors);
     return;
   }
   try {

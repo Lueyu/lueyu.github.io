@@ -49,6 +49,18 @@ function errorText(status: number): string {
   return "连接稍微有点波动，请点「重试」再试一下。";
 }
 
+function messageErrorText(status: number, serverError?: string): string {
+  if (status === 429) return "今天留言次数已达上限，明天再来，或直接发邮件到 lueyuwang@gmail.com。";
+  if (status === 400) {
+    if (serverError === "message empty") return "写点内容再发吧。";
+    if (serverError === "message too short") return "留言内容太短啦，再多写几个字吧。";
+    return "留言格式有点问题，请检查后再试。";
+  }
+  if (status === 408) return "发送超时了，请再点一次「发送留言」试试。";
+  if (status === 0) return "网络好像暂时断开了，稍等一会儿再试试吧。";
+  return "发送失败了，请稍后再试或发邮件到 lueyuwang@gmail.com。";
+}
+
 interface LegacyMessage {
   id: string;
   role: "user" | "agent";
@@ -647,14 +659,34 @@ export async function callServerTool(
 }
 
 export async function leaveMessage(input: { name: string; contact: string; body: string }): Promise<void> {
-  const res = await fetchWithRetry(
-    `${ENDPOINT}/api/message`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    },
-    { timeoutMs: 20000, retries: 0 },
-  );
-  if (!res.ok) throw new AgentError(res.status, errorText(res.status));
+  let res: Response;
+  try {
+    res = await fetchWithRetry(
+      `${ENDPOINT}/api/message`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      },
+      { timeoutMs: 20000, retries: 0 },
+    );
+  } catch (err) {
+    if (err instanceof AgentError) {
+      throw new AgentError(err.status, messageErrorText(err.status), {
+        retryable: err.retryable,
+        aborted: err.aborted,
+      });
+    }
+    throw err;
+  }
+  if (!res.ok) {
+    let serverError: string | undefined;
+    try {
+      const payload = (await res.json()) as { error?: unknown };
+      if (typeof payload?.error === "string") serverError = payload.error;
+    } catch {
+      // ignore non-JSON error body
+    }
+    throw new AgentError(res.status, messageErrorText(res.status, serverError));
+  }
 }

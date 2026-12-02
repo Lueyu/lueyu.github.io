@@ -27,7 +27,7 @@ export async function onRequestPost(context: FunctionContext): Promise<Response>
   const text = cleanText(body.body, 1000);
   const name = cleanText(body.name, 100);
   const contact = cleanText(body.contact, 100);
-  if (text.length < 5) return json({ error: "message too short" }, 400, cors);
+  if (!text) return json({ error: "message empty" }, 400, cors);
 
   const ts = Date.now();
   const key = `msg_${ts}_${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`;

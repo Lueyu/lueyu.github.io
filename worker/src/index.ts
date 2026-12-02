@@ -136,7 +136,7 @@ async function handleLeaveMessage(request: Request, env: Env, cors: Record<strin
   const text = clean(body.body, 1000);
   const name = clean(body.name, 100);
   const contact = clean(body.contact, 100);
-  if (text.length < 5) return json({ error: "message too short" }, 400, cors);
+  if (!text) return json({ error: "message empty" }, 400, cors);
 
   const ts = Date.now();
   const key = `msg:${ts}:${crypto.randomUUID().replace(/-/g, "").slice(0, 6)}`;
