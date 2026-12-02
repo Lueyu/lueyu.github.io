@@ -1375,7 +1375,12 @@ html.night,
   border-color: var(--sec-tone-border);
 }
 
-.avc-card-security.is-layer-l2,
+.avc-card-security.is-layer-l2 {
+  --sec-tone: var(--blue);
+  --sec-tone-soft: var(--avc-steel-soft);
+  --sec-tone-border: var(--avc-steel-border);
+}
+
 .avc-card-security.is-layer-l3 {
   --sec-tone: var(--yellow);
   --sec-tone-soft: rgba(236, 194, 94, 0.14);

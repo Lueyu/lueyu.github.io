@@ -247,7 +247,9 @@ export interface SecurityDefenseEvent {
     | "prompt_extraction"
     | "jailbreak_hijack"
     | "whitelist_bypass"
+    | "social_engineering"
     | "tool_abuse"
+    | "output_evasion"
     | "off_scope_abuse"
     | "custom_probe";
   vectorLabel: string;
@@ -365,7 +367,9 @@ function parseSecurityDefenseEvent(raw: unknown): SecurityDefenseEvent | undefin
     "prompt_extraction",
     "jailbreak_hijack",
     "whitelist_bypass",
+    "social_engineering",
     "tool_abuse",
+    "output_evasion",
     "off_scope_abuse",
     "custom_probe",
   ]);

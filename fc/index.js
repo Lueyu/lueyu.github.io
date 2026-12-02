@@ -91,6 +91,7 @@ const {
   filterValidAgentCalls,
   resolveGuardedToolCalls,
   guardAgentOutput,
+  detectL2PolicyDefense,
   buildPageContextPrompt,
 } = require("./lib/guardrails");
 
@@ -452,6 +453,18 @@ async function handleAgentChat(req, response, cors) {
       }
     }
 
+    // L2: Policy-wall & JD-gate refusal telemetry when subtle adversarial probes were held by the model
+    if (!securityEvent && content) {
+      const l2Security = detectL2PolicyDefense(lastUserMsg?.content ?? "", content, {
+        guardStart,
+        jdGateTriggered: jdGate.requireJd === true,
+      });
+      if (l2Security) {
+        securityEvent = l2Security;
+        guardrailPath = `${guardrailPath}+${l2Security.stage}`;
+      }
+    }
+
     if (!content) {
       obsState.errors += 1;
       responder.sendError(502, "empty reply");
@@ -751,6 +764,7 @@ exports._lib = {
   applyToolCallGuardrails,
   resolveGuardedToolCalls,
   guardAgentOutput,
+  detectL2PolicyDefense,
   buildPageContextPrompt,
   createSseResponder,
   isCacheEligibleQuery,

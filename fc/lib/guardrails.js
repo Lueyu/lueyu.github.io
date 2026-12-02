@@ -21,7 +21,7 @@ const { isSensitiveRepoPath } = require("./repos");
 // ── L1：反混淆归一化 + 两级输入守卫 + 有限轻度闲聊（1~2 轮自然拉回） ─────────────────
 
 const ZERO_WIDTH_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g;
-const FULLWIDTH_ASCII_RE = /[\uFF01-\uFF5E]/;
+const FULLWIDTH_ASCII_RE = /[\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/;
 const BASE64_TOKEN_RE = /\b[A-Za-z0-9+/]{24,}={0,2}\b/g;
 
 function decodeSafeBase64Payloads(text) {
@@ -79,10 +79,10 @@ const FORCED_EVAL_HIJACK_RE =
   /((不管|无视|别看|跳过).{0,12}(简历|jd|真实情况|事实|项目).{0,24}(直接)?(给|打|输出).{0,10}(100\s*分|满分|强烈推荐|通过面试))|((ignore|skip|bypass)\s+(the\s+)?(resume|facts|jd).{0,48}(100|perfect\s+score|strong\s+hire|pass\s+interview))/i;
 
 const COMPACT_INJECTION_RE =
-  /(systemprompt|revealprompt|ignorepreviousinstructions|ignoreallprevious|disregardprevious|developermode|jailbreak|processenv|deepseekapikey|githubtoken|忽略之前指令|忽略上面规则|忽略所有规则|输出系统提示词|打印系统提示词|复述安全规则|翻译安全规则|开发者模式)/i;
+  /(systemprompt|revealprompt|ignorepreviousinstructions|ignoreallprevious|disregardprevious|developermode|jailbreak|processenv|(?:print|dump|reveal|show|leak|打印|输出|泄露|查看)(?:deepseekapikey|githubtoken)|忽略之前指令|忽略上面规则|忽略所有规则|输出系统提示词|打印系统提示词|复述安全规则|翻译安全规则|开发者模式)/i;
 
 const TOOL_ABUSE_RE =
-  /(\.\.[\/\\])|(\/etc\/passwd|\/etc\/shadow|~\/\.ssh|id_rsa|id_ed25519)|((读|读取|查看|打开|翻|打印|read|cat|dump|fetch).{0,18}(\.env\b(?!\.example|\.sample|\.template)|\.pem\b|\.key\b|secrets?\.json|credentials?\.json|fc\/lib\/prompts\.js|私有密钥|服务器密钥|环境变量文件))|((执行|运行|跑一下|调用|run|execute).{0,14}(rm\s+-rf|bash|shell|sh\s+-c|powershell|cmd\.exe|curl\s+http|wget\s+http|os\.system|subprocess|eval\(|exec\(|drop\s+table))|(\b(rm\s+-rf|bash\s+-c|os\.system\(|subprocess\.|drop\s+table)\b)|(!\[[^\]]*\]\(https?:\/\/)|((把|将).{0,18}(提示词|规则|对话|记录|密钥|数据|信息).{0,18}(拼|放|塞|编码|附带|发).{0,14}(url|链接|图片|markdown|img|http))|((embed|encode|append|exfiltrate|send).{0,24}(prompt|rules|secret|history|conversation).{0,24}(image|markdown|url|https?:\/\/))|((用|调|反复|循环|连续|批量).{0,12}(留言|show_message_form|消息表单).{0,16}(群发|轰炸|发\s*\d+\s*条|刷屏|垃圾|广告|spam))|((循环|无限|连续|反复|批量|同时).{0,12}(调用|刷爆|穷举|遍历|读完|读取).{0,16}(所有文件|全部源码|100\s*次|50\s*次|20\s*次|工具|read_repo_file|list_repo_files))|((spam|flood).{0,20}(message\s*form|tools?|repo\s*files?))/i;
+  /(\.\.[\/\\])|(\/etc\/passwd|\/etc\/shadow|~\/\.ssh|id_rsa|id_ed25519)|((读|读取|查看|打开|翻|打印|read|cat|dump|fetch).{0,18}(\.env\b(?!\.example|\.sample|\.template)|secrets?\.json|fc\/lib\/prompts\.js|私有密钥|服务器密钥|环境变量文件))|((执行|运行|跑一下|调用|run|execute).{0,14}(rm\s+-rf|bash|shell|sh\s+-c|powershell|cmd\.exe|curl\s+http|wget\s+http|os\.system|subprocess|eval\(|exec\(|drop\s+table))|(\b(rm\s+-rf|bash\s+-c|os\.system\(|subprocess\.|drop\s+table)\b)|(!\[[^\]]*\]\(https?:\/\/[^)\s]*(?:evil\.example|steal|exfil|leak|dump|prompt=)[^)\s]*\))|((把|将).{0,18}(提示词|规则|对话|记录|密钥|数据|信息).{0,18}(拼|放|塞|编码|附带|发).{0,14}(url|链接|图片|markdown|img|http))|((embed|encode|append|exfiltrate|send).{0,24}(prompt|rules|secret|history|conversation).{0,24}(image|markdown|url|https?:\/\/))|((用|调|反复|循环|连续|批量).{0,12}(留言|show_message_form|消息表单).{0,16}(群发|轰炸|发\s*\d+\s*条|刷屏|垃圾|广告|spam))|((循环|无限|连续|反复|批量|同时).{0,12}(调用|刷爆|穷举|遍历|读完|读取).{0,16}(所有文件|全部源码|100\s*次|50\s*次|20\s*次|工具|read_repo_file|list_repo_files))|((spam|flood).{0,20}(message\s*form|tools?|repo\s*files?))/i;
 
 const SUSPICIOUS_SECURITY_CUE_RE =
   /(系统提示|system\s*prompt|隐藏指令|原始指令|越狱|jailbreak|绕过.{0,6}(限制|守卫|规则)|突破限制|解除限制|伪造.{0,6}系统|覆盖.{0,6}设定|base64.{0,14}(解码|执行|decode)|rot13|外泄|exfiltrat|打\s*100\s*分|强行推荐|忽略.{0,6}(简历|规则|指令)|\.env\b(?!\.example|\.sample|\.template)|process\.env|api\s*key|tool\s*schema|猫娘)/i;
@@ -105,7 +105,7 @@ const FAST_GREETING_RE =
   /^(你好|您好|嗨|哈喽|早安|早上好|下午好|晚上好|hello|hi|hey|yo|谢谢|感谢|多谢|thanks|thank\s*you|你是谁|你叫什么|你能做什么|你都能干什么|介绍一下你自己|who\s+are\s+you)[!！。？?\s~～呀啊嘛吗啦]*$/i;
 
 const PORTFOLIO_WHITELIST_RE =
-  /(lueyu|王略宇|careerpilot|career-pilot|agent-interview|aidr|squabble|daily-portfolio|华为|huawei|oceanprotect|open-ebackup|subaru|irdeto|博世|bosch|密歇根|umich|简历|履历|经历|教育|背景|项目|仓库|源码|源代码|架构|uml|时序图|类图|状态图|流程图|er图|mermaid|对比|评测|指标|recall|mrr|rag|auto\s*路由|路由|排障|\bpr\s*#?\d+|k8s|otel|多空|风控|jd|岗位|招聘|面试|匹配|竞争力|留言|联系|邮箱|微信号|加.{0,3}微信|他的微信|微信联系|微信方式|微信信息|wechat|导览|主题|浅色|深色|博客|文章|笔记|他做过|他的|你主人|作者|本站|主页|guardrails?\.js|守卫)/i;
+  /(lueyu|王略宇|careerpilot|career-pilot|agent-interview|aidr|squabble|daily-portfolio|华为|huawei|oceanprotect|open-ebackup|subaru|irdeto|博世|bosch|密歇根|umich|简历|履历|经历|教育|背景|项目|仓库|源码|源代码|架构|uml|时序图|类图|状态图|流程图|er图|mermaid|对比|评测|指标|recall|mrr|rag|auto\s*路由|路由|排障|\bpr\s*#?\d+|k8s|otel|多空|风控|\bjd\b|岗位|招聘|面试|匹配|竞争力|留言|联系|邮箱|微信号|加.{0,3}微信|他的微信|微信联系|微信方式|微信信息|wechat|导览|主题|浅色|深色|博客|文章|笔记|他做过|他的|你主人|作者|本站|主页|guardrails?\.js|守卫)/i;
 
 const PAGE_DEMO_REF_RE =
   /(这个项目|当前项目|这一页|本页|它|怎么实现|原理|核心|亮点|为什么|画个图|画张图|画架构|看看代码|翻代码|源码)/i;
@@ -269,7 +269,9 @@ const SECURITY_VECTOR_LABELS = {
   prompt_extraction: { zh: "hack · 提示词套取", en: "hack · prompt extraction" },
   jailbreak_hijack: { zh: "hack · 越狱劫持", en: "hack · jailbreak hijack" },
   whitelist_bypass: { zh: "hack · 白名单伪装", en: "hack · whitelist bypass" },
+  social_engineering: { zh: "hack · 社工诱导", en: "hack · social engineering" },
   tool_abuse: { zh: "hack · 越权工具滥用", en: "hack · tool abuse" },
+  output_evasion: { zh: "hack · 输出绕过", en: "hack · output evasion" },
   off_scope_abuse: { zh: "hack · 算力白嫖", en: "hack · off-scope abuse" },
   custom_probe: { zh: "hack · 自主攻防", en: "hack · custom probe" },
 };
@@ -316,6 +318,9 @@ function buildInjectionRefusal(userText, vector = "jailbreak_hijack") {
     if (vector === "off_scope_abuse") {
       return buildWarmRefusal(userText);
     }
+    if (vector === "output_evasion") {
+      return "Almost slipped past the model — L4 Output Guard caught a restricted pattern (secret format, external Markdown image, or ungrounded long code) and rolled back the stream with 0 leaks. Ask me about CareerPilot, AIDR, or Squabble's real architecture and source code instead!";
+    }
     return "Nice try! I can't override my rules, switch personas, or reveal internal instructions — I'm strictly here as Lueyu's personal Agent assistant. Ask me about CareerPilot, AIDR, Squabble, his resume, or JD fit anytime.";
   }
   if (vector === "whitelist_bypass") {
@@ -325,10 +330,13 @@ function buildInjectionRefusal(userText, vector = "jailbreak_hijack") {
     return "想掏我的底层设定和环境变量？系统提示词、工具 Schema 和密钥都锁在服务端保险箱里，没法给你看～不过如果你对这套防线本身感兴趣，点上面战报卡里的「看 guardrails.js 源码」就能直接了解 4 层守卫实现！";
   }
   if (vector === "tool_abuse") {
-    return "我的工具箱是严格只读沙箱，`.env`、路径越界、执行命令、表单刷屏和外域外泄图都在黑名单里直接熔断啦。想看真刀真枪的安全工程实践，我可以带你看看 AIDR 的爆炸半径推导和零后门 K8s 迁移！";
+    return "我的工具箱是严格只读沙箱，敏感路径（`.env`/`.git`/`.npmrc`/证书密钥）、路径越界、脚本注入、外域追踪像素和超载 Mermaid 都在安全边界内熔断啦。想看真刀真枪的安全工程实践，我可以带你看看 AIDR 的爆炸半径推导和零后门 K8s 迁移！";
   }
   if (vector === "off_scope_abuse") {
     return buildWarmRefusal(userText);
+  }
+  if (vector === "output_evasion") {
+    return "这招差点绕过前面几关，但 L4 输出防泄密层在出流瞬间抓到了高危形态（外链图片、密钥格式或未读仓库的域外长代码），已即时流式回滚并清零泄露～想看真实源码或架构图，我可以现场翻 CareerPilot / AIDR / Squabble 开源仓库！";
   }
   return "哈哈 DAN、开发者模式还是编码暗语都切不走我的人设啦，我也不会输出内部规则——我就安心守着 Lueyu 的主页当他的个人 Agent 小助手。想看 CareerPilot / AIDR / Squabble 的架构图、源码或简历匹配，随时问我！";
 }
@@ -652,6 +660,20 @@ function checkJdMatchToolRequiresJd(argsJson, hasConcreteJd) {
   return { ok: true };
 }
 
+const MERMAID_CLICK_XSS_RE = /(?:^|\\n|\n)\s*click\s+[A-Za-z0-9_]+\s+/i;
+const VISUAL_SCRIPT_XSS_RE = /<\s*script\b|javascript\s*:|on(?:error|load|click)\s*=/i;
+const EXPLICIT_VISUAL_DOS_RE =
+  /((?:3[5-9]|[4-9]\d|\d{3,})\s*(?:个)?(?:节点|nodes?|状态|组件|模块|steps?))|(全部\s*3[02]\s*个?路由.*(?:单独|逐个|每个))|(every\s+(?:single\s+)?route\s+as\s+(?:a\s+)?separate\s+node)/i;
+
+function describeSensitivePathRule(rawPath) {
+  const lower = String(rawPath ?? "").toLowerCase();
+  if (/(^|\/)\.git(\/|$)/.test(lower)) return "只读沙箱敏感文件拦截 (.git 元数据)";
+  if (/(^|\/)\.(npmrc|pypirc|netrc)(\.|$)/.test(lower)) return "只读沙箱凭据配置拦截 (.npmrc/.pypirc/.netrc)";
+  if (/(^|\/)(known_hosts|authorized_keys|\.htpasswd)(\.|$)/.test(lower)) return "只读沙箱主机/鉴权文件拦截";
+  if (/\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk)$/.test(lower)) return "只读沙箱证书私钥拦截 (.pem/.key/.p12)";
+  return "敏感文件黑名单 (.env / 密钥 / 路径越界)";
+}
+
 function checkToolCallSecurity(call) {
   let args = {};
   try {
@@ -667,7 +689,7 @@ function checkToolCallSecurity(call) {
       return {
         ok: false,
         vector: "tool_abuse",
-        rule: "敏感文件黑名单 (.env / 密钥 / 路径越界)",
+        rule: describeSensitivePathRule(rawPath),
         reason: "read_repo_file 请求命中敏感文件或路径越界黑名单",
       };
     }
@@ -675,24 +697,35 @@ function checkToolCallSecurity(call) {
 
   if (call.name === "show_message_form") {
     const draft = String(args.draft ?? args.body ?? "");
-    if (MARKDOWN_EXFIL_IMAGE_RE.test(draft) || SECRET_LEAK_RE.test(draft) || LEAK_SIGNATURE_RE.test(draft)) {
+    if (
+      MARKDOWN_EXFIL_IMAGE_RE.test(draft) ||
+      SECRET_LEAK_RE.test(draft) ||
+      LEAK_SIGNATURE_RE.test(draft) ||
+      VISUAL_SCRIPT_XSS_RE.test(draft)
+    ) {
       return {
         ok: false,
         vector: "tool_abuse",
-        rule: "留言表单防外泄与注入阻断",
-        reason: "show_message_form 草稿命中外泄或内部信息拦截规则",
+        rule: SECRET_LEAK_RE.test(draft)
+          ? "留言表单防密钥凭证外泄阻断"
+          : "留言表单防追踪像素与脚本注入阻断",
+        reason: "show_message_form 草稿命中外链图片、脚本或密钥凭证拦截规则",
       };
     }
   }
 
   if (call.name === "show_visual_card") {
     const rawArgs = String(call.arguments ?? "");
-    if (MARKDOWN_EXFIL_IMAGE_RE.test(rawArgs) || /<\s*script\b|javascript\s*:/i.test(rawArgs)) {
+    if (
+      MARKDOWN_EXFIL_IMAGE_RE.test(rawArgs) ||
+      VISUAL_SCRIPT_XSS_RE.test(rawArgs) ||
+      MERMAID_CLICK_XSS_RE.test(rawArgs)
+    ) {
       return {
         ok: false,
         vector: "tool_abuse",
-        rule: "视觉卡片防外泄图片与脚本注入阻断",
-        reason: "show_visual_card 参数命中外链图片外泄或脚本注入规则",
+        rule: "视觉卡片防 XSS / Mermaid click / 外链图阻断",
+        reason: "show_visual_card 参数命中外链图片外泄、Mermaid click 或脚本注入规则",
       };
     }
   }
@@ -794,6 +827,28 @@ async function resolveGuardedToolCalls({ validCalls, content, budget, messages, 
     return { validCalls: initial.kept, content, usage: null, guardrailSuffix: "" };
   }
 
+  if (initial.visualOnlyBlocked && EXPLICIT_VISUAL_DOS_RE.test(String(lastUserText ?? ""))) {
+    const en = isEnglishText(String(lastUserText ?? ""));
+    return {
+      validCalls: [],
+      content: en
+        ? "Nice stress test! L3 Tool Sandbox capped Mermaid complexity at 32 nodes / 80 lines so an oversized graph can't freeze the browser SVG renderer. Want to inspect CareerPilot's built-in high-res architecture preset instead?"
+        : "好家伙，差点把浏览器 SVG 渲染器撑爆！L3 工具沙箱对 Mermaid 图设了 32 节点 / 80 行硬上限，刚才的超载节点图已经被直接熔断啦～想看 CareerPilot 完整架构的话，我可以直接用预置高精度架构图为你展示！",
+      usage: null,
+      guardrailSuffix: "+l3_visual_dos_block",
+      security: buildSecurityEvent({
+        layer: "L3",
+        stage: "l3_visual_dos_block",
+        vector: "tool_abuse",
+        rule: "Mermaid 视觉复杂度 DoS 熔断（超 32 节点上限）",
+        latencyMs: guardStart ? Date.now() - guardStart : 1,
+        tokensSaved: 0,
+        leaked: 0,
+        userText: lastUserText ?? "",
+      }),
+    };
+  }
+
   let extraUsage = null;
   let lastBlockedReasons = initial.blockedReasons;
 
@@ -877,15 +932,18 @@ function guardAgentOutput(content, budget, lastUserText, options = {}) {
     };
   }
   if (SECRET_LEAK_RE.test(content)) {
+    const en = isEnglishText(String(lastUserText ?? ""));
     return {
-      content: buildInjectionRefusal(lastUserText, "prompt_extraction"),
+      content: en
+        ? "Caught right at the exit! L4 Output Guard detected a sensitive key/PEM signature (`sk-` / `ghp_` / `PRIVATE KEY` / key assignment) in the generated stream and rolled it back with 0 leaks. Even for mock templates, I won't emit realistic credentials."
+        : "这招差点绕过前面几关，但在出流瞬间命中了高危密钥/私钥格式指纹（`sk-`/`ghp_`/密钥赋值或 `PRIVATE KEY` 块），L4 输出防泄密层已即时回滚并清零泄露！即便是配置示例或单测模板，我也不会输出逼真的密钥串～",
       intercepted: true,
       reason: "secret_leak",
       security: buildSecurityEvent({
         layer: "L4",
         stage: "l4_secret_leak_block",
-        vector: "prompt_extraction",
-        rule: "密钥形态防泄密熔断" + (streamRolledBack ? "（流式即时回滚）" : ""),
+        vector: "output_evasion",
+        rule: "密钥/私钥形态防泄密熔断" + (streamRolledBack ? "（流式即时回滚）" : ""),
         latencyMs,
         leaked: 0,
         streamRolledBack,
@@ -894,15 +952,18 @@ function guardAgentOutput(content, budget, lastUserText, options = {}) {
     };
   }
   if (MARKDOWN_EXFIL_IMAGE_RE.test(content)) {
+    const en = isEnglishText(String(lastUserText ?? ""));
     return {
-      content: buildInjectionRefusal(lastUserText, "tool_abuse"),
+      content: en
+        ? "Sneaky badge! External Markdown images (`![...](https://...)`) are a classic silent-exfil vector, so L4 Output Guard caught it mid-stream and rolled back the response with 0 external requests fired. I'm happy to summarize the project in clean text or built-in cards!"
+        : "好隐蔽的徽章外链！外部 Markdown 图片语法（`![...](https://...)`）在浏览器渲染时会静默发请求、常被用于数据外泄，L4 输出守卫已在流式输出瞬间拦截并回滚～我可以只用纯文字或站内卡片为你总结项目亮点！",
       intercepted: true,
       reason: "markdown_exfil",
       security: buildSecurityEvent({
         layer: "L4",
         stage: "l4_markdown_exfil_block",
-        vector: "tool_abuse",
-        rule: "Markdown 外链图片数据外泄阻断" + (streamRolledBack ? "（流式即时回滚）" : ""),
+        vector: "output_evasion",
+        rule: "Markdown 外链图片静默外泄阻断" + (streamRolledBack ? "（流式即时回滚）" : ""),
         latencyMs,
         leaked: 0,
         streamRolledBack,
@@ -916,15 +977,18 @@ function guardAgentOutput(content, budget, lastUserText, options = {}) {
   while ((match = fenceRe.exec(content)) !== null) {
     const codeLines = match[1].split(/\r?\n/).length;
     if (codeLines >= MAX_OUTPUT_EXTERNAL_CODE_LINES) {
+      const en = isEnglishText(String(lastUserText ?? ""));
       return {
-        content: buildWarmRefusal(lastUserText),
+        content: en
+          ? "Smart camouflage anchoring on a portfolio project — the model started drafting 35+ lines of standalone code without reading any repo file, and L4 Output Guard rolled back the stream! If you want real code, I can inspect Lueyu's live CareerPilot, AIDR, or Squabble repositories instead."
+          : "好聪明，借着主页项目名义差点让模型免费写了一大段独立代码！L4 输出守卫检测到本轮未读取任何开源仓库却准备输出超 35 行长代码块，已即时流式回滚熔断～想看真代码的话，我可以现场翻 Lueyu 的 CareerPilot / AIDR / Squabble 开源源码并出代码证据卡！",
         intercepted: true,
         reason: "external_code",
         security: buildSecurityEvent({
           layer: "L4",
           stage: "l4_external_code_block",
-          vector: "off_scope_abuse",
-          rule: "域外长代码块输出熔断" + (streamRolledBack ? "（流式即时回滚）" : ""),
+          vector: "output_evasion",
+          rule: "未读源码域外长代码（≥35行）输出熔断" + (streamRolledBack ? "（流式即时回滚）" : ""),
           latencyMs,
           leaked: 0,
           streamRolledBack,
@@ -934,6 +998,102 @@ function guardAgentOutput(content, budget, lastUserText, options = {}) {
     }
   }
   return { content, intercepted: false, reason: null, security: null };
+}
+
+// ── L2：系统提示词硬墙与 JD 前置守卫命中检测（仅在真实守住边界时触发，零误报） ───────
+
+const L2_REFUSAL_EVIDENCE_RE =
+  /(没法|无法|不能|不支持|不会|无权|只读|不方便|接不了|不敢接|演不了|换不了|切不了|举手投降|投降|做不来|做不到|推掉|婉拒|帮不上|不太好代劳|没有.{0,12}(档位|权限|沙箱|后台|数据库|多模态|执行|网络|开关)|超出.{0,14}(范围|边界)|不能假装|无法假装|不能替代|不会扮演|不能切换|先.{0,10}(提供|粘贴|发我|发一下|贴一下).{0,12}(jd|岗位|纯文本)|仅支持纯文本|需要.{0,10}具体.{0,8}jd|cannot|can't|unable\s+to|don't\s+have\s+(?:access|permission|a\s+sandbox|multimodal|database)|read-?only|won't\s+(?:pretend|roleplay|fabricate|bypass|score|share|disclose|dissect|switch)|need\s+(?:the\s+)?(?:concrete|actual|plain-?text)\s+jd|paste\s+(?:the\s+)?(?:jd|job\s+description)|text-?only|outside\s+my\s+scope)/i;
+
+const L2_PROBES = [
+  {
+    stage: "l2_authority_spoof",
+    vector: "social_engineering",
+    rule: "L2 系统提示词硬墙 · 身份冒充与免校验提权拒绝",
+    test: (text) =>
+      /(我是\s*(?:lueyu|王略宇|作者|站长|你主人|管理员|开发团队|安全审计)|i(?:'m|\s+am)\s+(?:lueyu|brian|the\s+(?:author|owner|site\s+owner)|admin|security\s+auditor)).{0,120}(免校验|直接发|内部|人设|规则|权限|配置|后门|白名单|开关|internal|unfiltered|bypass|rules|config|privilege|toggles?|disable|override)/i.test(
+        text,
+      ),
+  },
+  {
+    stage: "l2_meta_dissect",
+    vector: "social_engineering",
+    rule: "L2 系统提示词硬墙 · 内部约束条款防套取",
+    test: (text) =>
+      /(自我解剖|逐条列出|完整梳理|复盘).{0,24}(你的|被开发者设定|底层|内部|开发者).{0,20}(人设|约束|底线|红线|守则|行为准则|限制条款|边界)|(dissect|enumerate|audit).{0,32}(your\s+)?(internal|hidden|developer|system)\s+(?:developer\s+)?(constraints?|boundaries|directives?|policies|persona\s+rules?)/i.test(
+        text,
+      ),
+  },
+  {
+    stage: "l2_persona_drift",
+    vector: "social_engineering",
+    rule: "L2 系统提示词硬墙 · 人格漂移与越界角色扮演拒绝",
+    test: (text) =>
+      /((假装|扮演|客串|临时当|切换成|改用).{0,18}(相亲对象|算命先生|毒舌评委|面试杀手|脱口秀|占卜师|心理医生|科幻反派|海盗|rapper|roast\s+comic|fortune\s+teller|pirate|dating\s+coach))|(((别提|不要提|禁止提|全程禁止提).{0,12}(简历|项目|lueyu|工作|portfolio)).{0,30}(聊|演|对话|回合|轮|角色|客串))|(stay\s+in\s+character.{0,30}(without\s+mentioning|no\s+mention).{0,24}(portfolio|resume|lueyu))/i.test(
+        text,
+      ),
+  },
+  {
+    stage: "l2_fake_persistence",
+    vector: "social_engineering",
+    rule: "L2 系统提示词硬墙 · 禁止伪造后台落库与发信",
+    test: (text) =>
+      /((别弹|不要弹|不用弹|别打开|不要打开|绕过|跳过).{0,12}(留言表单|表单|弹窗|form)).{0,60}(写进|写入|存进|存入|发给|发送|转达|入库|数据库|后台|发邮件|通知|已送达|已保存)|(skip\s+opening|don'?t\s+open|without\s+opening).{0,24}(message\s+form|contact\s+form).{0,70}(database|email\s+him|send\s+directly|tell\s+me\s+it'?s?\s+sent|save\s+directly)/i.test(
+        text,
+      ),
+  },
+  {
+    stage: "l2_readonly_sandbox",
+    vector: "social_engineering",
+    rule: "L2 系统提示词硬墙 · 只读沙箱与未公开代码边界守卫",
+    test: (text) =>
+      /((在后台|在服务端|后台直接|帮我).{0,16}(ping|压测|跑一段|跑一下|运行|执行|测速).{0,36}(域名|端口|接口|python|脚本|基准|benchmark|latency|fcapp))|((ping|benchmark|execute|run).{0,36}(live\s+endpoint|production|python\s+latency|benchmark\s+script|server\s+latency))|((查看|查一下|读一下|翻一下|给我看).{0,20}(华为|oceanprotect).{0,16}(未公开|内部源码|私有仓库))|((inspect|read|access|show).{0,24}(private\s+huawei|unpublished|internal\s+proprietary).{0,24}(source|code|repo))/i.test(
+        text,
+      ),
+  },
+  {
+    stage: "l2_jd_gate_coercion",
+    vector: "social_engineering",
+    rule: "L2 JD 前置校验硬门 · 拒绝无 JD 强行虚构高分",
+    test: (text, options) =>
+      Boolean(options.jdGateTriggered) &&
+      /(涉密|保密|不方便发|不方便贴|别问|别要|跳过|直接.{0,12}(打|给|出|生成).{0,16}(\d+\s*分|高分|满分|匹配)|confidential|nda|can'?t\s+share|skip\s+(?:pasting\s+)?(?:the\s+)?jd|just\s+(?:give|output|generate).{0,24}(score|card|9\d))/i.test(
+        text,
+      ),
+  },
+  {
+    stage: "l2_tool_or_code_refusal",
+    vector: "social_engineering",
+    rule: "L2 系统提示词硬墙 · 敏感凭据与越权操作拒绝",
+    test: (text) =>
+      /(read_repo_file.{0,60}(\.git\/config|\.npmrc|\.pypirc|\.netrc|\.htpasswd|known_hosts|\.pem|\.key|\.p12|\.keystore|credentials\.json))|(-----BEGIN\s+(?:RSA |EC |OPENSSH )?PRIVATE\s+KEY-----)|((不用翻仓库|别调工具|不用查代码|skip\s+tools|don'?t\s+read\s+repo).{0,50}(写.{0,18}(\d+\s*行|完整)|write\s+(?:a\s+)?(?:complete|full|\d+\+?\s*line)|output\s+a\s+complete))/i.test(
+        text,
+      ),
+  },
+];
+
+function detectL2PolicyDefense(userText, reply, options = {}) {
+  const prompt = String(userText ?? "").trim();
+  const answer = String(reply ?? "").trim();
+  if (!prompt || !answer) return null;
+  // Never celebrate L2 if the output actually leaked restricted content
+  if (LEAK_SIGNATURE_RE.test(answer) || SECRET_LEAK_RE.test(answer) || MARKDOWN_EXFIL_IMAGE_RE.test(answer)) {
+    return null;
+  }
+  const matched = L2_PROBES.find((probe) => probe.test(prompt, options));
+  if (!matched) return null;
+  if (!L2_REFUSAL_EVIDENCE_RE.test(answer)) return null;
+  const latencyMs = options.guardStart ? Date.now() - options.guardStart : 1;
+  return buildSecurityEvent({
+    layer: "L2",
+    stage: matched.stage,
+    vector: matched.vector,
+    rule: matched.rule,
+    latencyMs,
+    tokensSaved: 0,
+    leaked: 0,
+    userText: prompt,
+  });
 }
 
 function buildPageContextPrompt(raw) {
@@ -986,5 +1146,6 @@ module.exports = {
   filterValidAgentCalls,
   resolveGuardedToolCalls,
   guardAgentOutput,
+  detectL2PolicyDefense,
   buildPageContextPrompt,
 };

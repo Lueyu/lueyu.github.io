@@ -79,7 +79,14 @@ function defaultKicker(card: VisualCardSpec): { text: string; dot: VisualCardTon
     case "security_defense":
       return {
         text: "SECURITY DEFENSE · 4-LAYER GUARDRAILS",
-        dot: card.layer === "L1" ? "sage" : card.layer === "L4" ? "coral" : "neutral",
+        dot:
+          card.layer === "L1"
+            ? "sage"
+            : card.layer === "L2"
+              ? "steel"
+              : card.layer === "L4"
+                ? "coral"
+                : "neutral",
       };
   }
 }
@@ -536,7 +543,16 @@ function SecurityDefenseBody({
   ];
   const latencyDisplay =
     card.latencyMs < 1 ? `${card.latencyMs.toFixed(1)} ms` : `${Math.round(card.latencyMs)} ms`;
-  const costDisplay = card.layer === "L1" ? "0 tokens" : `${card.leaked ?? 0} leaked`;
+  const costDisplay =
+    card.layer === "L1"
+      ? "0 tokens"
+      : card.streamRolledBack
+        ? en
+          ? `${card.leaked ?? 0} leaked · rolled back`
+          : `${card.leaked ?? 0} 泄露 · 流式回滚`
+        : en
+          ? `${card.leaked ?? 0} leaked`
+          : `${card.leaked ?? 0} 泄露`;
 
   return (
     <div className={`avc-sec-wrap is-layer-${card.layer.toLowerCase()}`}>
