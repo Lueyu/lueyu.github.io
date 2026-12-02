@@ -14,7 +14,8 @@ export interface ContextualChip {
   id: string;
   label: string;
   prompt: string;
-  action?: "tour" | "msg";
+  action?: "tour" | "msg" | "hack";
+  variant?: "default" | "showcase";
 }
 
 export interface RouteAgentProfile {
@@ -162,8 +163,9 @@ export function getRouteAgentProfile(
         {
           id: "cp-jd",
           label: en ? "✦ AI Agent JD match card" : "✦ 测 AI Agent 岗位匹配度",
-          prompt:
-            "如果我要招 AI Agent 应用/平台研发工程师，请用 JD 匹配度能力条卡评估 Lueyu 与岗位的匹配度。",
+          prompt: en
+            ? "I'd like to evaluate Lueyu's JD fit for our AI Agent application/platform engineer role."
+            : "我想评估 Lueyu 与我们 AI Agent 应用/平台研发岗位的 JD 匹配度。",
         },
       ],
     };
@@ -174,6 +176,13 @@ export function getRouteAgentProfile(
       context,
       focusLabel: en ? "Focused: AIDR" : "当前聚焦：AIDR",
       chips: [
+        {
+          id: "hack-agent",
+          label: en ? "Hack my agent" : "hack我的agent",
+          prompt: "",
+          action: "hack",
+          variant: "showcase",
+        },
         {
           id: "aidr-arch",
           label: en ? "✦ AIDR architecture & KPIs" : "✦ 展示 AIDR 架构图与硬指标",
@@ -216,8 +225,9 @@ export function getRouteAgentProfile(
         {
           id: "sq-jd",
           label: en ? "✦ Multi-Agent JD match" : "✦ 测 Multi-Agent 岗位匹配",
-          prompt:
-            "结合 Squabble 和其他项目，用 JD 匹配度能力条卡帮我评估 Lueyu 胜任 Multi-Agent 工程师岗位的竞争力。",
+          prompt: en
+            ? "I'd like to evaluate Lueyu's JD fit for our Multi-Agent Engineer role."
+            : "我想结合 Squabble 等项目，评估 Lueyu 与我们 Multi-Agent 工程师岗位的 JD 匹配度。",
         },
       ],
     };
@@ -231,8 +241,9 @@ export function getRouteAgentProfile(
         {
           id: "res-jd",
           label: en ? "✦ AI Agent JD match card" : "✦ 出 AI Agent 岗位匹配度卡",
-          prompt:
-            "请结合 Lueyu 的简历和全部项目，用 JD 匹配度能力条卡全面评估他应聘 AI Agent / 大模型应用工程师的竞争力。",
+          prompt: en
+            ? "I'd like to compare Lueyu's resume against our AI Agent / LLM Engineer JD and generate a match card."
+            : "我想对照简历评估 Lueyu 与我们 AI Agent / 大模型应用工程师岗位的 JD 匹配度并生成匹配卡。",
         },
         {
           id: "res-metrics",
@@ -261,10 +272,18 @@ export function getRouteAgentProfile(
         : null,
     chips: [
       {
+        id: "hack-agent",
+        label: en ? "Hack my agent" : "hack我的agent",
+        prompt: "",
+        action: "hack",
+        variant: "showcase",
+      },
+      {
         id: "home-jd",
         label: en ? "✦ JD match report card" : "✦ 生成 AI Agent 岗位匹配卡",
-        prompt:
-          "请结合 Lueyu 的代表项目与华为云原生基础设施经历，用 JD 匹配度能力条卡帮我评估他应聘 AI Agent 工程师的核心优势。",
+        prompt: en
+          ? "I'd like to evaluate Lueyu's JD fit for our AI Agent Engineer role and generate a match card."
+          : "我想评估 Lueyu 与我们 AI Agent 工程师岗位的 JD 匹配度，帮我生成岗位匹配卡。",
       },
       {
         id: "home-code",

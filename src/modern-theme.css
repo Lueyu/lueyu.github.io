@@ -540,6 +540,246 @@ body.lens-active footer:hover {
   transition: box-shadow 260ms ease, outline-color 260ms ease;
 }
 
+/* ---------- Gemini-inspired Rainbow Showcase Chip ("✦ hack我的agent") ---------- */
+@property --rainbow-angle {
+  syntax: "<angle>";
+  initial-value: 125deg;
+  inherits: false;
+}
+
+@keyframes rainbow-spin {
+  to {
+    --rainbow-angle: 485deg;
+  }
+}
+
+@keyframes sparkle-twinkle {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.12) rotate(14deg);
+    opacity: 1;
+  }
+}
+
+@keyframes shield-scan-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.showcase-hack-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink) !important;
+  font-weight: 600 !important;
+  border: 1.5px solid transparent !important;
+  background:
+    linear-gradient(
+      115deg,
+      color-mix(in srgb, #4285f4 8%, var(--surface)) 0%,
+      color-mix(in srgb, #8b5cf6 7%, var(--surface)) 48%,
+      color-mix(in srgb, var(--accent) 8%, var(--surface)) 100%
+    ) padding-box,
+    conic-gradient(
+      from var(--rainbow-angle),
+      #4285f4 0%,
+      #8b5cf6 26%,
+      #ec4899 54%,
+      #ef735d 78%,
+      #38bdf8 92%,
+      #4285f4 100%
+    ) border-box !important;
+  box-shadow:
+    -3px 2px 12px rgba(66, 133, 244, 0.16),
+    3px 2px 12px rgba(239, 115, 93, 0.14);
+  animation: rainbow-spin 4.8s linear infinite;
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    opacity 160ms ease !important;
+}
+
+html.night .showcase-hack-chip {
+  box-shadow:
+    -4px 2px 14px rgba(66, 133, 244, 0.24),
+    4px 2px 14px rgba(239, 115, 93, 0.18);
+}
+
+.showcase-hack-chip:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  animation-duration: 1.9s;
+  box-shadow:
+    -5px 3px 18px rgba(66, 133, 244, 0.3),
+    5px 3px 18px rgba(236, 72, 153, 0.24);
+}
+
+.showcase-hack-chip.is-rolled:not(:disabled) {
+  box-shadow:
+    -5px 3px 20px rgba(66, 133, 244, 0.36),
+    5px 3px 20px rgba(239, 115, 93, 0.28);
+}
+
+.showcase-hack-chip:disabled {
+  animation-play-state: paused;
+  box-shadow: none;
+  opacity: 0.5;
+}
+
+.showcase-sparkle {
+  flex-shrink: 0;
+  animation: sparkle-twinkle 3.2s ease-in-out infinite;
+}
+
+.showcase-hack-chip:hover:not(:disabled) .showcase-sparkle {
+  animation-duration: 1.2s;
+}
+
+/* Hack preview strip & highlighted composer */
+.hack-preview-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(139, 92, 246, 0.32);
+  background: color-mix(in srgb, #8b5cf6 8%, var(--surface));
+  font-size: 11.5px;
+}
+
+.hack-preview-strip.is-drawer {
+  margin: 0 16px 8px;
+}
+
+.hack-preview-strip.is-drawer + .agent-drawer-compose {
+  margin-top: 0;
+}
+
+.hack-preview-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+}
+
+.hack-preview-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.16);
+  color: #7c3aed;
+  font-weight: 600;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+html.night .hack-preview-tag {
+  background: rgba(139, 92, 246, 0.24);
+  color: #d8b4fe;
+}
+
+.hack-preview-hint {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.hack-preview-clear {
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--subtle);
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hack-preview-clear:hover {
+  color: var(--ink);
+}
+
+.home-composer.is-hack-filled {
+  border: 1.5px solid transparent !important;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(125deg, #4285f4, #8b5cf6, #ec4899, #ef735d, #38bdf8) border-box !important;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.14);
+}
+
+.agent-drawer-compose.is-hack-filled {
+  border: 1.5px solid transparent !important;
+  background:
+    linear-gradient(var(--paper), var(--paper)) padding-box,
+    linear-gradient(125deg, #4285f4, #8b5cf6, #ec4899, #ef735d, #38bdf8) border-box !important;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.14);
+}
+
+.home-composer.is-custom-hack,
+.agent-drawer-compose.is-custom-hack {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* User bubble hack vector badge */
+.chat-user-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.chat-hack-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Shield scanning indicator while sending a hack probe */
+.chat-shield-scan {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--surface-nested), var(--surface-nested)) padding-box,
+    linear-gradient(125deg, #4285f4, #8b5cf6, #ef735d) border-box;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.chat-shield-scan-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #38bdf8;
+  animation: shield-scan-pulse 1s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

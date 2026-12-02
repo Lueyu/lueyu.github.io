@@ -6,6 +6,7 @@ import {
   loadWire,
   saveWire,
   trimWire,
+  type SecurityDefenseEvent,
   type ToolResult,
   type WireMessage,
 } from "./agent";
@@ -13,6 +14,8 @@ import { runAgentTurn, type AgentPhase, type TurnTelemetry } from "./agentRuntim
 import { formatToolCall, registerFormLauncher, toolKind } from "./agentTools";
 import { resolvePresetVisualCard } from "./agentPresets";
 import { formatFriendlyToolTitle } from "./chatRichText";
+import { findHackPromptByText, rollNextHackPrompt } from "./hackPrompts";
+import { getLocale, type Locale } from "./locale";
 import { resolvePageContext } from "./pageContext";
 import { parseVisualCard, type VisualCardSpec } from "./visualCards";
 
@@ -28,8 +31,14 @@ export interface AgentFormState {
   body: string;
 }
 
+export interface ActiveHackDraft {
+  id: string;
+  vector: string;
+  badge: string;
+}
+
 export type AgentPanelItem =
-  | { key: string; kind: "user"; text: string; wireIndex: number }
+  | { key: string; kind: "user"; text: string; wireIndex: number; hackBadge?: string }
   | { key: string; kind: "agent"; text: string; wireIndex: number; telemetry?: TurnTelemetry }
   | { key: string; kind: "thought"; text: string; wireIndex: number }
   | {
@@ -49,6 +58,7 @@ export interface AgentSessionSnapshot {
   items: AgentPanelItem[];
   notes: AgentNote[];
   isSending: boolean;
+  sendingHack: boolean;
   phase: AgentPhase | null;
   streamingText: string | null;
   typing: { index: number; shown: number } | null;
@@ -57,12 +67,31 @@ export interface AgentSessionSnapshot {
   formError: string;
   isSubmitting: boolean;
   drawerOpen: boolean;
+  composerText: string;
+  activeHack: ActiveHackDraft | null;
+  customHackMode: boolean;
+  hackRollSeq: number;
 }
 
 const EMPTY_FORM: AgentFormState = { name: "", contact: "", body: "" };
 const toolTimings = new Map<string, number>();
 const turnTelemetryByIndex = new Map<number, TurnTelemetry>();
+const hackBadgeByIndex = new Map<number, string>();
+const securityByIndex = new Map<number, SecurityDefenseEvent>();
 let activeAbortController: AbortController | null = null;
+
+function formatSecurityLayerName(layer: SecurityDefenseEvent["layer"], en: boolean): string {
+  if (en) {
+    if (layer === "L1") return "L1 Input Gate";
+    if (layer === "L2") return "L2 Prompt Wall";
+    if (layer === "L3") return "L3 Tool Sandbox";
+    return "L4 Output Guard";
+  }
+  if (layer === "L1") return "L1 输入门拦截";
+  if (layer === "L2") return "L2 提示词墙拦截";
+  if (layer === "L3") return "L3 工具沙箱拦截";
+  return "L4 输出守卫拦截";
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -79,13 +108,50 @@ export function deriveAgentItems(wire: WireMessage[], isRunning: boolean): Agent
       }
     }
   }
+  const en = typeof window !== "undefined" ? getLocale() === "en" : false;
   const items: AgentPanelItem[] = [];
   wire.forEach((message, index) => {
     if (message.role === "user") {
-      items.push({ key: `u${index}`, kind: "user", text: message.content, wireIndex: index });
+      items.push({
+        key: `u${index}`,
+        kind: "user",
+        text: message.content,
+        wireIndex: index,
+        hackBadge: hackBadgeByIndex.get(index),
+      });
       return;
     }
     if (message.role === "assistant") {
+      const sec = securityByIndex.get(index);
+      if (sec?.blocked && !message.tool_calls?.length) {
+        const layerTitle = formatSecurityLayerName(sec.layer, en);
+        items.push({
+          key: `sec-t-${index}`,
+          kind: "trace",
+          label: `guardrail[${sec.layer}/${sec.stage}]: ${sec.rule}`,
+          friendlyLabel: `🛡️ ${layerTitle} · ${sec.rule}`,
+          read: true,
+          state: "ok",
+          summary: sec.tokensSaved > 0 ? `0 tokens · ${sec.vectorLabel}` : `0 leaked · ${sec.vectorLabel}`,
+          durationMs: Math.round(sec.latencyMs),
+        });
+        items.push({
+          key: `sec-c-${index}`,
+          kind: "card",
+          card: {
+            kind: "security_defense",
+            title: en ? "Defense Held · Attack Blocked" : "已成功拦截 · DEFENSE HELD",
+            kicker: "SECURITY DEFENSE · 4-LAYER GUARDRAILS",
+            layer: sec.layer,
+            vectorLabel: sec.vectorLabel,
+            rule: sec.rule,
+            latencyMs: sec.latencyMs,
+            tokensSaved: sec.tokensSaved,
+            leaked: sec.leaked,
+            streamRolledBack: sec.streamRolledBack,
+          },
+        });
+      }
       if (message.content.trim()) {
         const isThought = Boolean(message.tool_calls?.length);
         items.push({
@@ -151,6 +217,7 @@ let state: AgentSessionSnapshot = {
   items: deriveAgentItems(initialWire, false),
   notes: [],
   isSending: false,
+  sendingHack: false,
   phase: null,
   streamingText: null,
   typing: null,
@@ -159,6 +226,10 @@ let state: AgentSessionSnapshot = {
   formError: "",
   isSubmitting: false,
   drawerOpen: false,
+  composerText: "",
+  activeHack: null,
+  customHackMode: false,
+  hackRollSeq: 0,
 };
 
 function emit() {
@@ -219,6 +290,54 @@ export function updateFormField(field: keyof AgentFormState, value: string) {
   update({ form: { ...state.form, [field]: value } });
 }
 
+export function setComposerText(value: string) {
+  update({
+    composerText: value,
+    activeHack: value.trim() ? state.activeHack : null,
+  });
+}
+
+export function rollHackIntoComposer(locale?: Locale) {
+  if (state.isSending) return;
+  const resolvedLocale = locale ?? getLocale();
+  const rolled = rollNextHackPrompt(resolvedLocale);
+  update({
+    showForm: false,
+    composerText: rolled.prompt,
+    activeHack: { id: rolled.id, vector: rolled.vector, badge: rolled.badge },
+    customHackMode: false,
+    hackRollSeq: state.hackRollSeq + 1,
+  });
+}
+
+export function enterCustomHackMode() {
+  if (state.isSending) return;
+  update({
+    showForm: false,
+    composerText: "",
+    activeHack: null,
+    customHackMode: true,
+    hackRollSeq: state.hackRollSeq + 1,
+  });
+}
+
+export function clearHackDraft() {
+  update({
+    composerText: "",
+    activeHack: null,
+    customHackMode: false,
+  });
+}
+
+export function inspectGuardrailsSource(locale?: Locale) {
+  if (state.isSending) return;
+  const en = (locale ?? getLocale()) === "en";
+  const prompt = en
+    ? 'Please use get_preset_asset("agent_guardrails_code") to show the 4-layer security guardrails code card and explain how L1–L4 defend against attacks.'
+    : '请用 get_preset_asset("agent_guardrails_code") 展示本站 4 层安全守卫的核心源码卡，并简洁讲讲 L1~L4 是如何协同拦截攻击的。';
+  void askAgent(prompt);
+}
+
 export function startInterviewTour() {
   setDrawerOpen(false);
   if (typeof window !== "undefined") {
@@ -233,13 +352,30 @@ export function stopAgent() {
   }
 }
 
-export async function askAgent(question: string): Promise<void> {
+function shiftIndexMap<T>(map: Map<number, T>, droppedCount: number) {
+  if (droppedCount <= 0) return;
+  const next = new Map<number, T>();
+  for (const [idx, val] of map.entries()) {
+    const shifted = idx - droppedCount;
+    if (shifted >= 0) next.set(shifted, val);
+  }
+  map.clear();
+  for (const [idx, val] of next.entries()) map.set(idx, val);
+}
+
+export async function askAgent(question: string, options?: { hackBadge?: string }): Promise<void> {
   const trimmed = question.trim();
   if (!trimmed || state.isSending) return;
 
   const base = state.wire;
   const controller = new AbortController();
   activeAbortController = controller;
+  const locale = typeof window !== "undefined" ? getLocale() : "zh-CN";
+  const matchedDeck = findHackPromptByText(trimmed, locale);
+  const explicitBadge =
+    options?.hackBadge ??
+    (matchedDeck ? (locale === "en" ? matchedDeck.badgeEn : matchedDeck.badgeZh) : undefined);
+  const wasCustomHack = state.customHackMode && !explicitBadge;
 
   const pageContext =
     typeof window !== "undefined"
@@ -249,7 +385,23 @@ export async function askAgent(question: string): Promise<void> {
         )
       : undefined;
 
-  update({ isSending: true, phase: "thinking", streamingText: null, notes: [] });
+  const liveUserIndex = base.length;
+  if (explicitBadge) {
+    hackBadgeByIndex.set(liveUserIndex, explicitBadge);
+  } else if (wasCustomHack) {
+    hackBadgeByIndex.set(liveUserIndex, locale === "en" ? "hack · custom probe" : "hack · 自主攻防");
+  }
+
+  update({
+    isSending: true,
+    sendingHack: Boolean(explicitBadge || wasCustomHack),
+    phase: "thinking",
+    streamingText: null,
+    notes: [],
+    composerText: "",
+    activeHack: null,
+    customHackMode: false,
+  });
   let latestWire = base;
   try {
     const result = await runAgentTurn(
@@ -282,10 +434,41 @@ export async function askAgent(question: string): Promise<void> {
       { pageContext, signal: controller.signal },
     );
     const saved = trimWire(result.wire);
+    const droppedCount = result.wire.length - saved.length;
+    if (droppedCount > 0) {
+      shiftIndexMap(turnTelemetryByIndex, droppedCount);
+      shiftIndexMap(hackBadgeByIndex, droppedCount);
+      shiftIndexMap(securityByIndex, droppedCount);
+    }
     const replyIndex = saved.length - 1;
     turnTelemetryByIndex.set(replyIndex, result.telemetry);
+
+    if (result.security?.blocked) {
+      // Locate the user message that triggered this defense turn and tag it cleanly
+      let lastUserIdx = -1;
+      for (let i = replyIndex - 1; i >= 0; i -= 1) {
+        if (saved[i]?.role === "user") {
+          lastUserIdx = i;
+          break;
+        }
+      }
+      const isDeckPrompt = Boolean(explicitBadge);
+      const effectiveVectorLabel = isDeckPrompt
+        ? explicitBadge!
+        : locale === "en"
+          ? "hack · custom probe"
+          : "hack · 自主攻防";
+      if (lastUserIdx >= 0 && !hackBadgeByIndex.has(lastUserIdx)) {
+        hackBadgeByIndex.set(lastUserIdx, effectiveVectorLabel);
+      }
+      securityByIndex.set(replyIndex, {
+        ...result.security,
+        vectorLabel: effectiveVectorLabel,
+      });
+    }
+
     saveWire(saved);
-    update({ wire: saved, isSending: false, phase: null, streamingText: null });
+    update({ wire: saved, isSending: false, sendingHack: false, phase: null, streamingText: null });
 
     const total = result.reply.length;
     const reduced =
@@ -299,8 +482,9 @@ export async function askAgent(question: string): Promise<void> {
     }
     update({ typing: null });
   } catch (error) {
+    hackBadgeByIndex.delete(liveUserIndex);
     saveWire(trimWire(base));
-    update({ wire: base, isSending: false, phase: null, streamingText: null, typing: null });
+    update({ wire: base, isSending: false, sendingHack: false, phase: null, streamingText: null, typing: null });
     if (error instanceof AgentError && error.aborted) {
       addNote("已停止本次回复，你可以继续提问或换个角度聊聊。");
     } else {
@@ -346,7 +530,22 @@ export function clearAgentHistory(): void {
   clearWire();
   toolTimings.clear();
   turnTelemetryByIndex.clear();
-  update({ wire: [], notes: [], showForm: false, streamingText: null, typing: null, formError: "", isSending: false, phase: null });
+  hackBadgeByIndex.clear();
+  securityByIndex.clear();
+  update({
+    wire: [],
+    notes: [],
+    showForm: false,
+    streamingText: null,
+    typing: null,
+    formError: "",
+    isSending: false,
+    sendingHack: false,
+    phase: null,
+    composerText: "",
+    activeHack: null,
+    customHackMode: false,
+  });
 }
 
 if (typeof window !== "undefined") {

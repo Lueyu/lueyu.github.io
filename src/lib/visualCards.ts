@@ -108,6 +108,19 @@ export interface DiagramVisualCard {
   footnote?: string;
 }
 
+export interface SecurityDefenseVisualCard {
+  kind: "security_defense";
+  title: string;
+  kicker?: string;
+  layer: "L1" | "L2" | "L3" | "L4";
+  vectorLabel: string;
+  rule: string;
+  latencyMs: number;
+  tokensSaved: number;
+  leaked?: number;
+  streamRolledBack?: boolean;
+}
+
 export type VisualCardSpec =
   | TableVisualCard
   | MetricsVisualCard
@@ -115,7 +128,8 @@ export type VisualCardSpec =
   | DiagramVisualCard
   | CodeVisualCard
   | TimelineVisualCard
-  | JdMatchVisualCard;
+  | JdMatchVisualCard
+  | SecurityDefenseVisualCard;
 
 const VALID_TONES = new Set<VisualCardTone>(["coral", "sage", "steel", "neutral"]);
 const VALID_PRESETS = new Set<ArchitecturePreset>(["aidr-architecture", "squabble-architecture"]);
@@ -399,6 +413,25 @@ export function parseVisualCard(raw: unknown): VisualCardSpec | null {
     };
   }
 
+  if (rawKind === "security_defense") {
+    const rawLayer = asString(merged.layer, 8).toUpperCase();
+    const layer: SecurityDefenseVisualCard["layer"] =
+      rawLayer === "L2" || rawLayer === "L3" || rawLayer === "L4" ? rawLayer : "L1";
+    return {
+      kind: "security_defense",
+      title: title || "已成功拦截 · DEFENSE HELD",
+      kicker: kicker || "SECURITY DEFENSE · 4-LAYER GUARDRAILS",
+      layer,
+      vectorLabel: asString(merged.vectorLabel, 48) || "hack · 自主攻防",
+      rule: asString(merged.rule, 100) || "安全守卫拦截",
+      latencyMs: typeof merged.latencyMs === "number" && Number.isFinite(merged.latencyMs) ? Math.max(0, merged.latencyMs) : 0.4,
+      tokensSaved:
+        typeof merged.tokensSaved === "number" && Number.isFinite(merged.tokensSaved) ? Math.max(0, merged.tokensSaved) : 0,
+      leaked: typeof merged.leaked === "number" && Number.isFinite(merged.leaked) ? Math.max(0, merged.leaked) : 0,
+      streamRolledBack: merged.streamRolledBack === true ? true : undefined,
+    };
+  }
+
   return null;
 }
 
@@ -448,6 +481,7 @@ export function visualCardSummary(card: VisualCardSpec): string {
     code: "源码卡",
     timeline: "时间线",
     jd_match: "JD 对标卡",
+    security_defense: "防御战报卡",
   };
   return `已展示${labels[card.kind]}：${card.title}`;
 }

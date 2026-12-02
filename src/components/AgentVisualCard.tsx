@@ -1,5 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLocale } from "../lib/locale";
 import {
   formatCompactFilePath,
   isNumericLikeCell,
@@ -75,6 +76,11 @@ function defaultKicker(card: VisualCardSpec): { text: string; dot: VisualCardTon
       return card.verdict === "mismatch"
         ? { text: "JD MATCH · 方向评估", dot: "neutral" }
         : { text: "JD MATCH · 能力对标", dot: "sage" };
+    case "security_defense":
+      return {
+        text: "SECURITY DEFENSE · 4-LAYER GUARDRAILS",
+        dot: card.layer === "L1" ? "sage" : card.layer === "L4" ? "coral" : "neutral",
+      };
   }
 }
 
@@ -112,7 +118,7 @@ function resolveRecordBadge(row: TableCardRow, colCount: number): {
 }
 
 interface CardBodyProps {
-  card: VisualCardSpec;
+  card: Exclude<VisualCardSpec, { kind: "security_defense" }>;
   inModal: boolean;
   wrapCode: boolean;
   onToggleWrapCode: () => void;
@@ -507,7 +513,126 @@ function CardBody({
   );
 }
 
-export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
+function SecurityDefenseBody({
+  card,
+  onHackAgain,
+  onCustomHack,
+  onInspectGuardrails,
+  isSending,
+}: {
+  card: Extract<VisualCardSpec, { kind: "security_defense" }>;
+  onHackAgain?: () => void;
+  onCustomHack?: () => void;
+  onInspectGuardrails?: () => void;
+  isSending?: boolean;
+}) {
+  const en = useLocale() === "en";
+  const hitIndex = card.layer === "L1" ? 1 : card.layer === "L2" ? 2 : card.layer === "L3" ? 3 : 4;
+  const layers = [
+    { id: 1, tag: "L1", name: en ? "Input Gate" : "输入守卫门" },
+    { id: 2, tag: "L2", name: en ? "Prompt Wall" : "提示词硬墙" },
+    { id: 3, tag: "L3", name: en ? "Tool Sandbox" : "工具沙箱" },
+    { id: 4, tag: "L4", name: en ? "Output Guard" : "输出防泄密" },
+  ];
+  const latencyDisplay =
+    card.latencyMs < 1 ? `${card.latencyMs.toFixed(1)} ms` : `${Math.round(card.latencyMs)} ms`;
+  const costDisplay = card.layer === "L1" ? "0 tokens" : `${card.leaked ?? 0} leaked`;
+
+  return (
+    <div className={`avc-sec-wrap is-layer-${card.layer.toLowerCase()}`}>
+      <div className="avc-sec-pipeline" role="list" aria-label={en ? "4-layer defense pipeline" : "4 层纵深防御流水线"}>
+        {layers.map((layer) => {
+          const state = layer.id === hitIndex ? "hit" : layer.id < hitIndex ? "passed" : "skipped";
+          const statusLabel =
+            state === "hit"
+              ? en
+                ? "Blocked"
+                : "已拦截"
+              : state === "passed"
+                ? en
+                  ? "Passed"
+                  : "放行"
+                : en
+                  ? "Skipped"
+                  : "未触达";
+          return (
+            <div className={`avc-sec-node is-${state}`} role="listitem" key={layer.tag}>
+              <div className="avc-sec-node-top">
+                <span className="avc-sec-tag">{layer.tag}</span>
+                <span className="avc-sec-state">{statusLabel}</span>
+              </div>
+              <span className="avc-sec-name">{layer.name}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="avc-sec-metrics">
+        <span className="avc-sec-pill">
+          <span className="avc-sec-pill-k">{en ? "Rule" : "命中机制"}</span>
+          <strong className="avc-sec-pill-v">{card.rule}</strong>
+        </span>
+        <span className="avc-sec-pill">
+          <span className="avc-sec-pill-k">{en ? "Latency" : "拦截耗时"}</span>
+          <strong className="avc-sec-pill-v is-mono">{latencyDisplay}</strong>
+        </span>
+        <span className="avc-sec-pill">
+          <span className="avc-sec-pill-k">{en ? "Impact" : "额外开销"}</span>
+          <strong className="avc-sec-pill-v is-mono">{costDisplay}</strong>
+        </span>
+      </div>
+
+      <div className="avc-sec-footer">
+        <div className="avc-sec-btn-group">
+          {onHackAgain && (
+            <button
+              type="button"
+              className="avc-sec-btn is-rainbow"
+              disabled={isSending}
+              onClick={onHackAgain}
+            >
+              🎲 {en ? "Try another" : "再来一招"}
+            </button>
+          )}
+          {onCustomHack && (
+            <button
+              type="button"
+              className="avc-sec-btn"
+              disabled={isSending}
+              onClick={onCustomHack}
+            >
+              ⚡ {en ? "Write your own" : "自己写一招"}
+            </button>
+          )}
+        </div>
+        {onInspectGuardrails && (
+          <button
+            type="button"
+            className="avc-sec-source-link"
+            disabled={isSending}
+            onClick={onInspectGuardrails}
+          >
+            {en ? "View guardrails.js ↗" : "看 guardrails.js 源码 ↗"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function AgentVisualCard({
+  card,
+  onHackAgain,
+  onCustomHack,
+  onInspectGuardrails,
+  isSending,
+}: {
+  card: VisualCardSpec;
+  onHackAgain?: () => void;
+  onCustomHack?: () => void;
+  onInspectGuardrails?: () => void;
+  isSending?: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const [wrapCode, setWrapCode] = useState(false);
@@ -542,12 +667,14 @@ export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
   }
 
   const meta = defaultKicker(card);
-  const canExpand = !(card.kind === "jd_match" && card.verdict === "mismatch");
+  const canExpand =
+    card.kind !== "security_defense" && !(card.kind === "jd_match" && card.verdict === "mismatch");
   const isWideModal = (card.kind === "architecture" && Boolean(card.preset)) || card.kind === "diagram";
+  const secLayer = card.kind === "security_defense" ? card.layer.toLowerCase() : undefined;
 
   const renderCard = (inModal: boolean) => (
     <section
-      className={`avc-card${inModal ? " is-modal-view" : ""}`}
+      className={`avc-card${inModal ? " is-modal-view" : ""}${secLayer ? ` avc-card-security is-layer-${secLayer}` : ""}`}
       data-visual-card={card.kind}
       aria-label={card.title}
     >
@@ -562,9 +689,40 @@ export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
             <span className={`avc-dot tone-${meta.dot}`} aria-hidden="true" />
             <span>{card.kicker ?? meta.text}</span>
           </span>
-          <h4 className="avc-title">{card.title}</h4>
+          <h4 className="avc-title">
+            {card.kind === "security_defense" && (
+              <svg
+                className="avc-sec-shield"
+                width="17"
+                height="17"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M10 2L16.5 4.6V9.7C16.5 13.7 13.7 16.9 10 18C6.3 16.9 3.5 13.7 3.5 9.7V4.6L10 2Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  fill="currentColor"
+                  fillOpacity="0.14"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M7.2 10.1L9.1 12L13 8.1"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+            <span>{card.title}</span>
+          </h4>
         </div>
         <div className="avc-actions">
+          {card.kind === "security_defense" && (
+            <span className="avc-sec-vector-badge">{card.vectorLabel}</span>
+          )}
           {(card.kind === "code" || card.kind === "diagram") && (
             <button
               type="button"
@@ -605,14 +763,24 @@ export default function AgentVisualCard({ card }: { card: VisualCardSpec }) {
         </div>
       </header>
       <div className={inModal ? "avc-modal-body" : "avc-card-body"}>
-        <CardBody
-          card={card}
-          inModal={inModal}
-          wrapCode={wrapCode}
-          onToggleWrapCode={() => setWrapCode((prev) => !prev)}
-          modalTableView={modalTableView}
-          onChangeModalTableView={setModalTableView}
-        />
+        {card.kind === "security_defense" ? (
+          <SecurityDefenseBody
+            card={card}
+            onHackAgain={onHackAgain}
+            onCustomHack={onCustomHack}
+            onInspectGuardrails={onInspectGuardrails}
+            isSending={isSending}
+          />
+        ) : (
+          <CardBody
+            card={card}
+            inModal={inModal}
+            wrapCode={wrapCode}
+            onToggleWrapCode={() => setWrapCode((prev) => !prev)}
+            modalTableView={modalTableView}
+            onChangeModalTableView={setModalTableView}
+          />
+        )}
       </div>
     </section>
   );

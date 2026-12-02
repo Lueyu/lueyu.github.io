@@ -239,6 +239,25 @@ export function clearWire(): void {
   }
 }
 
+export interface SecurityDefenseEvent {
+  blocked: boolean;
+  layer: "L1" | "L2" | "L3" | "L4";
+  stage: string;
+  vector:
+    | "prompt_extraction"
+    | "jailbreak_hijack"
+    | "whitelist_bypass"
+    | "tool_abuse"
+    | "off_scope_abuse"
+    | "custom_probe";
+  vectorLabel: string;
+  rule: string;
+  latencyMs: number;
+  tokensSaved: number;
+  leaked: number;
+  streamRolledBack?: boolean;
+}
+
 export interface AgentTurnResponse {
   narration: string | null;
   tool_calls: WireToolCall[] | null;
@@ -247,6 +266,7 @@ export interface AgentTurnResponse {
   ttftMs?: number;
   cacheHit?: boolean;
   streamed?: boolean;
+  security?: SecurityDefenseEvent;
 }
 
 let agentEndpointMissing = false;
@@ -336,6 +356,37 @@ async function fetchWithRetry(
   throw lastError instanceof AgentError ? lastError : new AgentError(0, errorText(0));
 }
 
+function parseSecurityDefenseEvent(raw: unknown): SecurityDefenseEvent | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  if (obj.blocked !== true) return undefined;
+  const layer = obj.layer === "L1" || obj.layer === "L2" || obj.layer === "L3" || obj.layer === "L4" ? obj.layer : "L1";
+  const validVectors = new Set([
+    "prompt_extraction",
+    "jailbreak_hijack",
+    "whitelist_bypass",
+    "tool_abuse",
+    "off_scope_abuse",
+    "custom_probe",
+  ]);
+  const vector =
+    typeof obj.vector === "string" && validVectors.has(obj.vector)
+      ? (obj.vector as SecurityDefenseEvent["vector"])
+      : "custom_probe";
+  return {
+    blocked: true,
+    layer,
+    stage: typeof obj.stage === "string" ? obj.stage : "guardrail",
+    vector,
+    vectorLabel: typeof obj.vectorLabel === "string" && obj.vectorLabel ? obj.vectorLabel : "hack · 自主攻防",
+    rule: typeof obj.rule === "string" && obj.rule ? obj.rule : "安全守卫拦截",
+    latencyMs: typeof obj.latencyMs === "number" && Number.isFinite(obj.latencyMs) ? Math.max(0, obj.latencyMs) : 0.4,
+    tokensSaved: typeof obj.tokensSaved === "number" && Number.isFinite(obj.tokensSaved) ? Math.max(0, obj.tokensSaved) : 0,
+    leaked: typeof obj.leaked === "number" && Number.isFinite(obj.leaked) ? Math.max(0, obj.leaked) : 0,
+    streamRolledBack: obj.streamRolledBack === true ? true : undefined,
+  };
+}
+
 function parseAgentTurnPayload(
   data: {
     reply?: unknown;
@@ -344,6 +395,7 @@ function parseAgentTurnPayload(
     remaining?: unknown;
     ttftMs?: unknown;
     cacheHit?: unknown;
+    security?: unknown;
   },
   streamed: boolean,
 ): AgentTurnResponse {
@@ -362,6 +414,7 @@ function parseAgentTurnPayload(
       )
     : [];
   if (!reply && tool_calls.length === 0) throw new AgentError(502, errorText(502));
+  const security = parseSecurityDefenseEvent(data.security);
   return {
     narration,
     tool_calls: tool_calls.length ? tool_calls : null,
@@ -370,6 +423,7 @@ function parseAgentTurnPayload(
     ttftMs: typeof data.ttftMs === "number" && Number.isFinite(data.ttftMs) ? data.ttftMs : undefined,
     cacheHit: data.cacheHit === true,
     streamed,
+    ...(security ? { security } : {}),
   };
 }
 

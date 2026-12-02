@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useLocation } from "react-router";
 import {
   askAgent,
   clearAgentHistory,
+  clearHackDraft,
+  enterCustomHackMode,
+  inspectGuardrailsSource,
   openMessageForm,
   renderAgentBubbleText,
   retryAgentPrompt,
+  rollHackIntoComposer,
+  setComposerText,
   setDrawerOpen,
   setShowForm,
   startInterviewTour,
@@ -25,15 +30,16 @@ import "../agent-drawer.css";
 export default function AgentPanel() {
   const session = useAgentSession();
   const locale = useLocale();
+  const en = locale === "en";
   const location = useLocation();
   const copy = getSiteCopy(locale);
   const routeProfile = useMemo(
     () => getRouteAgentProfile(location.pathname, locale),
     [location.pathname, locale],
   );
-  const [input, setInput] = useState("");
   const threadRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const prevRollSeqRef = useRef(session.hackRollSeq);
 
   useEffect(() => {
     document.body.classList.toggle("agent-panel-open", session.drawerOpen);
@@ -58,6 +64,15 @@ export default function AgentPanel() {
   }, [session.drawerOpen]);
 
   useEffect(() => {
+    if (session.hackRollSeq !== prevRollSeqRef.current) {
+      prevRollSeqRef.current = session.hackRollSeq;
+      if (session.drawerOpen) {
+        inputRef.current?.focus({ preventScroll: true });
+      }
+    }
+  }, [session.hackRollSeq, session.drawerOpen]);
+
+  useEffect(() => {
     const thread = threadRef.current;
     if (thread && session.drawerOpen) {
       thread.scrollTop = thread.scrollHeight;
@@ -77,13 +92,17 @@ export default function AgentPanel() {
       stopAgent();
       return;
     }
-    const trimmed = input.trim();
+    const trimmed = session.composerText.trim();
     if (!trimmed) return;
-    setInput("");
-    void askAgent(trimmed);
+    const hackBadge = session.activeHack?.badge;
+    void askAgent(trimmed, hackBadge ? { hackBadge } : undefined);
   }
 
   function handleChipClick(chip: ContextualChip) {
+    if (chip.action === "hack") {
+      rollHackIntoComposer(locale);
+      return;
+    }
     if (chip.action === "tour") {
       startInterviewTour();
       return;
@@ -94,6 +113,12 @@ export default function AgentPanel() {
     }
     void askAgent(chip.prompt);
   }
+
+  const drawerPlaceholder = session.customHackMode
+    ? en
+      ? "⚡ Try writing your own prompt to break my 4-layer guardrails..."
+      : "⚡ 试试自己写一句 prompt 攻破我的 4 层守卫…"
+    : copy.agent.drawerPlaceholder;
 
   function handleClear() {
     if (!window.confirm(copy.agent.clearConfirm)) return;
@@ -197,7 +222,10 @@ export default function AgentPanel() {
             if (item.kind === "user") {
               return (
                 <div className="drawer-row drawer-row-user" key={item.key}>
-                  <p className="drawer-bubble drawer-bubble-user">{item.text}</p>
+                  <div className="chat-user-col">
+                    {item.hackBadge && <span className="chat-hack-badge">{item.hackBadge}</span>}
+                    <p className="drawer-bubble drawer-bubble-user">{item.text}</p>
+                  </div>
                 </div>
               );
             }
@@ -215,7 +243,16 @@ export default function AgentPanel() {
               );
             }
             if (item.kind === "card") {
-              return <AgentVisualCard card={item.card} key={item.key} />;
+              return (
+                <AgentVisualCard
+                  card={item.card}
+                  key={item.key}
+                  onHackAgain={() => rollHackIntoComposer(locale)}
+                  onCustomHack={enterCustomHackMode}
+                  onInspectGuardrails={() => inspectGuardrailsSource(locale)}
+                  isSending={session.isSending}
+                />
+              );
             }
             const shownText = renderAgentBubbleText(item, session.typing);
             return (
@@ -262,13 +299,20 @@ export default function AgentPanel() {
 
           {showTypingDots && (
             <div className="drawer-row drawer-row-agent">
-              <div className="drawer-bubble drawer-bubble-agent" aria-label={copy.agent.statusThinking}>
-                <span className="modern-typing-dots">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </div>
+              {session.sendingHack ? (
+                <div className="chat-shield-scan" role="status" aria-live="polite">
+                  <span className="chat-shield-scan-dot" aria-hidden="true" />
+                  <span>{en ? "🛡️ Scanning across 4-layer guardrails..." : "🛡️ 正在通过 4 层安全守卫链路检测…"}</span>
+                </div>
+              ) : (
+                <div className="drawer-bubble drawer-bubble-agent" aria-label={copy.agent.statusThinking}>
+                  <span className="modern-typing-dots">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
@@ -330,22 +374,65 @@ export default function AgentPanel() {
 
         {!session.showForm && (
           <div className="drawer-quick-strip" aria-label="快捷提问与可视化卡片">
-            {routeProfile.chips.map((chip) => (
-              <button
-                type="button"
-                key={chip.id}
-                className="drawer-chip"
-                disabled={session.isSending}
-                onClick={() => handleChipClick(chip)}
-              >
-                <span>{chip.label}</span>
-              </button>
-            ))}
+            {routeProfile.chips.map((chip) => {
+              const isShowcase = chip.variant === "showcase";
+              return (
+                <button
+                  type="button"
+                  key={chip.id}
+                  className={
+                    isShowcase
+                      ? `drawer-chip showcase-hack-chip${session.activeHack ? " is-rolled" : ""}`
+                      : "drawer-chip"
+                  }
+                  disabled={session.isSending}
+                  onClick={() => handleChipClick(chip)}
+                  title={
+                    isShowcase
+                      ? en
+                        ? "Click to load a hack prompt into the input; click again to swap"
+                        : "点击填入一条攻击测试题，再次点击换一招"
+                      : undefined
+                  }
+                >
+                  {isShowcase && (
+                    <svg className="showcase-sparkle" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="gemini-sparkle-drawer" x1="0" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#4285f4" />
+                          <stop offset="50%" stopColor="#8b5cf6" />
+                          <stop offset="100%" stopColor="#ef735d" />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        d="M8 1C8.35 4.85 11.15 7.65 15 8C11.15 8.35 8.35 11.15 8 15C7.65 11.15 4.85 8.35 1 8C4.85 7.65 7.65 4.85 8 1Z"
+                        fill="url(#gemini-sparkle-drawer)"
+                      />
+                    </svg>
+                  )}
+                  <span>{chip.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {!session.showForm && session.activeHack && (
+          <div className="hack-preview-strip is-drawer" role="status">
+            <div className="hack-preview-left">
+              <span className="hack-preview-tag">{session.activeHack.badge}</span>
+              <span className="hack-preview-hint">
+                {en ? "Click chip to swap" : "再点标签换招"}
+              </span>
+            </div>
+            <button type="button" className="hack-preview-clear" onClick={clearHackDraft}>
+              × {en ? "Clear" : "清空"}
+            </button>
           </div>
         )}
 
         <form
-          className="agent-drawer-compose"
+          className={`agent-drawer-compose${session.activeHack ? " is-hack-filled" : ""}${session.customHackMode ? " is-custom-hack" : ""}`}
           onSubmit={(event) => {
             event.preventDefault();
             handleSend();
@@ -354,19 +441,19 @@ export default function AgentPanel() {
           <input
             ref={inputRef}
             type="text"
-            value={input}
+            value={session.composerText}
             maxLength={2000}
             disabled={session.isSending}
-            placeholder={copy.agent.drawerPlaceholder}
-            onChange={(event) => setInput(event.target.value)}
+            placeholder={drawerPlaceholder}
+            onChange={(event) => setComposerText(event.target.value)}
           />
           {session.isSending ? (
             <button
               type="button"
               className="agent-drawer-send is-stop"
               onClick={stopAgent}
-              aria-label={locale === "en" ? "Stop generating" : "停止生成"}
-              title={locale === "en" ? "Stop" : "停止生成"}
+              aria-label={en ? "Stop generating" : "停止生成"}
+              title={en ? "Stop" : "停止生成"}
             >
               ■
             </button>
@@ -374,7 +461,7 @@ export default function AgentPanel() {
             <button
               type="submit"
               className="agent-drawer-send"
-              disabled={!input.trim()}
+              disabled={!session.composerText.trim()}
               aria-label={copy.agent.sendLabel}
             >
               ↑

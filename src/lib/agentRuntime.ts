@@ -5,6 +5,7 @@ import {
   sanitizeWireForServer,
   synthesizeReplyFromWire,
   type AgentTurnResponse,
+  type SecurityDefenseEvent,
   type ToolResult,
   type WireMessage,
   type WireToolCall,
@@ -38,6 +39,7 @@ export interface TurnResult {
   reply: string;
   telemetry: TurnTelemetry;
   streamed?: boolean;
+  security?: SecurityDefenseEvent;
 }
 
 export interface RuntimeDeps {
@@ -207,7 +209,9 @@ export async function runAgentTurn(
     }
 
     hooks.onStreamDelta?.("");
-    finalStreamed = streamedThisRound || Boolean(response.streamed);
+    const security = response.security?.blocked ? response.security : undefined;
+    // If L4 output guard rolled back a streamed response, ensure the safe replacement renders cleanly
+    finalStreamed = security?.streamRolledBack ? false : streamedThisRound || Boolean(response.streamed);
     let reply = response.reply?.trim() ?? "";
     if (!reply) {
       try {
@@ -225,6 +229,7 @@ export async function runAgentTurn(
       wire,
       reply,
       streamed: finalStreamed,
+      ...(security ? { security } : {}),
       telemetry: {
         elapsedMs: Date.now() - startedAt,
         toolCount: totalToolCount,
