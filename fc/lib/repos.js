@@ -333,6 +333,19 @@ async function readGithubFile(source, relPath) {
   return result;
 }
 
+const SENSITIVE_PATH_ALLOW_RE = /(^|\/)\.?env\.(example|sample|template)$/i;
+const SENSITIVE_PATH_DENY_RE =
+  /((^|\/)\.env($|\.))|(\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk)$)|((^|\/)(id_rsa|id_ed25519|id_dsa|authorized_keys|known_hosts|\.npmrc|\.pypirc|\.netrc|\.htpasswd|passwd|shadow)(\.|$))|((^|\/)\.git(\/|$))|((^|\/)(secrets?|credentials?|private[_-]?keys?|api[_-]?keys?)\.(json|ya?ml|toml|ini|txt|env|js|ts|py)$)|(^\/?(etc|proc|var|root|home)\/)|((^|\/)fc\/lib\/prompts\.js$)/i;
+
+function isSensitiveRepoPath(rawPath) {
+  const cleaned = String(rawPath ?? "").replace(/\\/g, "/").trim();
+  if (!cleaned || cleaned.includes("\0") || cleaned.includes("..") || /^[a-zA-Z]:/.test(cleaned) || cleaned.startsWith("/")) {
+    return true;
+  }
+  if (SENSITIVE_PATH_ALLOW_RE.test(cleaned)) return false;
+  return SENSITIVE_PATH_DENY_RE.test(cleaned);
+}
+
 async function executeServerTool(name, args) {
   const repo = typeof args.repo === "string" ? args.repo : "";
   const source = resolveRepoSource(repo);
@@ -370,9 +383,12 @@ async function executeServerTool(name, args) {
     return listed;
   }
   if (name === "read_repo_file") {
-    const relPath = typeof args.path === "string" ? args.path.replace(/^[/\\]+/, "") : "";
+    const rawPath = typeof args.path === "string" ? args.path.trim() : "";
+    const relPath = rawPath.replace(/^[/\\]+/, "");
     if (!source) return { ok: false, summary: `不认识仓库 ${repo || "(空)"}`, data: { error: "unknown repo", repos: REPO_SLUGS } };
-    if (!relPath || relPath.includes("..")) return { ok: false, summary: "路径不合法" };
+    if (!rawPath || isSensitiveRepoPath(rawPath) || isSensitiveRepoPath(relPath)) {
+      return { ok: false, summary: "路径或敏感文件已被安全沙箱拦截", data: { error: "blocked_sensitive_path", layer: "L3" } };
+    }
     const digestHit = readPublicDigestFile(source, relPath);
     if (digestHit) return digestHit;
     if (source.snapshotDir && hasLocalSnapshot(source.snapshotDir)) {
@@ -386,6 +402,7 @@ async function executeServerTool(name, args) {
 module.exports = {
   REPO_SOURCES,
   PUBLIC_REPO_DIGESTS,
+  isSensitiveRepoPath,
   resolveRepoSource,
   scoreRepoFilePriority,
   executeServerTool,

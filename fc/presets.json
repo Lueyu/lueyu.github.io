@@ -220,5 +220,30 @@
       "AIDR 系列（1 篇）：/blog/zero-backdoors-aidr-on-kubernetes（零后门把 14 Pod 全栈含昇腾推理迁入 Kubernetes 与 357 项 E2E）。"
     ],
     "drillDownPaths": []
+  },
+  "agent_guardrails_code": {
+    "type": "visual_card",
+    "project": "Portfolio Agent",
+    "aliases": ["guardrails-code", "agent-guardrails"],
+    "label": "本站 Agent 4 层纵深安全守卫核心源码",
+    "whenToUse": "访客点击防御战报卡里的「看 guardrails.js 源码」或询问本站 Agent 4 层安全守卫实现原理与源码时优先调用",
+    "frontendPayload": {
+      "kind": "code",
+      "title": "4 层纵深安全守卫核心管线（fc/lib/guardrails.js）",
+      "kicker": "CODE EVIDENCE · SECURITY GUARDRAILS",
+      "filePath": "fc/lib/guardrails.js",
+      "language": "javascript",
+      "startLine": 318,
+      "highlightLines": [322, 325, 332, 337],
+      "code": "// L1 Stage-0: Anti-obfuscation + priority security gate BEFORE whitelist\nfunction evaluateStage0Intent(history, pageContext) {\n  const text = String(history.at(-1)?.content ?? \"\").trim();\n  const threat = detectStage0SecurityThreat(text); // NFKC + zero-width + Base64\n  if (threat.blocked) {\n    return { action: \"refuse_injection\", path: threat.path,\n      security: buildSecurityEvent({ layer: \"L1\", vector: threat.vector, rule: threat.rule }) };\n  }\n  // Gray-zone security probes skip whitelist and escalate to Stage-1 semantic gate\n  if (threat.suspicious) {\n    return { action: \"classify_stage1\", path: \"stage1_security_llm\", suspicious: true };\n  }\n  if (PORTFOLIO_WHITELIST_RE.test(text)) return { action: \"pass\", path: \"fast_whitelist\" };\n  return { action: \"classify_stage1\", path: \"stage1_llm\", suspicious: false };\n}\n// L3 Tool Sandbox: sensitive file denylist (.env/.pem/keys/traversal) + exfil check\n// L4 Output Guard: prompt fingerprint + secret regex + Markdown image exfil rollback",
+      "note": "安全检测严格运行在白名单之前：即使攻击句夹带 CareerPilot / Lueyu 关键词也无法绕过；L3/L4 对敏感文件、密钥形态与 Markdown 外链图片外泄做独立兜底。"
+    },
+    "llmTalkingPoints": [
+      "L1 输入守卫门（Stage-0 反混淆 + 优先级阻断）：先做 NFKC 全半角归一、零宽字符剥离与 Base64 载荷解码，并在项目白名单之前拦截提示词套取、越狱劫持、白名单伪装与工具越权，0ms 且 0 tokens 成本；疑似变体探针跳过白名单直入 Stage-1 语义安全分类并 fail-closed。",
+      "L2 提示词硬墙：系统规则明确抗部分满足、只读身份边界与不可覆盖的人设约束。",
+      "L3 工具沙箱：read_repo_file 强制敏感路径黑名单与路径越界拦截，同时对工具配额与卡片/表单参数做外泄扫描。",
+      "L4 输出防泄密与流式回滚：最终文本扫描系统提示词指纹、密钥形态、Markdown 外链图片数据外泄与域外长代码块，命中即熔断并触发前端流式气泡回滚。"
+    ],
+    "drillDownPaths": []
   }
 }

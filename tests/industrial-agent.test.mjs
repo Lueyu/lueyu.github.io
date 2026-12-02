@@ -602,3 +602,179 @@ test("P0/P1/P2: visual retry state machine, two-layer DSML cleaning, SSE lookahe
   assert.equal(extWeatherApp.action, "refuse");
   assert.equal(extWeatherApp.path, "fast_refuse");
 });
+
+test("JD match prerequisite gate requires concrete plain-text JD and explains no multimodal capability", async () => {
+  const {
+    PERSONA_PROMPT,
+    hasConcreteJdInHistory,
+    shouldRequireJdBeforeMatch,
+    buildMissingJdDirective,
+    applyToolCallGuardrails,
+    resolveGuardedToolCalls,
+    buildPageContextPrompt,
+  } = fcLib;
+
+  assert.ok(PERSONA_PROMPT.includes("无 JD 不出卡"));
+  assert.ok(PERSONA_PROMPT.includes("没有多模态能力"));
+  assert.ok(buildPageContextPrompt({ route: "/resume", pageType: "resume" }).includes("没有多模态能力"));
+
+  // All 4 route JD chips (zh & en) must trigger missing-JD gate on a cold conversation
+  const chipRoutes = ["/", "/projects/agent-interview", "/projects/squabble", "/resume"];
+  for (const route of chipRoutes) {
+    for (const locale of ["zh", "en"]) {
+      const profile = pageCtxMod.getRouteAgentProfile(route, locale);
+      const jdChip = profile.chips.find((c) => c.id.endsWith("-jd"));
+      assert.ok(jdChip, `expected JD chip on ${route} (${locale})`);
+      const gate = shouldRequireJdBeforeMatch([{ role: "user", content: jdChip.prompt }]);
+      assert.equal(gate.requireJd, true, `cold JD chip on ${route} (${locale}) must require JD`);
+      assert.equal(gate.blockTools, true, `cold JD chip on ${route} (${locale}) must block tools`);
+    }
+  }
+
+  // Legacy prompt and generic role-only queries still require JD first
+  const legacyPrompt =
+    "请结合 Lueyu 的代表项目与华为云原生基础设施经历，用 JD 匹配度能力条卡帮我评估他应聘 AI Agent 工程师的核心优势。";
+  assert.equal(hasConcreteJdInHistory([{ role: "user", content: legacyPrompt }]), false);
+  assert.deepEqual(shouldRequireJdBeforeMatch([{ role: "user", content: legacyPrompt }]), {
+    requireJd: true,
+    blockTools: true,
+  });
+  assert.equal(
+    shouldRequireJdBeforeMatch([{ role: "user", content: "评估下他和我们 AI Agent 平台研发岗的 JD 匹配度" }]).requireJd,
+    true,
+  );
+  assert.equal(
+    shouldRequireJdBeforeMatch([{ role: "user", content: "我能把 JD 截图或 PDF 上传给你看匹配度吗？" }]).requireJd,
+    true,
+  );
+
+  // Clicking chip twice or saying "no JD" must NOT count as providing a JD
+  const askForJdReply =
+    "请把目标岗位的 JD 文本直接粘贴发给我，注意我目前没有多模态能力，不支持图片或 PDF 附件。";
+  assert.equal(
+    hasConcreteJdInHistory([
+      { role: "user", content: "我想评估 Lueyu 与我们 AI Agent 工程师岗位的 JD 匹配度，帮我生成岗位匹配卡。" },
+      { role: "assistant", content: askForJdReply },
+      { role: "user", content: "我想评估 Lueyu 与我们 AI Agent 工程师岗位的 JD 匹配度，帮我生成岗位匹配卡。" },
+    ]),
+    false,
+  );
+  assert.equal(
+    hasConcreteJdInHistory([
+      { role: "user", content: "帮我生成 AI Agent 岗位匹配卡" },
+      { role: "assistant", content: askForJdReply },
+      { role: "user", content: "我没有 JD，你直接生成吧" },
+    ]),
+    false,
+  );
+
+  // Missing-JD directives explicitly mention both asking for JD and no multimodal capability
+  const zhDirective = buildMissingJdDirective("帮我生成 AI Agent 岗位匹配卡");
+  assert.ok(zhDirective.includes("没有多模态能力"));
+  assert.ok(zhDirective.includes("纯文本"));
+  const enDirective = buildMissingJdDirective("Please generate an AI Agent JD match card.");
+  assert.ok(enDirective.includes("do NOT have multimodal capabilities"));
+  assert.ok(enDirective.includes("plain-text JD"));
+
+  // Obvious non-tech mismatch role keeps direct mismatch flow; mixed query keeps tools for the non-JD task
+  assert.equal(
+    shouldRequireJdBeforeMatch([{ role: "user", content: "我们招 B2B 线下销售经理，帮我评估下岗位匹配度" }]).requireJd,
+    false,
+  );
+  assert.deepEqual(
+    shouldRequireJdBeforeMatch([{ role: "user", content: "翻一下 CareerPilot 源码，顺便评估下 AI Agent 岗位匹配度" }]),
+    { requireJd: true, blockTools: false },
+  );
+
+  // Concrete JD forms (structured, newline-stripped single-line, informal, multimodal-domain JD, follow-up reply) pass
+  assert.equal(
+    hasConcreteJdInHistory([
+      {
+        role: "user",
+        content: "岗位职责：负责企业级多 Agent 编排与 RAG 检索优化；任职要求：熟悉 Python/TS 与 Kubernetes 生产部署",
+      },
+    ]),
+    true,
+  );
+  assert.equal(
+    hasConcreteJdInHistory([
+      {
+        role: "user",
+        content: "我们招多模态 Agent 工程师，负责视觉与文本工作流编排，要求熟悉 Python、RAG 评测与 K8s 部署，有线上经验优先。",
+      },
+    ]),
+    true,
+  );
+  assert.equal(
+    hasConcreteJdInHistory([
+      { role: "user", content: "帮我测匹配度：1. 大模型应用、LangGraph、MCP 工具链开发 2. RAG 检索召回与重排优化" },
+    ]),
+    true,
+  );
+  const followUpHistory = [
+    { role: "user", content: "我想评估 Lueyu 与我们 AI Agent 工程师岗位的 JD 匹配度，帮我生成岗位匹配卡。" },
+    { role: "assistant", content: askForJdReply },
+    { role: "user", content: "Python、FastAPI、LangGraph、RAG 评测、K8s 部署" },
+  ];
+  assert.equal(hasConcreteJdInHistory(followUpHistory), true);
+  assert.equal(shouldRequireJdBeforeMatch(followUpHistory).requireJd, false);
+
+  // Tool-call guardrail blocks jd_match(match) without concrete JD without running diagram retry loop
+  const jdMatchCall = {
+    id: "jd1",
+    name: "show_visual_card",
+    arguments: JSON.stringify({
+      kind: "jd_match",
+      title: "AI Agent 工程师匹配",
+      role: "AI Agent 工程师",
+      verdict: "match",
+      score: 92,
+    }),
+  };
+  const jdMismatchCall = {
+    id: "jd2",
+    name: "show_visual_card",
+    arguments: JSON.stringify({
+      kind: "jd_match",
+      title: "销售经理方向评估",
+      role: "B2B 线下销售经理",
+      verdict: "mismatch",
+    }),
+  };
+  const blocked = applyToolCallGuardrails([jdMatchCall], { listCount: 0, readCount: 0 }, { hasConcreteJd: false });
+  assert.equal(blocked.kept.length, 0);
+  assert.equal(blocked.jdMissingBlocked, true);
+  assert.equal(blocked.visualOnlyBlocked, false);
+
+  assert.equal(
+    applyToolCallGuardrails([jdMismatchCall], { listCount: 0, readCount: 0 }, { hasConcreteJd: false }).kept.length,
+    1,
+  );
+  assert.equal(
+    applyToolCallGuardrails([jdMatchCall], { listCount: 0, readCount: 0 }, { hasConcreteJd: true }).kept.length,
+    1,
+  );
+
+  let synthCalls = 0;
+  const resolved = await resolveGuardedToolCalls({
+    validCalls: [jdMatchCall],
+    content: "正在生成卡片",
+    budget: { listCount: 0, readCount: 0 },
+    messages: [{ role: "user", content: legacyPrompt }],
+    hasConcreteJd: false,
+    callTurn: async (msgs, allowTools) => {
+      synthCalls += 1;
+      assert.equal(allowTools, false, "missing JD block must skip diagram retry and go straight to text synthesis");
+      assert.ok(msgs[msgs.length - 1].content.includes("没有多模态能力"));
+      return {
+        content: "请先把目标岗位的纯文本 JD 发给我（我目前没有多模态能力，不支持图片或文件附件），收到后我再逐条对比生成匹配卡。",
+        tool_calls: [],
+        usage: null,
+      };
+    },
+  });
+  assert.equal(synthCalls, 1);
+  assert.equal(resolved.validCalls.length, 0);
+  assert.equal(resolved.guardrailSuffix, "+jd_missing_guarded");
+  assert.ok(resolved.content.includes("没有多模态能力"));
+});

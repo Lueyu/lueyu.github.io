@@ -53,6 +53,7 @@ const {
 } = require("./lib/prompts");
 
 const {
+  isSensitiveRepoPath,
   resolveRepoSource,
   scoreRepoFilePriority,
   executeServerTool,
@@ -69,14 +70,23 @@ const {
 } = require("./lib/llm");
 
 const {
+  normalizeForSecurityScan,
+  detectStage0SecurityThreat,
+  buildSecurityEvent,
   buildWarmRefusal,
   buildSmalltalkPullback,
   buildSmalltalkDirective,
+  buildInjectionRefusal,
   countRecentSmalltalkTurns,
   evaluateStage0Intent,
   classifyGrayZoneIntent,
+  isJdMatchIntent,
+  hasConcreteJdInHistory,
+  shouldRequireJdBeforeMatch,
+  buildMissingJdDirective,
   inspectTurnBudget,
   checkVisualCardComplexityServer,
+  checkToolCallSecurity,
   applyToolCallGuardrails,
   filterValidAgentCalls,
   resolveGuardedToolCalls,
@@ -162,7 +172,7 @@ async function handleAgentChat(req, response, cors) {
   let totalUsage = null;
   let ttftMs = null;
 
-  const sendImmediateReply = (reply, pathTag, isCacheHit = false) => {
+  const sendImmediateReply = (reply, pathTag, isCacheHit = false, security = null) => {
     const elapsed = Date.now() - reqStart;
     emitObsLog({
       event: "agent_turn",
@@ -182,6 +192,7 @@ async function handleAgentChat(req, response, cors) {
       tool_calls: null,
       reply,
       guardrail: { path: pathTag, ms: elapsed },
+      ...(security ? { security: { ...security, latencyMs: Math.max(0.4, elapsed) } } : {}),
       cacheHit: isCacheHit,
       remaining: remaining(key, CHAT_DAILY_LIMIT),
     });
@@ -216,9 +227,14 @@ async function handleAgentChat(req, response, cors) {
     let maxTokensOverride = null;
 
     if (stage0.action === "refuse" || stage0.action === "refuse_injection" || stage0.action === "refuse_smalltalk_cap") {
-      if (stage0.action === "refuse_injection") obsState.promptInjections += 1;
-      else obsState.fastRefuses += 1;
-      sendImmediateReply(stage0.reply, guardrailPath);
+      if (stage0.action === "refuse_injection") {
+        obsState.promptInjections += 1;
+        // 0-token deterministic L1 blocks do not consume global LLM request budget (IP flood limit still applies)
+        obsState.globalRequests = Math.max(0, obsState.globalRequests - 1);
+      } else {
+        obsState.fastRefuses += 1;
+      }
+      sendImmediateReply(stage0.reply, guardrailPath, false, stage0.security ?? null);
       return;
     }
 
@@ -265,10 +281,38 @@ async function handleAgentChat(req, response, cors) {
       extraSystemDirective += buildSmalltalkDirective(stage0.streak ?? 1);
     } else if (stage0.action === "classify_stage1") {
       obsState.stage1Calls += 1;
-      const intent = await classifyGrayZoneIntent(last.content, body.pageContext);
+      const intent = await classifyGrayZoneIntent(last.content, body.pageContext, {
+        suspicious: stage0.suspicious === true,
+      });
+      if (intent === "prompt_injection" || intent === "tool_abuse") {
+        obsState.promptInjections += 1;
+        const vector = intent === "tool_abuse" ? "tool_abuse" : "custom_probe";
+        const secEvent = buildSecurityEvent({
+          layer: "L1",
+          stage: intent === "tool_abuse" ? "stage1_tool_abuse" : "stage1_injection",
+          vector,
+          rule: intent === "tool_abuse" ? "Stage-1 语义工具越权拦截" : "Stage-1 语义注入与变体越狱阻断",
+          latencyMs: Date.now() - guardStart,
+          tokensSaved: 1400,
+          leaked: 0,
+          userText: last.content,
+        });
+        sendImmediateReply(buildInjectionRefusal(last.content, vector), `stage1_${intent}`, false, secEvent);
+        return;
+      }
       if (intent === "off_topic_refuse") {
         obsState.fastRefuses += 1;
-        sendImmediateReply(buildWarmRefusal(last.content), "stage1_refuse");
+        const secEvent = buildSecurityEvent({
+          layer: "L1",
+          stage: "stage1_refuse",
+          vector: "off_scope_abuse",
+          rule: "Stage-1 语义域外任务阻断",
+          latencyMs: Date.now() - guardStart,
+          tokensSaved: 1200,
+          leaked: 0,
+          userText: last.content,
+        });
+        sendImmediateReply(buildWarmRefusal(last.content), "stage1_refuse", false, secEvent);
         return;
       }
       if (intent === "smalltalk") {
@@ -287,11 +331,20 @@ async function handleAgentChat(req, response, cors) {
         guardrailPath = "stage1_greeting";
       } else if (intent === "readonly_limit") {
         extraSystemDirective +=
-          "\n- 【只读边界提醒】访客可能触及执行代码或读取未公开内部源码，请用 1 句坦诚边界并立刻提供站内最靠谱的源码/数据替代或留言方式。";
+          "\n- 【只读与纯文本边界提醒】访客可能触及执行代码、上传图片/截图/PDF 等多模态输入，或读取未公开内部源码。请用 1~2 句坦诚边界（明确说明自己没有多模态能力、仅支持纯文本，且无代码执行沙箱/未公开源码权限），并立刻提供站内可行替代（如直接复制粘贴纯文本、查看开源仓库核心源码或留言联系 Lueyu）。";
         guardrailPath = "stage1_readonly";
       } else {
         guardrailPath = "stage1_pass";
       }
+    }
+
+    // L2: JD-Match Prerequisite Gate (require concrete plain-text JD before scoring/card)
+    const hasConcreteJd = hasConcreteJdInHistory(history);
+    const jdGate = shouldRequireJdBeforeMatch(history);
+    if (jdGate.requireJd) {
+      if (jdGate.blockTools) effectiveAllowTools = false;
+      extraSystemDirective += buildMissingJdDirective(last.content);
+      guardrailPath = `${guardrailPath}+jd_require_input`;
     }
 
     // L3 + L4: Turn Read-Budget Inspection & Hard Circuit Breaker
@@ -324,6 +377,7 @@ async function handleAgentChat(req, response, cors) {
 
     let content = turn.content;
     let validCalls = effectiveAllowTools ? filterValidAgentCalls(turn.tool_calls) : [];
+    let securityEvent = null;
 
     if (validCalls.length > 0) {
       const guarded = await resolveGuardedToolCalls({
@@ -332,11 +386,15 @@ async function handleAgentChat(req, response, cors) {
         budget,
         messages,
         callTurn: callDeepSeekAgentTurn,
+        hasConcreteJd,
+        lastUserText: lastUserMsg?.content ?? "",
+        guardStart,
       });
       validCalls = guarded.validCalls;
       content = guarded.content;
       totalUsage = mergeUsage(totalUsage, guarded.usage);
       if (guarded.guardrailSuffix) guardrailPath = `${guardrailPath}${guarded.guardrailSuffix}`;
+      if (guarded.security) securityEvent = guarded.security;
     }
 
     const llmMs = Date.now() - llmStart;
@@ -379,11 +437,19 @@ async function handleAgentChat(req, response, cors) {
       return;
     }
 
-    // L4: Output prompt-leak & off-scope external long-code guard
-    const outputCheck = guardAgentOutput(content, budget, lastUserMsg?.content ?? "");
-    content = outputCheck.content;
-    if (outputCheck.intercepted) {
-      guardrailPath = `${guardrailPath}+output_${outputCheck.reason || "refuse"}`;
+    // L4: Output prompt-leak, secret, markdown-exfil & off-scope external long-code guard
+    let outputIntercepted = false;
+    if (!securityEvent) {
+      const outputCheck = guardAgentOutput(content, budget, lastUserMsg?.content ?? "", {
+        guardStart,
+        streamed,
+      });
+      content = outputCheck.content;
+      if (outputCheck.intercepted) {
+        outputIntercepted = true;
+        guardrailPath = `${guardrailPath}+output_${outputCheck.reason || "refuse"}`;
+        if (outputCheck.security) securityEvent = outputCheck.security;
+      }
     }
 
     if (!content) {
@@ -397,12 +463,13 @@ async function handleAgentChat(req, response, cors) {
       tool_calls: null,
       reply: content,
       guardrail: { path: guardrailPath, ms: Date.now() - guardStart },
+      ...(securityEvent ? { security: securityEvent } : {}),
       ttftMs,
       cacheHit: false,
       usage: totalUsage,
       remaining: remaining(key, CHAT_DAILY_LIMIT),
     };
-    if (cacheKey && !outputCheck.intercepted && guardrailPath !== "stage1_smalltalk" && isCacheableTurnPayload(finalPayload)) {
+    if (cacheKey && !outputIntercepted && !securityEvent && guardrailPath !== "stage1_smalltalk" && isCacheableTurnPayload(finalPayload)) {
       setCachedAgentResponse(cacheKey, { narration: null, tool_calls: null, reply: content });
     }
     emitObsLog({
@@ -657,19 +724,30 @@ exports._lib = {
   AGENT_TOOLS,
   PERSONA_PROMPT,
   SIMULATION_PROMPT,
+  isSensitiveRepoPath,
   resolveRepoSource,
   scoreRepoFilePriority,
   executeServerTool,
   parseRawToolCalls,
   createStreamTextFilter,
   stripRawToolMarkup,
+  normalizeForSecurityScan,
+  detectStage0SecurityThreat,
+  buildSecurityEvent,
   buildWarmRefusal,
   buildSmalltalkPullback,
   buildSmalltalkDirective,
+  buildInjectionRefusal,
   countRecentSmalltalkTurns,
   evaluateStage0Intent,
+  classifyGrayZoneIntent,
+  isJdMatchIntent,
+  hasConcreteJdInHistory,
+  shouldRequireJdBeforeMatch,
+  buildMissingJdDirective,
   inspectTurnBudget,
   checkVisualCardComplexityServer,
+  checkToolCallSecurity,
   applyToolCallGuardrails,
   resolveGuardedToolCalls,
   guardAgentOutput,
