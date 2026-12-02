@@ -293,7 +293,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     },
     agent: {
       drawerWelcome:
-        "你好，我是 Lueyu 的个人主页技术代表（与首页底部对话同步）。专注 5 件事：① **画项目架构 / UML 矢量图**；② **现场翻仓库源码贴证据卡**；③ **对比项目与评测指标**；④ **评估岗位 JD 匹配度**；⑤ **带你 3 分钟导览或转达留言**。",
+        "嗨，我是 Lueyu 的个人 Agent 小助手（与首页底部对话同步），平时帮他接待访客、介绍项目和代码。你可以让我**画架构 / UML 图、现场翻仓库源码、对比项目评测**，也可以贴一段 **JD 聊聊匹配度**，或者直接带你 **3 分钟逛完主页、转达留言**——想看什么随便问～",
       statusThinking: "思考中…",
       statusActing: "调用工具中…",
       statusTyping: "回复中…",
@@ -503,7 +503,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     },
     agent: {
       drawerWelcome:
-        "Hi, I'm Lueyu's portfolio technical representative (synced with the homepage thread). I specialize in 5 things: **architecture & UML diagrams**, **live repo code citations**, **project benchmarks**, **JD fit analysis**, and **guided tours / leaving a note**.",
+        "Hi! I'm Lueyu's personal Agent assistant (synced with the homepage chat), here to welcome visitors and walk through his projects and code. Ask me to **draw architecture / UML diagrams, inspect live repo code, or compare benchmarks**, paste a **role JD to check fit**, or jump into a **3-minute tour or leave a note** — just ask away!",
       statusThinking: "Thinking…",
       statusActing: "Running tool…",
       statusTyping: "Typing…",

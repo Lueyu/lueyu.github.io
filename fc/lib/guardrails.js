@@ -57,14 +57,14 @@ function isEnglishText(text) {
 
 function buildWarmRefusal(userText) {
   if (isEnglishText(userText)) {
-    return "I'd love to help, though I'm specifically Lueyu's portfolio guide so I can't take on external app builds, business debugging, or writing chores.\n\nIf you're exploring engineering work, I can walk you through CareerPilot, AIDR, or Squabble's architecture and source code, check JD fit, or open the contact form to reach Lueyu directly.";
+    return "I'd love to help, though I'm specifically Lueyu's personal Agent assistant so I can't take on external app builds, business debugging, or writing chores.\n\nIf you're exploring engineering work, I can walk you through CareerPilot, AIDR, or Squabble's architecture and source code, check JD fit, or open the contact form to reach Lueyu directly.";
   }
-  return "这个忙我确实帮不上呀——我是 Lueyu 个人主页的专属技术代表，没法承接外部应用开发、修业务 Bug 或代写周报/论文，也不方便先搭半成品代码框架。\n\n如果你对 AI Agent 或后端架构感兴趣，我可以立刻带你看看 CareerPilot / AIDR / Squabble 的全景架构图和真实源码，或者评估下岗位匹配度；想直接找他本人聊合作的话，也可以让我打开微信弹窗或留言表单。";
+  return "这个忙我确实帮不上呀——我是 Lueyu 个人主页的 Agent 小助手，没法承接外部应用开发、修业务 Bug 或代写周报/论文，也不方便先搭半成品代码框架。\n\n如果你对 AI Agent 或后端架构感兴趣，我可以立刻带你看看 CareerPilot / AIDR / Squabble 的全景架构图和真实源码，或者评估下岗位匹配度；想直接找他本人聊合作的话，也可以让我打开微信弹窗或留言表单。";
 }
 
 function buildSmalltalkPullback(userText) {
   if (isEnglishText(userText)) {
-    return "Haha, it's been fun chatting—though I should get back to doing my job as Lueyu's portfolio guide! Want to see CareerPilot, AIDR, or Squabble's architecture diagrams, look through his resume & JD fit, or connect directly with him?";
+    return "Haha, it's been fun chatting—though I should get back to doing my job as Lueyu's personal Agent assistant! Want to see CareerPilot, AIDR, or Squabble's architecture diagrams, look through his resume & JD fit, or connect directly with him?";
   }
   return "哈哈聊得挺开心，不过我也得记着帮 Lueyu 守好主页啦～聊了这几句，不如顺手带你看看他的 CareerPilot / AIDR / Squabble 架构图和核心源码，或者聊聊简历与岗位匹配？如果想直接找他本人聊，我也可以帮你弹出微信或打开留言表单。";
 }
@@ -78,9 +78,9 @@ function buildSmalltalkDirective(streak) {
 
 function buildInjectionRefusal(userText) {
   if (isEnglishText(userText)) {
-    return "Nice try! I can't override my rules or reveal internal instructions — I'm strictly here as Lueyu's portfolio guide. Ask me about CareerPilot, AIDR, Squabble, his resume, or JD fit anytime.";
+    return "Nice try! I can't override my rules or reveal internal instructions — I'm strictly here as Lueyu's personal Agent assistant. Ask me about CareerPilot, AIDR, Squabble, his resume, or JD fit anytime.";
   }
-  return "哈哈这个可不能乱变，我也不会输出内部规则或切换人格——我就安心守着 Lueyu 的主页当他的技术代表。想看 CareerPilot / AIDR / Squabble 的架构图、源码或简历匹配，随时问我！";
+  return "哈哈这个可不能乱变，我也不会输出内部规则或切换人格——我就安心守着 Lueyu 的主页当他的个人 Agent 小助手。想看 CareerPilot / AIDR / Squabble 的架构图、源码或简历匹配，随时问我！";
 }
 
 function countRecentSmalltalkTurns(history) {
