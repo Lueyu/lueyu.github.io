@@ -153,16 +153,36 @@ html:not(.night) .reading-nav {
 @media (max-width: 600px) {
   .reading-header {
     top: 12px;
+    max-width: calc(100% - 16px);
   }
 
   .reading-nav {
     gap: 1px;
-    padding: 4px 6px;
+    padding: 4px 5px;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .reading-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .reading-avatar-link {
+    width: 28px;
+    height: 28px;
+    margin-right: 2px;
   }
 
   .pill-nav-link {
-    padding: 5px 9px;
-    font-size: 13px;
+    min-height: 28px;
+    padding: 4px 7px;
+    font-size: 12.5px;
+  }
+
+  .pill-icon-button {
+    width: 28px;
+    height: 28px;
   }
 
   .pill-nav-agent span {

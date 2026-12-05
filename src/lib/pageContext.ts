@@ -2,7 +2,7 @@ import type { Locale } from "./locale";
 
 export interface AgentPageContext {
   route: string;
-  pageType: "home" | "project" | "projects" | "blog" | "blog_post" | "resume" | "other";
+  pageType: "home" | "project" | "projects" | "evolution" | "blog" | "blog_post" | "resume" | "other";
   projectSlug?: "agent-interview" | "aidr" | "squabble";
   projectName?: string;
   defaultRepos: string[];
@@ -83,6 +83,17 @@ export function resolvePageContext(pathname: string, theme: "night" | "day" = "n
       route: "/resume",
       pageType: "resume",
       defaultRepos: ["careerpilot", "aidr", "squabble"],
+      theme,
+    };
+  }
+
+  if (cleanPath === "/evolution") {
+    return {
+      route: "/evolution",
+      pageType: "evolution",
+      projectSlug: "agent-interview",
+      projectName: "CareerPilot 自进化系统",
+      defaultRepos: ["careerpilot", "agent-interview"],
       theme,
     };
   }

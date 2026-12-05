@@ -61,6 +61,7 @@ const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
     children: [
       { path: '/', Component: App },
+      { path: '/evolution', lazy: async () => ({ Component: (await import('./pages/EvolutionPage')).default }) },
       { path: '/blog', lazy: async () => ({ Component: (await import('./pages/BlogPage')).default }) },
       { path: '/blog/:slug', lazy: async () => ({ Component: (await import('./pages/BlogPostPage')).default }) },
       { path: '/resume', lazy: async () => ({ Component: (await import('./pages/ResumePage')).default }) },

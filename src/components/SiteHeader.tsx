@@ -66,6 +66,13 @@ export default function SiteHeader() {
           </Link>
           <Link
             className="pill-nav-link"
+            to="/evolution"
+            aria-current={location.pathname.startsWith('/evolution') ? 'page' : undefined}
+          >
+            {copy.nav.evolution}
+          </Link>
+          <Link
+            className="pill-nav-link"
             to="/blog"
             aria-current={location.pathname.startsWith('/blog') ? 'page' : undefined}
           >

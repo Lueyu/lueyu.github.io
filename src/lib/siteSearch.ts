@@ -1,5 +1,6 @@
 import { FEATURED_PROJECTS, OTHER_EXPERIENCE } from './siteProfile'
 import { BLOG_POSTS } from './blogPosts'
+import { EVOLUTION_ENTRIES } from './evolutionLogs'
 
 export interface SiteSearchResult {
   id: string
@@ -26,6 +27,22 @@ export const SITE_SEARCH_INDEX: SiteSearchResult[] = [
     tags: experience.tags,
     kind: 'experience' as const,
     href: '/resume#engineering',
+  })),
+  {
+    id: 'evolution',
+    title: 'Evolution · CareerPilot 自进化日志',
+    description: '记录 CareerPilot 怎么用线上遥测、单变量分支、真模型盲测与异构裁判持续自我修复与提速。',
+    tags: ['RSI', '自进化', 'TTFT', 'RAG', 'ReAct', 'CareerPilot'],
+    kind: 'page',
+    href: '/evolution',
+  },
+  ...EVOLUTION_ENTRIES.map((entry) => ({
+    id: `evo-${entry.id}`,
+    title: entry.title,
+    description: `${entry.domain} · ${entry.tierLabel} · ${entry.story[0] ?? ''}`,
+    tags: ['RSI', '自进化', 'CareerPilot', entry.domain, entry.verdict, entry.commitSha],
+    kind: 'blog' as const,
+    href: `/evolution#${entry.id}`,
   })),
   {
     id: 'blog',

@@ -33,6 +33,7 @@ export interface SiteCopy {
     homeAria: string;
     skipToContent: string;
     projects: string;
+    evolution: string;
     blog: string;
     resume: string;
     agent: string;
@@ -93,6 +94,19 @@ export interface SiteCopy {
     title: string;
     lead: string;
     allFilter: string;
+    backHome: string;
+  };
+  evolutionPage: {
+    title: string;
+    lead: string;
+    statsAria: string;
+    flywheelCaption: string;
+    filterAria: string;
+    showReceipt: string;
+    hideReceipt: string;
+    gateLabel: string;
+    rollbackLabel: string;
+    viewCareerPilot: string;
     backHome: string;
   };
   agent: {
@@ -161,6 +175,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       homeAria: "关于 Lueyu（回到首页）",
       skipToContent: "跳到正文",
       projects: "项目",
+      evolution: "自进化",
       blog: "博客",
       resume: "简历",
       agent: "Agent",
@@ -291,6 +306,19 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       allFilter: "全部",
       backHome: "← 回到首页",
     },
+    evolutionPage: {
+      title: "CareerPilot 自进化日志",
+      lead: "这里记的不是人工手写的更新公告，而是 CareerPilot 怎么盯着自己的线上遥测，把慢点、超时和工具误调一件件翻出来，在隔离分支里单变量动刀，过了真模型盲测和异构裁判才合入上线——顺带把中途翻过的车也留着。",
+      statsAria: "自进化核心指标变化",
+      flywheelCaption: "每一轮改动是怎么跑出来的（生产零阻塞 · 本地离带进化）",
+      filterAria: "按优化域筛选",
+      showReceipt: "查看改动文件与真模型门禁回执 ▾",
+      hideReceipt: "收起改动文件与真模型门禁回执 ▴",
+      gateLabel: "门禁实证：",
+      rollbackLabel: "回滚与护栏：",
+      viewCareerPilot: "看 CareerPilot 项目档案 →",
+      backHome: "← 回到首页",
+    },
     agent: {
       drawerWelcome:
         "嗨，我是 Lueyu 的个人 Agent 小助手（与首页底部对话同步），平时帮他接待访客、介绍项目和代码。你可以让我**画架构 / UML 图、现场翻仓库源码、对比项目评测**，也可以贴一段 **JD 聊聊匹配度**，或者直接带你 **3 分钟逛完主页、转达留言**——想看什么随便问～",
@@ -370,6 +398,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       homeAria: "About Lueyu (Home)",
       skipToContent: "Skip to content",
       projects: "Projects",
+      evolution: "Evolution",
       blog: "Writing",
       resume: "Resume",
       agent: "Agent",
@@ -499,6 +528,19 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       title: "Writing",
       lead: "Engineering field notes on AI Agents, offline evaluations, streaming UX, and architecture rebuilds.",
       allFilter: "All",
+      backHome: "← Back to home",
+    },
+    evolutionPage: {
+      title: "CareerPilot Evolution Log",
+      lead: "Not a hand-crafted release changelog—a live lab notebook of how CareerPilot reads its own production telemetry, isolates one bottleneck per branch, clears real-LLM blind gates with a cross-family judge, and ships behind an auto-rollback watchdog (mid-run mistakes included).",
+      statsAria: "Self-evolution key metric shifts",
+      flywheelCaption: "How each cycle runs (zero-blocking production · offline local evolution)",
+      filterAria: "Filter by domain",
+      showReceipt: "Inspect changed files & real-LLM gate receipt ▾",
+      hideReceipt: "Hide changed files & gate receipt ▴",
+      gateLabel: "Gate receipt: ",
+      rollbackLabel: "Rollback & guard: ",
+      viewCareerPilot: "CareerPilot project archive →",
       backHome: "← Back to home",
     },
     agent: {
