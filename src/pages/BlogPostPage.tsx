@@ -14,10 +14,32 @@ import CareerPilotStreamingPolish from '../components/blog/CareerPilotStreamingP
 import CareerPilotAutoRouting from '../components/blog/CareerPilotAutoRouting'
 import CareerPilotAgentWorkspace from '../components/blog/CareerPilotAgentWorkspace'
 import CareerPilotProductRedesign from '../components/blog/CareerPilotProductRedesign'
+import CareerPilotWhyNoLangchain from '../components/blog/CareerPilotWhyNoLangchain'
+import CareerPilotHybridRagV2 from '../components/blog/CareerPilotHybridRagV2'
+import CareerPilotBoundedReactHitl from '../components/blog/CareerPilotBoundedReactHitl'
+import CareerPilotHybridRoutingWorkflow from '../components/blog/CareerPilotHybridRoutingWorkflow'
+import CareerPilotThreeTierMemory from '../components/blog/CareerPilotThreeTierMemory'
+import CareerPilotLlmJudgeCalibration from '../components/blog/CareerPilotLlmJudgeCalibration'
+import CareerPilotTokenEconomics from '../components/blog/CareerPilotTokenEconomics'
+import CareerPilotOtelObservability from '../components/blog/CareerPilotOtelObservability'
+import CareerPilotReliabilitySecurity from '../components/blog/CareerPilotReliabilitySecurity'
+import CareerPilotRsiFlywheel from '../components/blog/CareerPilotRsiFlywheel'
+import CareerPilotChat19Postmortem from '../components/blog/CareerPilotChat19Postmortem'
 import SquabbleFinancialRag from '../components/blog/SquabbleFinancialRag'
 import '../editorial-detail.css'
 
 const POST_BODIES: Record<string, React.ComponentType> = {
+  'careerpilot-chat19-harness-postmortem': CareerPilotChat19Postmortem,
+  'careerpilot-otel-genai-observability-and-dev-lens': CareerPilotOtelObservability,
+  'careerpilot-token-economics-prefix-cache-ttft': CareerPilotTokenEconomics,
+  'careerpilot-three-tier-memory-and-long-context': CareerPilotThreeTierMemory,
+  'careerpilot-hybrid-routing-and-semantic-workflow': CareerPilotHybridRoutingWorkflow,
+  'careerpilot-bounded-react-hitl-trajectory': CareerPilotBoundedReactHitl,
+  'careerpilot-rsi-self-improvement-flywheel': CareerPilotRsiFlywheel,
+  'careerpilot-why-no-langchain-agent-harness': CareerPilotWhyNoLangchain,
+  'careerpilot-industrial-hybrid-rag-v2': CareerPilotHybridRagV2,
+  'careerpilot-reliability-outbox-and-security-defense': CareerPilotReliabilitySecurity,
+  'careerpilot-llm-as-a-judge-calibration': CareerPilotLlmJudgeCalibration,
   'careerpilot-product-redesign': CareerPilotProductRedesign,
   'careerpilot-agent-workspace': CareerPilotAgentWorkspace,
   'careerpilot-auto-routing': CareerPilotAutoRouting,
