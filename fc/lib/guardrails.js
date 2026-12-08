@@ -10,6 +10,7 @@ const {
   MAX_ARCH_NODES,
   MAX_OUTPUT_EXTERNAL_CODE_LINES,
   MAX_TOOL_ARGS_CHARS,
+  MAX_TOOL_CALLS_PER_MSG,
   MAX_SMALLTALK_STREAK,
   cleanText,
 } = require("./config");
@@ -566,23 +567,46 @@ function inspectTurnBudget(history) {
     }
   }
   const slice = lastUserIdx >= 0 ? history.slice(lastUserIdx + 1) : [];
+  const failedReadIds = new Set();
+  for (const msg of slice) {
+    if (msg.role === "tool" && typeof msg.tool_call_id === "string" && typeof msg.content === "string") {
+      try {
+        const parsed = JSON.parse(msg.content);
+        if (parsed && parsed.ok === false && typeof parsed.summary === "string" && /不存在|不合法/.test(parsed.summary)) {
+          failedReadIds.add(msg.tool_call_id);
+        }
+      } catch {
+        // Ignore non-JSON tool payloads
+      }
+    }
+  }
   let listCount = 0;
   let readCount = 0;
+  let forgivenReadMisses = 0;
+  let toolRounds = 0;
   let toolSteps = 0;
   let toolChars = 0;
   for (const msg of slice) {
     if (msg.role === "assistant" && Array.isArray(msg.tool_calls)) {
+      if (msg.tool_calls.length > 0) toolRounds += 1;
       for (const tc of msg.tool_calls) {
         const name = tc?.function?.name ?? tc?.name ?? "";
+        const id = typeof tc?.id === "string" ? tc.id : "";
         if (name === "list_repo_files") listCount += 1;
-        if (name === "read_repo_file") readCount += 1;
+        if (name === "read_repo_file") {
+          if (id && failedReadIds.has(id) && forgivenReadMisses < 2) {
+            forgivenReadMisses += 1;
+          } else {
+            readCount += 1;
+          }
+        }
       }
     } else if (msg.role === "tool") {
       toolSteps += 1;
       toolChars += typeof msg.content === "string" ? msg.content.length : 0;
     }
   }
-  return { listCount, readCount, toolSteps, toolChars };
+  return { listCount, readCount, toolRounds, toolSteps, toolChars };
 }
 
 function estimateDiagramComplexity(code) {
@@ -792,6 +816,7 @@ function applyToolCallGuardrails(calls, budget, options = {}) {
 function filterValidAgentCalls(rawCalls) {
   const valid = [];
   for (const call of Array.isArray(rawCalls) ? rawCalls : []) {
+    if (valid.length >= MAX_TOOL_CALLS_PER_MSG) break;
     const name = call?.name;
     const id = typeof call?.id === "string" ? call.id : "";
     const args = typeof call?.arguments === "string" ? call.arguments : "{}";

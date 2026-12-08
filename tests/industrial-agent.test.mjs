@@ -778,3 +778,147 @@ test("JD match prerequisite gate requires concrete plain-text JD and explains no
   assert.equal(resolved.guardrailSuffix, "+jd_missing_guarded");
   assert.ok(resolved.content.includes("没有多模态能力"));
 });
+
+test("stability regressions: multi-bar DSML filter/strip, tool budget forgiveness, call cap, flattened synthesis, and runtime 502 fallback", async () => {
+  const {
+    stripRawToolMarkup,
+    createStreamTextFilter,
+    flattenToolHistoryForFinalSynthesis,
+    inspectTurnBudget,
+    filterValidAgentCalls,
+    executeServerTool,
+  } = fcLib;
+
+  // 1. Multi-bar `<｜｜DSML｜...>` and stray `<｜｜` never leak through backend or frontend sanitizers
+  const doubleBarDsml =
+    '找到真实路径了，我读裁判与元评测这两份核心代码。\n\n<｜｜DSML｜function_calls><｜DSML｜invoke name="read_repo_file">' +
+    '<｜DSML｜parameter name="repo">careerpilot</｜DSML｜parameter></｜DSML｜invoke></｜DSML｜function_calls>';
+  assert.equal(stripRawToolMarkup(doubleBarDsml), "找到真实路径了，我读裁判与元评测这两份核心代码。");
+  assert.equal(stripRawToolMarkup("\n\n<｜｜"), "");
+  assert.equal(stripRawToolMarkup("正文\n<||DSML||function_calls><||DSML||invoke name=\"x\">"), "正文");
+  assert.equal(agentMod.stripRawToolMarks(doubleBarDsml), "找到真实路径了，我读裁判与元评测这两份核心代码。");
+  assert.equal(agentMod.stripRawToolMarks("\n\n<｜｜"), "");
+
+  // 2. Incremental SSE lookahead filter holds multi-bar `<｜` + `｜` + `DS` + `ML` and `<｜` + `tool` across arbitrary chunk splits
+  const outDouble = [];
+  const f1 = createStreamTextFilter((c) => outDouble.push(c));
+  for (const ch of ["延迟 <1.1s，", "读代码：", "<", "｜", "｜", "DS", "ML", "｜", "function_calls>"]) {
+    f1.push(ch);
+  }
+  f1.flush();
+  assert.equal(outDouble.join(""), "延迟 <1.1s，读代码：");
+  assert.equal(f1.isSuppressed(), true);
+
+  const outTool = [];
+  const f2 = createStreamTextFilter((c) => outTool.push(c));
+  for (const ch of ["先查", "<｜", "tool", "▁calls▁begin｜>foo"]) f2.push(ch);
+  f2.flush();
+  assert.equal(outTool.join(""), "先查");
+  assert.equal(f2.isSuppressed(), true);
+
+  const outTail = [];
+  const f3 = createStreamTextFilter((c) => outTail.push(c));
+  f3.push("完整回复");
+  f3.push("<｜");
+  f3.flush();
+  assert.equal(outTail.join(""), "完整回复");
+
+  // 3. Flattened synthesis history removes all tool_calls / role:tool messages while keeping evidence
+  const flattened = flattenToolHistoryForFinalSynthesis([
+    { role: "system", content: "系统提示\n\n请继续：要行动就调用工具，要说话就直接回复。" },
+    { role: "user", content: "分析 LLM 裁判" },
+    {
+      role: "assistant",
+      content: "先看索引",
+      tool_calls: [{ id: "t1", type: "function", function: { name: "read_repo_file", arguments: '{"repo":"careerpilot","path":"server/app/ai/eval/rubric_judge.py"}' } }],
+    },
+    { role: "tool", tool_call_id: "t1", content: JSON.stringify({ ok: true, summary: "rubric_judge.py", data: { content: "def judge(): pass" } }) },
+  ]);
+  assert.equal(flattened.some((m) => m.role === "tool" || m.tool_calls), false);
+  assert.ok(flattened[0].content.includes("所有工具调用已结束"));
+  assert.ok(flattened.at(-1).content.includes("rubric_judge.py"));
+
+  // 4. Failed 404 read_repo_file calls do not burn readCount quota (up to 2 misses) and toolRounds is tracked
+  const missHistory = [
+    { role: "user", content: "看裁判代码" },
+    {
+      role: "assistant",
+      content: "查索引",
+      tool_calls: [
+        { id: "p1", type: "function", function: { name: "get_preset_asset", arguments: '{"asset_id":"careerpilot_module_index"}' } },
+        { id: "p2", type: "function", function: { name: "get_preset_asset", arguments: '{"asset_id":"blog_article_index"}' } },
+      ],
+    },
+    { role: "tool", tool_call_id: "p1", content: JSON.stringify({ ok: true, summary: "index" }) },
+    { role: "tool", tool_call_id: "p2", content: JSON.stringify({ ok: true, summary: "blogs" }) },
+    {
+      role: "assistant",
+      content: "读文件",
+      tool_calls: [
+        { id: "r1", type: "function", function: { name: "read_repo_file", arguments: '{"repo":"careerpilot","path":"old1.py"}' } },
+        { id: "r2", type: "function", function: { name: "read_repo_file", arguments: '{"repo":"careerpilot","path":"old2.py"}' } },
+      ],
+    },
+    { role: "tool", tool_call_id: "r1", content: JSON.stringify({ ok: false, summary: "文件不存在" }) },
+    { role: "tool", tool_call_id: "r2", content: JSON.stringify({ ok: false, summary: "文件不存在" }) },
+    {
+      role: "assistant",
+      content: "定位路径",
+      tool_calls: [{ id: "l1", type: "function", function: { name: "list_repo_files", arguments: '{"repo":"careerpilot","filter":"judge"}' } }],
+    },
+    { role: "tool", tool_call_id: "l1", content: JSON.stringify({ ok: true, summary: "12 files" }) },
+  ];
+  const missBudget = inspectTurnBudget(missHistory);
+  assert.equal(missBudget.toolRounds, 3);
+  assert.equal(missBudget.readCount, 0);
+  assert.equal(missBudget.listCount, 1);
+
+  // 5. filterValidAgentCalls caps parallel calls to MAX_TOOL_CALLS_PER_MSG (4) to prevent 400 on next turn
+  const sixCalls = Array.from({ length: 6 }, (_, i) => ({
+    id: `c_${i}`,
+    name: "read_repo_file",
+    arguments: JSON.stringify({ repo: "careerpilot", path: `f${i}.py` }),
+  }));
+  assert.equal(filterValidAgentCalls(sixCalls).length, 4);
+
+  // 6. Updated CareerPilot presets & ARCHITECTURE.md digest expose real refactored ai/ & domains/ paths and all 19 blog posts
+  const presets = JSON.parse(readFileSync(new URL("../shared/presets.json", import.meta.url), "utf8"));
+  const cpIndexText = presets.careerpilot_module_index.llmTalkingPoints.join("\n");
+  assert.ok(cpIndexText.includes("ai/eval/rubric_judge.py"));
+  assert.ok(cpIndexText.includes("domains/assessment/grading/scorer.py"));
+  assert.ok(!cpIndexText.includes("server/app/services/"));
+  assert.ok(presets.blog_article_index.llmTalkingPoints.join("\n").includes("careerpilot-llm-as-a-judge-calibration"));
+  const archDoc = await executeServerTool("read_repo_file", { repo: "careerpilot", path: "ARCHITECTURE.md" });
+  assert.ok(archDoc.ok && archDoc.data.content.includes("server/app/ai/eval/rubric_judge.py"));
+
+  // 7. runAgentTurn degrades cleanly to synthesis when a late tool-continuation round throws a retryable 502
+  let roundNum = 0;
+  let synthCalled = 0;
+  const recoveredTurn = await runtimeMod.runAgentTurn(
+    [],
+    "看下 LLM 裁判源码",
+    { onWire: () => {} },
+    {
+      delayMs: 0,
+      callAgent: async () => {
+        roundNum += 1;
+        if (roundNum === 1) {
+          return {
+            narration: "先读裁判代码",
+            tool_calls: [{ id: "tc1", name: "read_repo_file", arguments: '{"repo":"careerpilot","path":"server/app/ai/eval/rubric_judge.py"}' }],
+            reply: null,
+            remaining: 10,
+          };
+        }
+        throw new agentMod.AgentError(502, "upstream failure", { retryable: true });
+      },
+      runTool: async () => ({ ok: true, summary: "rubric_judge.py" }),
+      synthesize: async () => {
+        synthCalled += 1;
+        return "基于 rubric_judge.py 的兜底完整总结。";
+      },
+    },
+  );
+  assert.equal(synthCalled, 1);
+  assert.equal(recoveredTurn.reply, "基于 rubric_judge.py 的兜底完整总结。");
+});

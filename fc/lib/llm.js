@@ -12,7 +12,7 @@ const {
   MAX_TOOL_RESULT_CHARS,
   cleanAgentText,
 } = require("./config");
-const { normalizeUsage, recordGlobalTokens } = require("./obs");
+const { normalizeUsage, mergeUsage, recordGlobalTokens } = require("./obs");
 const { AGENT_TOOL_NAMES, AGENT_TOOLS } = require("./prompts");
 
 // ── Agent Wire 历史校验 ────────────────────────────────────────────────────────
@@ -75,19 +75,37 @@ function normalizeAgentHistory(input) {
 
 // ── DeepSeek DSML 原始工具标记解析与两层防漏清洗 ──────────────────────────────────
 
-const RAW_TOOL_MARK_RE = /<｜|DSML｜|<\s*\/?\s*(?:tool[\s_]*call[\s_]*s?|invoke|parameter)\b/i;
+const RAW_TOOL_MARK_RE =
+  /<\/?｜+|<\/?\s*[｜|]+\s*(?:DSML|tool[\s_▁]*call|function_calls)|DSML[｜|]|<\s*\/?\s*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter)\b/i;
 
 const RAW_CLOSED_TOOL_BLOCKS_RE = [
-  /<｜\s*DSML\s*｜\s*function_calls\b[^>]*>[\s\S]*?<\/\s*｜?\s*DSML\s*｜?\s*function_calls\s*>/gi,
-  /<｜\s*tool[\s_▁]*calls?[\s_▁]*begin\s*｜>[\s\S]*?<｜\s*tool[\s_▁]*calls?[\s_▁]*end\s*｜>/gi,
+  /<[｜|]+\s*DSML\s*[｜|]+\s*function_calls\b[^>]*>[\s\S]*?<\/\s*[｜|]*\s*DSML\s*[｜|]*\s*function_calls\s*>/gi,
+  /<[｜|]+\s*DSML\s*[｜|]+\s*([^\s>/]+)[^>]*>[\s\S]*?<\/\s*[｜|]+\s*DSML\s*[｜|]+\s*\1\s*>/gi,
+  /<[｜|]+\s*tool[\s_▁]*calls?[\s_▁]*begin\s*[｜|]+>[\s\S]*?<[｜|]+\s*tool[\s_▁]*calls?[\s_▁]*end\s*[｜|]+>/gi,
   /<[^>]*\binvoke\b[^>]*>[\s\S]*?<\/[^>]*\binvoke\b[^>]*>/gi,
   /<\s*tool[\s_]*call[\s_]*s?\b[^>]*>[\s\S]*?<\/\s*tool[\s_]*call[\s_]*s?\s*>/gi,
 ];
 
 const RAW_UNCLOSED_TOOL_START_RE =
-  /(?:<｜\s*(?:DSML|tool[\s_▁]*call|function_calls)|DSML｜|<\s*\/?\s*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter)\b)/i;
+  /(?:<\/?\s*[｜|]+\s*(?:DSML|tool[\s_▁]*call|function_calls)|<\/?｜{2,}|DSML[｜|]|<\s*\/?\s*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter)\b)/i;
 
-const STREAM_TOOL_MARKERS = ["<｜", "<invoke", "<tool_call", "<tool_calls", "<function_calls", "<parameter", "DSML｜"];
+const STREAM_TOOL_MARKERS = [
+  "<invoke",
+  "</invoke",
+  "<tool_call",
+  "</tool_call",
+  "<tool_calls",
+  "</tool_calls",
+  "<function_calls",
+  "</function_calls",
+  "<parameter",
+  "</parameter",
+  "dsml｜",
+  "dsml|",
+];
+
+const PIPE_TOOL_PREFIX_RE =
+  /^<\/?[｜|]+(?:\s*(?:d(?:s(?:m(?:l(?:\s*[｜|]?)?)?)?)?|t(?:o(?:o(?:l(?:[\s_▁]*c(?:a(?:l(?:l)?)?)?)?)?)?)?|f(?:u(?:n(?:c(?:t(?:i(?:o(?:n(?:_(?:c(?:a(?:l(?:l(?:s)?)?)?)?)?)?)?)?)?)?)?)?)?))?$/i;
 
 function looksLikeRawToolCall(text) {
   return typeof text === "string" && RAW_TOOL_MARK_RE.test(text);
@@ -156,12 +174,18 @@ function parseRawToolCalls(text) {
   };
 }
 
+function isPotentialToolPrefix(tail) {
+  if (!tail) return false;
+  if (tail === "<" || tail === "</") return true;
+  if (PIPE_TOOL_PREFIX_RE.test(tail)) return true;
+  const lower = tail.toLowerCase();
+  return STREAM_TOOL_MARKERS.some((marker) => marker.startsWith(lower));
+}
+
 function findPotentialToolPrefixStart(buf) {
-  const lower = buf.toLowerCase();
-  const scanFrom = Math.max(0, buf.length - 18);
+  const scanFrom = Math.max(0, buf.length - 28);
   for (let i = scanFrom; i < buf.length; i += 1) {
-    const tail = lower.slice(i);
-    if (STREAM_TOOL_MARKERS.some((marker) => marker.toLowerCase().startsWith(tail))) {
+    if (isPotentialToolPrefix(buf.slice(i))) {
       return i;
     }
   }
@@ -202,7 +226,9 @@ function createStreamTextFilter(onEmit) {
         return;
       }
       const startIdx = pending.search(RAW_UNCLOSED_TOOL_START_RE);
-      emitSafe(startIdx === -1 ? pending : pending.slice(0, startIdx));
+      let safe = startIdx === -1 ? pending : pending.slice(0, startIdx);
+      safe = safe.replace(/<\/?｜+[\s\S]*$/g, "");
+      emitSafe(safe);
       pending = "";
     },
     suppress() {
@@ -226,10 +252,73 @@ function stripRawToolMarkup(text) {
     cleaned = cleaned.slice(0, unclosedIdx);
   }
   return cleaned
-    .replace(/<｜[^>]*>/g, "")
+    .replace(/<\/?｜+[^>]*>?/g, "")
+    .replace(/<\/?[｜|]+\s*DSML[\s\S]*$/gi, "")
     .replace(/<\/?[^>]*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter|DSML)[^>]*>/gi, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+function flattenToolHistoryForFinalSynthesis(messages) {
+  const out = [];
+  let lastUserIdx = -1;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i]?.role === "user") {
+      lastUserIdx = i;
+      break;
+    }
+  }
+  const collectedEvidence = [];
+  for (let i = 0; i < messages.length; i += 1) {
+    const msg = messages[i];
+    if (!msg || typeof msg !== "object") continue;
+    if (msg.role === "system") {
+      const cleanedSys = String(msg.content ?? "").replace(
+        /请继续：要行动就调用工具，要说话就直接回复。/g,
+        "所有工具调用已结束，严禁调用工具或输出任何工具/DSML 标记，请直接综合以下已收集的证据写出完整清晰的最终中文回复。",
+      );
+      out.push({ role: "system", content: cleanedSys });
+      continue;
+    }
+    if (msg.role === "user") {
+      out.push({ role: "user", content: msg.content });
+      continue;
+    }
+    if (msg.role === "assistant") {
+      const text = stripRawToolMarkup(String(msg.content ?? ""));
+      if (text && (!Array.isArray(msg.tool_calls) || msg.tool_calls.length === 0)) {
+        out.push({ role: "assistant", content: text });
+      }
+      continue;
+    }
+    if (msg.role === "tool" && i > lastUserIdx) {
+      let snippet = String(msg.content ?? "").trim();
+      try {
+        const parsed = JSON.parse(snippet);
+        if (parsed && typeof parsed === "object") {
+          const summary = typeof parsed.summary === "string" ? parsed.summary : "";
+          const dataStr = parsed.data ? JSON.stringify(parsed.data).slice(0, 2600) : "";
+          snippet = summary ? `${summary}${dataStr ? `\n${dataStr}` : ""}` : snippet.slice(0, 2600);
+        }
+      } catch {
+        snippet = snippet.slice(0, 2600);
+      }
+      if (snippet) collectedEvidence.push(snippet);
+    }
+  }
+  if (collectedEvidence.length > 0) {
+    const evidenceBlock = collectedEvidence.slice(-6).join("\n---\n").slice(0, 12000);
+    out.push({
+      role: "user",
+      content: `【系统已自动整理本轮工具检索到的真实材料，工具调用已关闭】\n${evidenceBlock}\n\n请立刻基于上述真实材料，直接向访客给出完整、深入、有条理的最终回答。严禁再尝试调用任何工具，严禁输出任何 XML/DSML 标签或“我再去读一下代码”之类的过渡句。`,
+    });
+  } else {
+    out.push({
+      role: "user",
+      content: "工具调用已关闭，请直接用自然语言回答访客刚才的问题，严禁输出任何工具或 DSML 标签。",
+    });
+  }
+  return out;
 }
 
 function toFlatToolCall(call) {
@@ -253,7 +342,7 @@ async function callDeepSeekWithUsage(messages, options = {}) {
     payload.tools = options.tools;
     payload.tool_choice = "auto";
   }
-  const timeoutMs = options.timeoutMs ?? 28000;
+  const timeoutMs = options.timeoutMs ?? 38000;
   const maxAttempts = options.retries ?? 2;
   let lastErr;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
@@ -267,8 +356,8 @@ async function callDeepSeekWithUsage(messages, options = {}) {
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt + 1 < maxAttempts) {
-        await new Promise((r) => setTimeout(r, 400));
+      if ((res.status === 429 || res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504) && attempt + 1 < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
         continue;
       }
       if (!res.ok) throw new Error(`deepseek upstream ${res.status}`);
@@ -278,8 +367,8 @@ async function callDeepSeekWithUsage(messages, options = {}) {
       return { message: data.choices?.[0]?.message ?? null, usage };
     } catch (err) {
       lastErr = err;
-      if (attempt === 0) {
-        await new Promise((r) => setTimeout(r, 400));
+      if (attempt + 1 < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
         continue;
       }
     }
@@ -305,105 +394,170 @@ async function callDeepSeekStream(messages, options = {}, onTextDelta) {
     payload.tools = options.tools;
     payload.tool_choice = "auto";
   }
-  const timeoutMs = options.timeoutMs ?? 28000;
-  const startedAt = Date.now();
-  const res = await fetch(`${DEEPSEEK_BASE}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY ?? ""}`,
-    },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!res.ok) throw new Error(`deepseek upstream ${res.status}`);
-  if (!res.body || typeof res.body.getReader !== "function") {
-    const data = await res.json();
-    const usage = normalizeUsage(data.usage);
-    if (usage) recordGlobalTokens(usage);
-    return {
-      message: data.choices?.[0]?.message ?? null,
-      usage,
-      ttftMs: Date.now() - startedAt,
-      streamed: false,
+  const connectTimeoutMs = options.connectTimeoutMs ?? 25000;
+  const idleTimeoutMs = options.idleTimeoutMs ?? 20000;
+  const totalTimeoutMs = options.totalTimeoutMs ?? 55000;
+  const maxAttempts = 1 + (options.retries ?? 1);
+  let lastErr;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const startedAt = Date.now();
+    const controller = new AbortController();
+    let emittedAnyDelta = false;
+    let connectTimer = null;
+    let idleTimer = null;
+    let totalTimer = null;
+
+    const clearTimers = () => {
+      if (connectTimer) {
+        clearTimeout(connectTimer);
+        connectTimer = null;
+      }
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+      if (totalTimer) {
+        clearTimeout(totalTimer);
+        totalTimer = null;
+      }
     };
-  }
+    const armIdleTimer = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => controller.abort(new Error("deepseek stream idle timeout")), idleTimeoutMs);
+    };
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder("utf-8");
-  let buf = "";
-  let content = "";
-  let usage = null;
-  let ttftMs = null;
-  let suppressTextStream = false;
-  const toolCallMap = new Map();
-  const streamFilter = createStreamTextFilter((safeChunk) => {
-    if (!safeChunk) return;
-    if (ttftMs === null) ttftMs = Date.now() - startedAt;
-    if (typeof onTextDelta === "function") onTextDelta(safeChunk);
-  });
+    connectTimer = setTimeout(() => controller.abort(new Error("deepseek stream connect timeout")), connectTimeoutMs);
+    totalTimer = setTimeout(() => controller.abort(new Error("deepseek stream total timeout")), totalTimeoutMs);
 
-  const processLine = (rawLine) => {
-    const line = rawLine.trim();
-    if (!line || !line.startsWith("data:")) return;
-    const dataStr = line.slice(5).trim();
-    if (!dataStr || dataStr === "[DONE]") return;
-    let parsed;
     try {
-      parsed = JSON.parse(dataStr);
-    } catch {
-      return;
-    }
-    if (parsed.usage) usage = normalizeUsage(parsed.usage);
-    const delta = parsed.choices?.[0]?.delta;
-    if (!delta) return;
-
-    if (Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0) {
-      suppressTextStream = true;
-      streamFilter.suppress();
-      for (const tc of delta.tool_calls) {
-        const idx = typeof tc.index === "number" ? tc.index : 0;
-        const cur = toolCallMap.get(idx) ?? { id: "", type: "function", function: { name: "", arguments: "" } };
-        if (typeof tc.id === "string" && tc.id) cur.id += tc.id;
-        if (typeof tc.function?.name === "string") cur.function.name += tc.function.name;
-        if (typeof tc.function?.arguments === "string") cur.function.arguments += tc.function.arguments;
-        toolCallMap.set(idx, cur);
+      const res = await fetch(`${DEEPSEEK_BASE}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY ?? ""}`,
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      if (connectTimer) {
+        clearTimeout(connectTimer);
+        connectTimer = null;
       }
-    }
-
-    if (typeof delta.content === "string" && delta.content.length > 0) {
-      content += delta.content;
-      if (!suppressTextStream) {
-        streamFilter.push(delta.content);
-        if (streamFilter.isSuppressed()) suppressTextStream = true;
+      if (
+        (res.status === 429 || res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504) &&
+        attempt + 1 < maxAttempts
+      ) {
+        clearTimers();
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+        continue;
       }
-    }
-  };
+      if (!res.ok) throw new Error(`deepseek upstream ${res.status}`);
+      if (!res.body || typeof res.body.getReader !== "function") {
+        const data = await res.json();
+        clearTimers();
+        const usage = normalizeUsage(data.usage);
+        if (usage) recordGlobalTokens(usage);
+        return {
+          message: data.choices?.[0]?.message ?? null,
+          usage,
+          ttftMs: Date.now() - startedAt,
+          streamed: false,
+          emittedDelta: false,
+        };
+      }
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
-    let nl = buf.indexOf("\n");
-    while (nl !== -1) {
-      const line = buf.slice(0, nl);
-      buf = buf.slice(nl + 1);
-      processLine(line);
-      nl = buf.indexOf("\n");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buf = "";
+      let content = "";
+      let usage = null;
+      let ttftMs = null;
+      let suppressTextStream = false;
+      const toolCallMap = new Map();
+      const streamFilter = createStreamTextFilter((safeChunk) => {
+        if (!safeChunk) return;
+        emittedAnyDelta = true;
+        if (ttftMs === null) ttftMs = Date.now() - startedAt;
+        if (typeof onTextDelta === "function") onTextDelta(safeChunk);
+      });
+
+      const processLine = (rawLine) => {
+        const line = rawLine.trim();
+        if (!line || !line.startsWith("data:")) return;
+        const dataStr = line.slice(5).trim();
+        if (!dataStr || dataStr === "[DONE]") return;
+        let parsed;
+        try {
+          parsed = JSON.parse(dataStr);
+        } catch {
+          return;
+        }
+        if (parsed.usage) usage = normalizeUsage(parsed.usage);
+        const delta = parsed.choices?.[0]?.delta;
+        if (!delta) return;
+
+        if (Array.isArray(delta.tool_calls) && delta.tool_calls.length > 0) {
+          suppressTextStream = true;
+          streamFilter.suppress();
+          for (const tc of delta.tool_calls) {
+            const idx = typeof tc.index === "number" ? tc.index : 0;
+            const cur = toolCallMap.get(idx) ?? { id: "", type: "function", function: { name: "", arguments: "" } };
+            if (typeof tc.id === "string" && tc.id) cur.id += tc.id;
+            if (typeof tc.function?.name === "string") cur.function.name += tc.function.name;
+            if (typeof tc.function?.arguments === "string") cur.function.arguments += tc.function.arguments;
+            toolCallMap.set(idx, cur);
+          }
+        }
+
+        if (typeof delta.content === "string" && delta.content.length > 0) {
+          content += delta.content;
+          if (!suppressTextStream) {
+            streamFilter.push(delta.content);
+            if (streamFilter.isSuppressed()) suppressTextStream = true;
+          }
+        }
+      };
+
+      armIdleTimer();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        armIdleTimer();
+        buf += decoder.decode(value, { stream: true });
+        let nl = buf.indexOf("\n");
+        while (nl !== -1) {
+          const line = buf.slice(0, nl);
+          buf = buf.slice(nl + 1);
+          processLine(line);
+          nl = buf.indexOf("\n");
+        }
+      }
+      buf += decoder.decode();
+      if (buf.trim()) processLine(buf);
+      if (!suppressTextStream) streamFilter.flush();
+      clearTimers();
+
+      if (usage) recordGlobalTokens(usage);
+      const tool_calls = [...toolCallMap.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+      return {
+        message: { role: "assistant", content, tool_calls },
+        usage,
+        ttftMs: ttftMs ?? Date.now() - startedAt,
+        streamed: true,
+        emittedDelta: emittedAnyDelta,
+      };
+    } catch (err) {
+      clearTimers();
+      lastErr = err;
+      if (!emittedAnyDelta && attempt + 1 < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+        continue;
+      }
+      throw err;
     }
   }
-  buf += decoder.decode();
-  if (buf.trim()) processLine(buf);
-  if (!suppressTextStream) streamFilter.flush();
-
-  if (usage) recordGlobalTokens(usage);
-  const tool_calls = [...toolCallMap.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
-  return {
-    message: { role: "assistant", content, tool_calls },
-    usage,
-    ttftMs: ttftMs ?? Date.now() - startedAt,
-    streamed: true,
-  };
+  throw lastErr ?? new Error("deepseek stream failed");
 }
 
 async function callDeepSeekAgentTurn(messages, allowTools, onTextDelta, toolsOverride, maxTokensOverride) {
@@ -413,31 +567,67 @@ async function callDeepSeekAgentTurn(messages, allowTools, onTextDelta, toolsOve
     tools: allowTools ? (Array.isArray(toolsOverride) && toolsOverride.length > 0 ? toolsOverride : AGENT_TOOLS) : undefined,
   };
   const useStream = typeof onTextDelta === "function";
+  let mergedUsage = null;
+  let firstTtftMs = null;
+
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const result =
-      useStream && attempt === 0
-        ? await callDeepSeekStream(messages, options, onTextDelta)
-        : await callDeepSeekWithUsage(messages, options);
+    let result;
+    try {
+      result =
+        useStream && attempt === 0
+          ? await callDeepSeekStream(messages, options, onTextDelta)
+          : await callDeepSeekWithUsage(messages, options);
+    } catch (err) {
+      if (attempt === 0) continue;
+      throw err;
+    }
     const message = result.message;
-    const usage = result.usage ?? null;
-    const ttftMs = result.ttftMs ?? null;
+    mergedUsage = mergeUsage(mergedUsage, result.usage ?? null);
+    if (firstTtftMs === null && typeof result.ttftMs === "number") firstTtftMs = result.ttftMs;
     const streamed = Boolean(result.streamed);
     const content = typeof message?.content === "string" ? message.content.trim() : "";
     const rawCalls = Array.isArray(message?.tool_calls) ? message.tool_calls : [];
+
     if (!allowTools) {
-      return { content: stripRawToolMarkup(content), tool_calls: [], usage, ttftMs, streamed };
+      const cleaned = stripRawToolMarkup(content);
+      const triedRawTool = looksLikeRawToolCall(content) || rawCalls.length > 0;
+      if ((!triedRawTool && cleaned) || attempt === 1) {
+        return { content: cleaned, tool_calls: [], usage: mergedUsage, ttftMs: firstTtftMs, streamed };
+      }
+      // DeepSeek emitted raw DSML or empty text while tools are disabled (often triggered by prior tool_calls in history).
+      // Flatten tool history to plain text and synthesize cleanly once so we never leak half-sentence narration or 502.
+      const flatMessages = flattenToolHistoryForFinalSynthesis(messages);
+      const recovered = await callDeepSeekWithUsage(flatMessages, {
+        ...options,
+        tools: undefined,
+        temperature: 0.7,
+      });
+      mergedUsage = mergeUsage(mergedUsage, recovered.usage ?? null);
+      const recContent = stripRawToolMarkup(typeof recovered.message?.content === "string" ? recovered.message.content : "");
+      return {
+        content: recContent || cleaned,
+        tool_calls: [],
+        usage: mergedUsage,
+        ttftMs: firstTtftMs,
+        streamed: false,
+        recovered: true,
+      };
     }
-    if (rawCalls.length > 0 || !looksLikeRawToolCall(content)) {
-      return { content, tool_calls: rawCalls.map(toFlatToolCall), usage, ttftMs, streamed };
+
+    if (rawCalls.length > 0) {
+      return { content: stripRawToolMarkup(content), tool_calls: rawCalls.map(toFlatToolCall), usage: mergedUsage, ttftMs: firstTtftMs, streamed };
+    }
+    if (!looksLikeRawToolCall(content)) {
+      return { content, tool_calls: [], usage: mergedUsage, ttftMs: firstTtftMs, streamed };
     }
     const parsed = parseRawToolCalls(content);
     if (parsed && parsed.calls.length > 0) {
-      return { content: parsed.narration, tool_calls: parsed.calls, usage, ttftMs, streamed };
+      return { content: stripRawToolMarkup(parsed.narration), tool_calls: parsed.calls, usage: mergedUsage, ttftMs: firstTtftMs, streamed };
     }
     if (attempt === 0) continue;
-    return { content: stripRawToolMarkup(content), tool_calls: [], usage, ttftMs, streamed };
+    return { content: stripRawToolMarkup(content), tool_calls: [], usage: mergedUsage, ttftMs: firstTtftMs, streamed };
   }
-  return { content: "", tool_calls: [], usage: null, ttftMs: null, streamed: false };
+  return { content: "", tool_calls: [], usage: mergedUsage, ttftMs: firstTtftMs, streamed: false };
 }
 
 module.exports = {
@@ -446,6 +636,7 @@ module.exports = {
   parseRawToolCalls,
   createStreamTextFilter,
   stripRawToolMarkup,
+  flattenToolHistoryForFinalSynthesis,
   toFlatToolCall,
   callDeepSeekWithUsage,
   callDeepSeek,

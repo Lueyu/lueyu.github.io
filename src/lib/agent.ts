@@ -34,7 +34,8 @@ const WIRE_KEY = "lueyu-agent:wire-v1";
 const LEGACY_KEY = "lueyu-agent:history";
 const WIRE_LIMIT = 40;
 const PAYLOAD_LIMIT = 24;
-const AGENT_TIMEOUT_MS = 30000;
+const AGENT_TIMEOUT_MS = 45000;
+const SSE_IDLE_TIMEOUT_MS = 35000;
 const TOOL_TIMEOUT_MS = 20000;
 
 const ENDPOINT = (
@@ -286,14 +287,15 @@ export interface AgentTurnResponse {
 let agentEndpointMissing = false;
 
 const RAW_CLOSED_TOOL_BLOCKS_RE = [
-  /<｜\s*DSML\s*｜\s*function_calls\b[^>]*>[\s\S]*?<\/\s*｜?\s*DSML\s*｜?\s*function_calls\s*>/gi,
-  /<｜\s*tool[\s_▁]*calls?[\s_▁]*begin\s*｜>[\s\S]*?<｜\s*tool[\s_▁]*calls?[\s_▁]*end\s*｜>/gi,
+  /<[｜|]+\s*DSML\s*[｜|]+\s*function_calls\b[^>]*>[\s\S]*?<\/\s*[｜|]*\s*DSML\s*[｜|]*\s*function_calls\s*>/gi,
+  /<[｜|]+\s*DSML\s*[｜|]+\s*([^\s>/]+)[^>]*>[\s\S]*?<\/\s*[｜|]+\s*DSML\s*[｜|]+\s*\1\s*>/gi,
+  /<[｜|]+\s*tool[\s_▁]*calls?[\s_▁]*begin\s*[｜|]+>[\s\S]*?<[｜|]+\s*tool[\s_▁]*calls?[\s_▁]*end\s*[｜|]+>/gi,
   /<[^>]*\binvoke\b[^>]*>[\s\S]*?<\/[^>]*\binvoke\b[^>]*>/gi,
   /<\s*tool[\s_]*call[\s_]*s?\b[^>]*>[\s\S]*?<\/\s*tool[\s_]*call[\s_]*s?\s*>/gi,
 ];
 
 const RAW_UNCLOSED_TOOL_START_RE =
-  /(?:<｜\s*(?:DSML|tool[\s_▁]*call|function_calls)|DSML｜|<\s*\/?\s*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter)\b)/i;
+  /(?:<\/?\s*[｜|]+\s*(?:DSML|tool[\s_▁]*call|function_calls)|<\/?｜{2,}|DSML[｜|]|<\s*\/?\s*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter)\b)/i;
 
 export function stripRawToolMarks(text: string): string {
   if (!text) return "";
@@ -306,7 +308,8 @@ export function stripRawToolMarks(text: string): string {
     cleaned = cleaned.slice(0, unclosedIdx);
   }
   return cleaned
-    .replace(/<｜[^>]*>/g, "")
+    .replace(/<\/?｜+[^>]*>?/g, "")
+    .replace(/<\/?[｜|]+\s*DSML[\s\S]*$/gi, "")
     .replace(/<\/?[^>]*(?:tool[\s_]*call[\s_]*s?|function_calls|invoke|parameter|DSML)[^>]*>/gi, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -446,6 +449,7 @@ function parseAgentTurnPayload(
 async function consumeSseAgentStream(
   res: Response,
   onDelta?: (partialText: string) => void,
+  signal?: AbortSignal,
 ): Promise<AgentTurnResponse> {
   if (!res.body || typeof res.body.getReader !== "function") {
     throw new AgentError(502, errorText(502));
@@ -473,8 +477,11 @@ async function consumeSseAgentStream(
     }
     if (eventName === "delta" && typeof parsed.text === "string" && parsed.text) {
       accumulated += parsed.text;
-      receivedDelta = true;
-      onDelta?.(stripRawToolMarks(accumulated));
+      const safe = stripRawToolMarks(accumulated);
+      if (safe) {
+        receivedDelta = true;
+        onDelta?.(safe);
+      }
     } else if (eventName === "done") {
       doneData = parsed;
     } else if (eventName === "error") {
@@ -483,24 +490,62 @@ async function consumeSseAgentStream(
     }
   };
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
-    let sep = buf.indexOf("\n\n");
-    while (sep !== -1) {
-      const block = buf.slice(0, sep);
-      buf = buf.slice(sep + 2);
-      if (block.trim()) dispatchBlock(block);
-      sep = buf.indexOf("\n\n");
+  const readChunkWithTimeout = async () => {
+    if (signal?.aborted) {
+      throw new AgentError(0, "已停止生成。", { retryable: false, aborted: true });
+    }
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onAbort = () => {
+      void reader.cancel().catch(() => {});
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          void reader.cancel().catch(() => {});
+          reject(new AgentError(408, errorText(408), { retryable: true }));
+        }, SSE_IDLE_TIMEOUT_MS);
+      });
+      return await Promise.race([reader.read(), timeoutPromise]);
+    } catch (err) {
+      if (signal?.aborted) {
+        throw new AgentError(0, "已停止生成。", { retryable: false, aborted: true });
+      }
+      if (err instanceof AgentError) throw err;
+      throw new AgentError(502, errorText(502), { retryable: true });
+    } finally {
+      if (timer) clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    }
+  };
+
+  try {
+    while (true) {
+      const { done, value } = await readChunkWithTimeout();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let sep = buf.indexOf("\n\n");
+      while (sep !== -1) {
+        const block = buf.slice(0, sep);
+        buf = buf.slice(sep + 2);
+        if (block.trim()) dispatchBlock(block);
+        sep = buf.indexOf("\n\n");
+      }
+    }
+    buf += decoder.decode();
+    if (buf.trim()) dispatchBlock(buf);
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // ignore if already released
     }
   }
-  buf += decoder.decode();
-  if (buf.trim()) dispatchBlock(buf);
 
   if (!doneData) {
-    if (accumulated.trim()) {
-      return parseAgentTurnPayload({ reply: accumulated }, receivedDelta);
+    const cleanAcc = stripRawToolMarks(accumulated);
+    if (cleanAcc) {
+      return parseAgentTurnPayload({ reply: cleanAcc }, receivedDelta);
     }
     throw new AgentError(502, errorText(502));
   }
@@ -526,36 +571,62 @@ export async function agentCall(input: {
     pageContext: input.pageContext,
     stream: wantStream,
   };
-  const res = await fetchWithRetry(
-    `${ENDPOINT}/api/agent`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(wantStream ? { Accept: "text/event-stream, application/json" } : {}),
+  const bodyStr = JSON.stringify(payload);
+
+  for (let sseAttempt = 0; sseAttempt < 2; sseAttempt += 1) {
+    const res = await fetchWithRetry(
+      `${ENDPOINT}/api/agent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(wantStream ? { Accept: "text/event-stream, application/json" } : {}),
+        },
+        body: bodyStr,
       },
-      body: JSON.stringify(payload),
-    },
-    { timeoutMs: AGENT_TIMEOUT_MS, signal: input.signal, retries: 1 },
-  );
-  if (res.status === 404) {
-    agentEndpointMissing = true;
-    return null;
-  }
-  if (!res.ok) throw new AgentError(res.status, errorText(res.status));
+      { timeoutMs: AGENT_TIMEOUT_MS, signal: input.signal, retries: 1 },
+    );
+    if (res.status === 404) {
+      agentEndpointMissing = true;
+      return null;
+    }
+    if (!res.ok) throw new AgentError(res.status, errorText(res.status));
 
-  const contentType = res.headers.get("content-type") ?? "";
-  if (contentType.includes("text/event-stream")) {
-    return consumeSseAgentStream(res, input.onDelta);
-  }
+    const contentType = res.headers.get("content-type") ?? "";
+    if (contentType.includes("text/event-stream")) {
+      let emittedAny = false;
+      const wrappedDelta = input.onDelta
+        ? (partial: string) => {
+            if (partial) emittedAny = true;
+            input.onDelta?.(partial);
+          }
+        : undefined;
+      try {
+        return await consumeSseAgentStream(res, wrappedDelta, input.signal);
+      } catch (err) {
+        if (
+          sseAttempt === 0 &&
+          !emittedAny &&
+          err instanceof AgentError &&
+          !err.aborted &&
+          err.retryable
+        ) {
+          await new Promise((r) => setTimeout(r, 450));
+          continue;
+        }
+        throw err;
+      }
+    }
 
-  let data: Record<string, unknown>;
-  try {
-    data = (await res.json()) as Record<string, unknown>;
-  } catch {
-    throw new AgentError(502, errorText(502));
+    let data: Record<string, unknown>;
+    try {
+      data = (await res.json()) as Record<string, unknown>;
+    } catch {
+      throw new AgentError(502, errorText(502));
+    }
+    return parseAgentTurnPayload(data, false);
   }
-  return parseAgentTurnPayload(data, false);
+  throw new AgentError(502, errorText(502));
 }
 
 export async function legacyChat(wire: WireMessage[], signal?: AbortSignal): Promise<string> {

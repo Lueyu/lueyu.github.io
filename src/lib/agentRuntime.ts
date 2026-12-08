@@ -116,21 +116,52 @@ export async function runAgentTurn(
     hooks.onPhase?.("thinking");
     hooks.onStreamDelta?.("");
     let streamedThisRound = false;
-    const response = await callAgent({
-      messages: sanitizeWireForServer(wire, PAYLOAD_LIMIT),
-      allowTools: !isFinalRound,
-      pageContext: deps.pageContext,
-      signal,
-      onDelta: hooks.onStreamDelta
-        ? (partial) => {
-            if (partial && firstTtftMs === undefined) {
-              firstTtftMs = Date.now() - startedAt;
+    let response: AgentTurnResponse | null;
+    try {
+      response = await callAgent({
+        messages: sanitizeWireForServer(wire, PAYLOAD_LIMIT),
+        allowTools: !isFinalRound,
+        pageContext: deps.pageContext,
+        signal,
+        onDelta: hooks.onStreamDelta
+          ? (partial) => {
+              if (partial && firstTtftMs === undefined) {
+                firstTtftMs = Date.now() - startedAt;
+              }
+              streamedThisRound = true;
+              hooks.onStreamDelta?.(partial);
             }
-            streamedThisRound = true;
-            hooks.onStreamDelta?.(partial);
+          : undefined,
+      });
+    } catch (err) {
+      hooks.onStreamDelta?.("");
+      const canRecoverWithSynthesis =
+        totalToolCount > 0 &&
+        !(err instanceof AgentError && (err.aborted || !err.retryable));
+      if (canRecoverWithSynthesis) {
+        try {
+          const recovered = (await synthesize(wire, signal)).trim();
+          if (recovered) {
+            push([{ role: "assistant", content: recovered }]);
+            hooks.onPhase?.("done");
+            return {
+              wire,
+              reply: recovered,
+              streamed: false,
+              telemetry: {
+                elapsedMs: Date.now() - startedAt,
+                toolCount: totalToolCount,
+                ttftMs: firstTtftMs,
+                cacheHit: anyCacheHit || undefined,
+              },
+            };
           }
-        : undefined,
-    });
+        } catch {
+          // Fall through and rethrow original error
+        }
+      }
+      throw err;
+    }
     if (response?.ttftMs !== undefined && firstTtftMs === undefined) {
       firstTtftMs = response.ttftMs;
     }

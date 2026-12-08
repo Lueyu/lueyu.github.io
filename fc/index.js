@@ -10,6 +10,7 @@ const {
   SMALLTALK_MAX_TOKENS,
   MAX_TURN_LIST_CALLS,
   MAX_TURN_READ_CALLS,
+  MAX_TURN_TOOL_ROUNDS,
   MAX_TURN_TOOL_STEPS,
   MAX_TURN_TOOL_CHARS,
   MAX_SMALLTALK_STREAK,
@@ -64,6 +65,7 @@ const {
   parseRawToolCalls,
   createStreamTextFilter,
   stripRawToolMarkup,
+  flattenToolHistoryForFinalSynthesis,
   callDeepSeekWithUsage,
   callDeepSeek,
   callDeepSeekAgentTurn,
@@ -350,20 +352,27 @@ async function handleAgentChat(req, response, cors) {
 
     // L3 + L4: Turn Read-Budget Inspection & Hard Circuit Breaker
     const budget = inspectTurnBudget(history);
-    if (budget.toolSteps >= MAX_TURN_TOOL_STEPS || budget.toolChars >= MAX_TURN_TOOL_CHARS) {
+    if (
+      budget.toolRounds >= MAX_TURN_TOOL_ROUNDS ||
+      budget.toolSteps >= MAX_TURN_TOOL_STEPS ||
+      budget.toolChars >= MAX_TURN_TOOL_CHARS
+    ) {
       effectiveAllowTools = false;
       extraSystemDirective +=
-        "\n- 【系统预算熔断】本轮收集的工具证据已足够充分，请立刻综合已有信息给出完整清晰的最终回复，不要再调用工具。";
+        "\n- 【系统预算熔断】本轮收集的工具证据已足够充分，工具调用已关闭。严禁再调用任何工具或输出任何工具/DSML 标签，请立刻综合已有信息给出完整清晰的最终回复。";
       guardrailPath = `${guardrailPath}+budget_cutoff`;
     } else if (budget.listCount >= 1 || budget.readCount >= 3) {
       extraSystemDirective += `\n- 【工具配额提醒】本轮已查目录 ${budget.listCount}/${MAX_TURN_LIST_CALLS} 次、读文件 ${budget.readCount}/${MAX_TURN_READ_CALLS} 次；请直接基于已有材料调用 get_preset_asset / show_visual_card 出图并作答，勿再广度翻找目录。`;
     }
 
     const pageContextHint = buildPageContextPrompt(body.pageContext);
+    const closingDirective = effectiveAllowTools
+      ? "\n\n下面是访客与你的对话（含工具调用记录），请继续：要行动就调用工具，要说话就直接回复。"
+      : "\n\n下面是访客与你的对话（含已完成的工具调用记录）。本轮工具调用已关闭，严禁调用工具或输出任何工具/DSML 标记，请直接综合已有信息给出完整清晰的最终回复。";
     const messages = [
       {
         role: "system",
-        content: `${SIMULATION_PROMPT}\n\n${PERSONA_PROMPT}${pageContextHint}${extraSystemDirective}\n\n下面是访客与你的对话（含工具调用记录），请继续：要行动就调用工具，要说话就直接回复。`,
+        content: `${SIMULATION_PROMPT}\n\n${PERSONA_PROMPT}${pageContextHint}${extraSystemDirective}${closingDirective}`,
       },
       ...history,
     ];
@@ -373,8 +382,9 @@ async function handleAgentChat(req, response, cors) {
     const turn = await callDeepSeekAgentTurn(messages, effectiveAllowTools, deltaHandler, undefined, maxTokensOverride);
     totalUsage = mergeUsage(totalUsage, turn.usage);
     ttftMs = turn.ttftMs ?? Date.now() - llmStart;
-    const streamed = Boolean(turn.streamed && responder.canStream);
+    const streamed = Boolean(turn.streamed && responder.canStream && !turn.recovered);
     if (streamed) obsState.streamedTurns += 1;
+    if (turn.recovered) guardrailPath = `${guardrailPath}+dsml_recovered`;
 
     let content = turn.content;
     let validCalls = effectiveAllowTools ? filterValidAgentCalls(turn.tool_calls) : [];
@@ -744,6 +754,9 @@ exports._lib = {
   parseRawToolCalls,
   createStreamTextFilter,
   stripRawToolMarkup,
+  flattenToolHistoryForFinalSynthesis,
+  filterValidAgentCalls,
+  callDeepSeekAgentTurn,
   normalizeForSecurityScan,
   detectStage0SecurityThreat,
   buildSecurityEvent,

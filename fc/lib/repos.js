@@ -203,9 +203,13 @@ async function readSnapshotFile(source, relPath) {
 async function githubApi(pathname) {
   const headers = { Accept: "application/vnd.github+json", "User-Agent": "lueyu-agent" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const res = await fetch(`${GITHUB_API_BASE}${pathname}`, { headers, signal: AbortSignal.timeout(15000) });
-  if (!res.ok) return { status: res.status, data: null };
-  return { status: res.status, data: await res.json() };
+  try {
+    const res = await fetch(`${GITHUB_API_BASE}${pathname}`, { headers, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) return { status: res.status, data: null };
+    return { status: res.status, data: await res.json() };
+  } catch {
+    return { status: 0, data: null };
+  }
 }
 
 async function githubDefaultBranch(repo) {

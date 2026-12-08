@@ -20,9 +20,9 @@
     ],
     "drillDownPaths": [
       "server/app/main.py",
-      "server/app/services/study_routing.py",
-      "server/app/services/study_evidence_search.py",
-      "server/app/services/learning_loop.py"
+      "server/app/ai/harness/routing/router.py",
+      "server/app/domains/study/evidence_search.py",
+      "server/app/domains/learning/loop.py"
     ]
   },
   "careerpilot_learning_loop": {
@@ -46,9 +46,9 @@
     ],
     "drillDownPaths": [
       "docs/study-assistant.md",
-      "server/app/services/learning_loop.py",
-      "server/app/services/competency.py",
-      "server/app/services/question_generation.py"
+      "server/app/domains/learning/loop.py",
+      "server/app/domains/assessment/competency.py",
+      "server/app/domains/bank/question_generation.py"
     ]
   },
   "careerpilot_auto_routing": {
@@ -72,9 +72,9 @@
     ],
     "drillDownPaths": [
       "docs/auto-routing.md",
-      "server/app/services/study_routing.py",
-      "server/app/services/study_evidence_search.py",
-      "server/app/services/llm_stream.py"
+      "server/app/ai/harness/routing/router.py",
+      "server/app/domains/study/evidence_search.py",
+      "server/app/ai/llm/stream.py"
     ]
   },
   "aidr_arch_overview": {
@@ -176,22 +176,25 @@
     "type": "knowledge",
     "project": "CareerPilot",
     "aliases": [],
-    "label": "CareerPilot 完整模块与源码路径索引",
-    "whenToUse": "访客追问 CareerPilot 具体路由划分、后端 32 个模块、某功能在哪个源码文件或需要精准下钻读源码前优先调用（0ms 定位路径，免翻目录）",
+    "label": "CareerPilot 完整模块与源码路径索引（四层 DAG 实测路径）",
+    "whenToUse": "访客追问 CareerPilot 具体路由划分、四层无环架构、LLM 裁判/Hybrid RAG/ReAct/HITL/三层记忆/Token 账本/OTel/Outbox/RSI/DSML 源码在哪个文件或需要精准下钻读源码前优先调用（0ms 定位真实路径，免翻目录）",
     "llmTalkingPoints": [
       "前端 web/src/：App.tsx、WorkspaceRoutes.tsx、coach/、pages/、podcasts/、api/、lib/、telemetry.ts。",
-      "后端入口 server/app/main.py 挂载 server/app/api/v1/ 下 32 个路由模块：学习播客组 (coach, study_chat, study_notes, study_practice, learning, learning_feedback, learning_memory, learning_projects, daily_learning_plan, podcasts)；题库复测组 (bank, exams, question_generation, retest_mappings, assessment_feedback, benchmark, public_content)；项目资产组 (projects, project_analysis, project_autopilot, project_dossier, project_resume, career_assets, profile)；记忆观测运维组 (memory, dashboard, evolution, observatory, telemetry, feedback, ops, settings)。",
-      "核心 services（server/app/services/）：Auto 路由与流式 (study_routing.py, llm.py, llm_stream.py, study_chat.py)；代码检索与项目分析 (study_evidence_search.py, study_project_evidence.py, project_analyzer.py, project_autopilot_engine.py)；评阅与闭环 (assessment_jobs.py, assessment_worker.py, scorer.py, llm_judge.py, competency.py, learning_loop.py, retest_targets.py)；补题审核 (question_generation.py, question_review.py)；播客与记忆 (podcast_jobs.py, podcast_voice.py, learning_memory.py, task_memory.py, evolution.py, tracing.py)。",
-      "拿到精确路径后，如需贴具体源码证据，直接调用 read_repo_file(repo='careerpilot', path='<上述路径>') 读对应文件即可。"
+      "后端入口 server/app/main.py 与 server/app/api/v1/（32+ 路由模块）：coach/study/learning/knowledge/podcasts、bank/exams/question_generation/retest_mappings/benchmark、projects/project_analysis/project_autopilot/career_assets、memory/dashboard/evolution/observatory/telemetry/ops。",
+      "AI 内核层 server/app/ai/（四层无环 DAG）：LLM 裁判与校准 (ai/eval/rubric_judge.py, ai/eval/rubric_contract.py, ai/eval/shadow_metrics.py)；Harness 编排与路由 (ai/harness/loop/react.py, ai/harness/routing/router.py, ai/harness/tools/registry.py, ai/harness/tools/hitl.py, ai/harness/workflow/semantic_signals.py, ai/harness/context/progressive_assembler.py, ai/harness/context/untrusted_envelope.py)；原生 LLM 网关与流式/账本 (ai/llm/adapter/client.py, ai/llm/stream.py, ai/llm/dsml.py, ai/llm/billing/ledger.py, ai/llm/prompts/registry.py, ai/llm/prompts/fingerprint.py)；Hybrid RAG v2 (ai/rag/bm25_and_hnsw.py, ai/rag/pipeline.py, ai/rag/knowledge_v2.py, ai/rag/query_rewriter.py, ai/rag/providers/local_onnx.py)；三层记忆 (ai/memory/long_term/nli_resolver.py, ai/memory/long_term/extractor.py, ai/memory/long_term/budget_assembler.py, ai/memory/short_term/pinned_facts.py)；RSI 自进化 (ai/rsi/online_judge.py, ai/rsi/watchdog.py, ai/rsi/overrides.py)；OTel 可观测 (ai/telemetry/tracing.py, ai/telemetry/metrics.py, ai/telemetry/diagnostics.py)。",
+      "领域服务层 server/app/domains/：评阅与 Outbox (domains/assessment/grading/scorer.py, domains/assessment/grading/shadow_service.py, domains/assessment/worker/outbox.py, domains/assessment/competency.py)；学习闭环与 HITL (domains/learning/loop.py, domains/learning/memory.py, domains/learning/hitl_proposals.py, domains/learning/evolution.py)；学习对话与代码检索 (domains/study/chat/orchestrator.py, domains/study/chat/tool_fit.py, domains/study/evidence_search.py, domains/study/notes.py)；题库补题 (domains/bank/question_generation.py, domains/bank/question_review.py)；实测基准 (docs/benchmarks/judge-meta-eval-20261201.json, docs/benchmarks/rag-a1-industrial-v2-20261203.json, docs/benchmarks/agent-trajectory-k4-live-20261207.json)。",
+      "拿到精确路径后，直接调用 read_repo_file(repo='careerpilot', path='<上述完整路径>') 读取 1~2 份核心源码即可，无需先猜旧版 services/ 路径。"
     ],
     "drillDownPaths": [
       "ARCHITECTURE.md",
-      "server/app/main.py",
-      "server/app/services/study_routing.py",
-      "server/app/services/study_evidence_search.py",
-      "server/app/services/learning_loop.py",
-      "docs/auto-routing.md",
-      "docs/study-assistant.md"
+      "server/app/ai/eval/rubric_judge.py",
+      "server/app/domains/assessment/grading/scorer.py",
+      "server/app/ai/harness/loop/react.py",
+      "server/app/ai/harness/routing/router.py",
+      "server/app/ai/rag/bm25_and_hnsw.py",
+      "server/app/ai/llm/dsml.py",
+      "server/app/domains/assessment/worker/outbox.py",
+      "docs/benchmarks/judge-meta-eval-20261201.json"
     ]
   },
   "profile_contact_and_social": {
@@ -212,11 +215,12 @@
     "type": "knowledge",
     "project": "Portfolio",
     "aliases": ["blog-index"],
-    "label": "站内 8 篇深度工程博客目录索引",
-    "whenToUse": "访客询问 Lueyu 写过哪些技术博客/文章、想找某篇实战复盘（如 Auto 路由盲测、流式思考先可见、财报 RAG 召回、AIDR 迁入 K8s）时调用",
+    "label": "站内 19 篇深度工程博客目录索引（含对应源码路径）",
+    "whenToUse": "访客询问 Lueyu 写过哪些技术博客/文章、想结合真实仓库源码追问某篇博客（如 LLM 裁判校准、Hybrid RAG、ReAct 与 HITL、三层记忆、Token 经济学、OTel、Outbox、RSI、/chat/19 复盘、财报 RAG、AIDR K8s）时调用",
     "llmTalkingPoints": [
-      "CareerPilot 系列（4 篇）：/blog/careerpilot-product-redesign（为什么放弃旧设计，重构聊天/资料/练习关系）、/blog/careerpilot-agent-workspace（把面试系统收进聊天框与证据链复盘报告）、/blog/careerpilot-auto-routing（24 道跨岗位盲测多选对 7 道，Auto 路由与 42s 延迟实测）、/blog/careerpilot-streaming-polish（把 60s 空白修成思考先可见的流式体验）。",
-      "Squabble 系列（3 篇）：/blog/squabble-financial-rag（财报 RAG 前 20 条召回 95.83% 与盲重排 90.55% 排查）、/blog/rebuilding-squabble-for-daily-use（按真实使用动线重构估值语义与版本化技能）、/blog/squabble-from-debate-to-silence（Multi-Agent 多空辩论如何收束进 14 节研报）。",
+      "CareerPilot 深度工程系列（11 篇 · 2026.12）：/blog/careerpilot-chat19-harness-postmortem（/chat/19 生产尸检：DsmlStreamFilter、KV-Cache、34→11 工具裁剪 → ai/llm/dsml.py, domains/study/chat/tool_fit.py）；/blog/careerpilot-otel-genai-observability-and-dev-lens（OTel GenAI Span 树与双角色透视台 → ai/telemetry/tracing.py, ai/telemetry/metrics.py）；/blog/careerpilot-token-economics-prefix-cache-ttft（真实 Prefix Cache 最高省 53% 与 nano-CNY 账本 → ai/llm/billing/ledger.py, ai/harness/context/progressive_assembler.py）；/blog/careerpilot-three-tier-memory-and-long-context（三层自主记忆与 PG HNSW NLI → ai/memory/long_term/nli_resolver.py, ai/memory/short_term/pinned_facts.py）；/blog/careerpilot-hybrid-routing-and-semantic-workflow（三级混合路由 97.22% 与确定性状态机 → ai/harness/routing/router.py, ai/harness/workflow/semantic_signals.py）；/blog/careerpilot-bounded-react-hitl-trajectory（有界 ReAct 与双锁 HITL → ai/harness/loop/react.py, ai/harness/tools/hitl.py）；/blog/careerpilot-rsi-self-improvement-flywheel（离线单变量 RSI 飞轮与 24h Watchdog → ai/rsi/online_judge.py, ai/rsi/watchdog.py）；/blog/careerpilot-why-no-langchain-agent-harness（放弃 LangChain 重构四层无环 DAG → ai/llm/adapter/client.py, ai/harness/loop/react.py）；/blog/careerpilot-industrial-hybrid-rag-v2（推翻假满分重做 9 格式 Hybrid RAG v2 → ai/rag/bm25_and_hnsw.py, ai/rag/pipeline.py）；/blog/careerpilot-reliability-outbox-and-security-defense（Outbox 零重复付费、SSRF 防 DNS Rebinding 与被动资料防注入 → domains/assessment/worker/outbox.py, ai/harness/context/untrusted_envelope.py）；/blog/careerpilot-llm-as-a-judge-calibration（LLM 裁判引用切片防绕过、人工对齐 κ=0.9628 与 0% 长度偏见 → ai/eval/rubric_judge.py, ai/eval/rubric_contract.py, domains/assessment/grading/scorer.py, docs/benchmarks/judge-meta-eval-20261201.json）。",
+      "CareerPilot 早期产品与路由系列（4 篇 · 2026.11）：/blog/careerpilot-product-redesign、/blog/careerpilot-agent-workspace、/blog/careerpilot-auto-routing、/blog/careerpilot-streaming-polish。",
+      "Squabble 系列（3 篇）：/blog/squabble-financial-rag（财报 RAG 召回 95.83% 与盲重排 90.55%）、/blog/rebuilding-squabble-for-daily-use（估值语义与版本化技能）、/blog/squabble-from-debate-to-silence（多空辩论收束进 14 节研报）。",
       "AIDR 系列（1 篇）：/blog/zero-backdoors-aidr-on-kubernetes（零后门把 14 Pod 全栈含昇腾推理迁入 Kubernetes 与 357 项 E2E）。"
     ],
     "drillDownPaths": []
