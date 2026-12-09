@@ -25,6 +25,15 @@ export function repairCommonMermaidSyntax(code: string): string {
   const normalized = code.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
   const lines = normalized.split("\n");
   const head = (lines[0] ?? "").trim();
+  if (/^sequenceDiagram\b/i.test(head)) {
+    // Mermaid v12 reserves `loop` / `alt` / `opt` / `par` / `end` as block keywords in sequenceDiagram
+    if (/^\s*(?:participant|actor)\s+Loop\b/m.test(normalized)) {
+      return normalized
+        .replace(/^(\s*(?:participant|actor)\s+)Loop\b/gm, "$1StudyLoop")
+        .replace(/(\b|[-x)>])Loop(\s*[-x)>:,\n])/g, "$1StudyLoop$2");
+    }
+    return normalized;
+  }
   const isFlow = /^(flowchart|graph)\b/i.test(head);
   if (!isFlow) return normalized;
   return lines
@@ -143,6 +152,14 @@ function getMermaidThemeConfig(night: boolean) {
 }
 
 let renderSeq = 0;
+// Mermaid v12 shares global config/parser state across initialize()+render(); serialize to avoid concurrent corruption.
+let mermaidRenderQueue: Promise<unknown> = Promise.resolve();
+
+function enqueueMermaidRender<T>(task: () => Promise<T>): Promise<T> {
+  const next = mermaidRenderQueue.then(task, task);
+  mermaidRenderQueue = next.catch(() => {});
+  return next;
+}
 
 export default function MermaidDiagramView({ code, inModal = false }: MermaidDiagramViewProps) {
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -175,34 +192,35 @@ export default function MermaidDiagramView({ code, inModal = false }: MermaidDia
 
     async function run() {
       try {
-        const mod = await import("mermaid");
-        const mermaid = mod.default;
-        const themeCfg = getMermaidThemeConfig(night);
-        mermaid.initialize({
-          startOnLoad: false,
-          securityLevel: "strict",
-          suppressErrorRendering: true,
-          flowchart: { useMaxWidth: false, htmlLabels: true, curve: "basis" },
-          sequence: { useMaxWidth: false, wrap: true },
-          class: { useMaxWidth: false },
-          er: { useMaxWidth: false },
-          ...themeCfg,
+        const rendered = await enqueueMermaidRender(async () => {
+          const mod = await import("mermaid");
+          const mermaid = mod.default;
+          const themeCfg = getMermaidThemeConfig(night);
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: "strict",
+            suppressErrorRendering: true,
+            flowchart: { useMaxWidth: false, htmlLabels: true, curve: "basis" },
+            sequence: { useMaxWidth: false, wrap: true },
+            class: { useMaxWidth: false },
+            er: { useMaxWidth: false },
+            ...themeCfg,
+          });
+
+          const tryRender = async (src: string) => {
+            const id = `avc-mmd-${reactId}-${++renderSeq}`;
+            const out = await mermaid.render(id, src);
+            return out.svg;
+          };
+
+          try {
+            return await tryRender(code);
+          } catch {
+            const repaired = repairCommonMermaidSyntax(code);
+            if (repaired === code) throw new Error("mermaid syntax invalid");
+            return await tryRender(repaired);
+          }
         });
-
-        const tryRender = async (src: string) => {
-          const id = `avc-mmd-${reactId}-${++renderSeq}`;
-          const out = await mermaid.render(id, src);
-          return out.svg;
-        };
-
-        let rendered: string;
-        try {
-          rendered = await tryRender(code);
-        } catch {
-          const repaired = repairCommonMermaidSyntax(code);
-          if (repaired === code) throw new Error("mermaid syntax invalid");
-          rendered = await tryRender(repaired);
-        }
 
         if (!cancelled) {
           setSvg(rendered);

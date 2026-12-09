@@ -373,23 +373,50 @@ export function parseVisualCard(raw: unknown): VisualCardSpec | null {
   }
 
   if (rawKind === "jd_match") {
-    const role = asString(merged.role ?? merged.targetRole, 90);
-    const summary = asString(merged.summary, 300);
+    const role = asString(merged.role ?? merged.targetRole ?? merged.title, 90);
+    const summary = asString(merged.summary ?? merged.subSummary, 300);
     if (!role && !summary) return null;
     const rawVerdict = asString(merged.verdict, 20).toLowerCase();
     const verdict: "match" | "mismatch" = rawVerdict === "mismatch" ? "mismatch" : "match";
-    const rawDims = Array.isArray(merged.dimensions) ? merged.dimensions : [];
+    const rawDims = Array.isArray(merged.dimensions)
+      ? merged.dimensions
+      : Array.isArray(merged.items)
+        ? merged.items
+        : Array.isArray(merged.rows)
+          ? merged.rows
+          : [];
+    const parseDimScore = (rec: Record<string, unknown>): number => {
+      if (rec.score !== undefined && rec.score !== null && rec.score !== "") {
+        return clampScore(rec.score, 90);
+      }
+      const rawLevel = rec.level ?? rec.rating;
+      if (typeof rawLevel === "number" && Number.isFinite(rawLevel)) {
+        if (rawLevel <= 5) return clampScore(Math.round(55 + rawLevel * 8), 90);
+        return clampScore(rawLevel, 90);
+      }
+      if (typeof rawLevel === "string") {
+        const frac = rawLevel.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+        if (frac) {
+          const num = Number(frac[1]);
+          const den = Number(frac[2]);
+          if (den > 0) return clampScore(Math.round((num / den) * 100), 90);
+        }
+        const n = Number(rawLevel);
+        if (Number.isFinite(n)) return n <= 5 ? clampScore(Math.round(55 + n * 8), 90) : clampScore(n, 90);
+      }
+      return 90;
+    };
     const dimensions: JdMatchDimension[] = rawDims
       .slice(0, 6)
       .map((entry) => {
         const rec = asRecord(entry);
         if (!rec) return null;
-        const name = asString(rec.name ?? rec.label, 80);
+        const name = asString(rec.name ?? rec.label ?? rec.dimension ?? rec.title, 80);
         if (!name) return null;
         return {
           name,
-          score: clampScore(rec.score, 90),
-          evidence: asString(rec.evidence, 180),
+          score: parseDimScore(rec),
+          evidence: asString(rec.evidence ?? rec.detail ?? rec.desc, 180),
           tone: asTone(rec.tone, "sage"),
         };
       })

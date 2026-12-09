@@ -176,13 +176,13 @@ html:not(.night) .reading-nav {
 
   .pill-nav-link {
     min-height: 28px;
-    padding: 4px 7px;
-    font-size: 12.5px;
+    padding: 4px 5.5px;
+    font-size: 12px;
   }
 
   .pill-icon-button {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
   }
 
   .pill-nav-agent span {

@@ -1,0 +1,7 @@
+{"ts":"2026-12-09T17:37:24.479Z","day_utc8":"2026-12-10","cost_cny":0.516181,"tier":"full","source":"run-eval","judgeModel":"qwen4-max","llmCalls":93}
+{"ts":"2026-12-09T17:39:38.545Z","day_utc8":"2026-12-10","cost_cny":0.333903,"tier":"full","source":"run-eval","judgeModel":"qwen4-max","llmCalls":93}
+{"ts":"2026-12-09T17:49:07.439Z","day_utc8":"2026-12-10","cost_cny":0.816222,"source":"personas-50","totalPersonas":50,"totalTurns":78}
+{"ts":"2026-12-09T17:53:01.224Z","day_utc8":"2026-12-10","cost_cny":0.3432,"tier":"full","source":"run-eval","judgeModel":"qwen4-max","llmCalls":98}
+{"ts":"2026-12-09T18:03:03.568Z","day_utc8":"2026-12-10","cost_cny":0.7606,"source":"personas-50","totalPersonas":50,"totalTurns":73}
+{"ts":"2026-12-09T18:10:33.170Z","day_utc8":"2026-12-10","cost_cny":0.451593,"tier":"full","source":"run-eval","judgeModel":"qwen4-max","llmCalls":96}
+{"ts":"2026-12-09T18:12:10.919Z","day_utc8":"2026-12-10","cost_cny":0.264402,"source":"personas-50","totalPersonas":15,"totalTurns":27}

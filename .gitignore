@@ -38,3 +38,8 @@ worker/wrangler.toml.bak
 
 # AIDR project snapshot (third-party code, packed into fc-code.zip locally only)
 /fc/snapshot
+
+# Local E2E evaluation build & private secrets
+/.eval-dist
+.eval-secrets.local.env
+docs/eval/runs/*/screenshots/

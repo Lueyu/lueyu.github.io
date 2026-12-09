@@ -197,7 +197,7 @@ export default function AgentPanel() {
         )}
 
         <div className="agent-drawer-thread" ref={threadRef}>
-          {session.items.length === 0 && (
+          {session.drawerOpen && session.items.length === 0 && (
             <div className="drawer-row drawer-row-agent">
               <p className="drawer-bubble drawer-bubble-agent">
                 <RichMessageText text={copy.agent.drawerWelcome} />
@@ -205,7 +205,7 @@ export default function AgentPanel() {
             </div>
           )}
 
-          {groupedItems.map((entry) => {
+          {session.drawerOpen && groupedItems.map((entry) => {
             if (entry.type === "trace_group") {
               return (
                 <ToolTraceGroup
@@ -269,7 +269,7 @@ export default function AgentPanel() {
             );
           })}
 
-          {session.notes.map((note) => (
+          {session.drawerOpen && session.notes.map((note) => (
             <div className="drawer-row drawer-row-agent" key={note.id}>
               <div className="drawer-bubble drawer-bubble-agent drawer-note-bubble">
                 <span>{note.text}</span>
@@ -316,7 +316,7 @@ export default function AgentPanel() {
             </div>
           )}
 
-          {session.showForm && (
+          {session.drawerOpen && session.showForm && (
             <div className="modern-msg-card">
               <p className="modern-msg-title">{copy.agent.formTitle}</p>
               <label className="modern-msg-field">

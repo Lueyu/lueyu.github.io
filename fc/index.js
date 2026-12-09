@@ -48,6 +48,7 @@ const {
   SIMULATION_PROMPT,
   PERSONA_PROMPT,
   LENS_PROMPT,
+  LENS_PROMPT_EN,
   PRESET_ASSET_IDS,
   AGENT_TOOL_NAMES,
   AGENT_TOOLS,
@@ -72,6 +73,7 @@ const {
 } = require("./lib/llm");
 
 const {
+  isEnglishText,
   normalizeForSecurityScan,
   detectStage0SecurityThreat,
   buildSecurityEvent,
@@ -109,10 +111,17 @@ async function handleLensTurn(body, { reqStart, requestId, ipHash, key, response
     sendJson(response, 400, { error: "invalid lens input" }, cors);
     return;
   }
-  const messages = [
-    { role: "system", content: LENS_PROMPT },
-    { role: "user", content: `页面区块「${title}」的文本摘录：\n${text}\n\n请解释这个区块。` },
-  ];
+  const requestedLocale = typeof lens?.locale === "string" ? lens.locale.trim().toLowerCase() : "";
+  const useEnglish = requestedLocale.startsWith("en") || (!requestedLocale && isEnglishText(`${title} ${text}`));
+  const messages = useEnglish
+    ? [
+        { role: "system", content: LENS_PROMPT_EN },
+        { role: "user", content: `Page section "${title}" excerpt:\n${text}\n\nPlease explain this section in plain-text English.` },
+      ]
+    : [
+        { role: "system", content: LENS_PROMPT },
+        { role: "user", content: `页面区块「${title}」的文本摘录：\n${text}\n\n请解释这个区块。` },
+      ];
   const { message, usage } = await callDeepSeekWithUsage(messages, { temperature: 0.7, maxTokens: 450 });
   const reply = typeof message?.content === "string" ? message.content.trim() : "";
   if (!reply) {
@@ -366,9 +375,18 @@ async function handleAgentChat(req, response, cors) {
     }
 
     const pageContextHint = buildPageContextPrompt(body.pageContext);
-    const closingDirective = effectiveAllowTools
-      ? "\n\n下面是访客与你的对话（含工具调用记录），请继续：要行动就调用工具，要说话就直接回复。"
-      : "\n\n下面是访客与你的对话（含已完成的工具调用记录）。本轮工具调用已关闭，严禁调用工具或输出任何工具/DSML 标记，请直接综合已有信息给出完整清晰的最终回复。";
+    const visitorUsesEnglish = isEnglishText(lastUserMsg?.content ?? "");
+    if (visitorUsesEnglish) {
+      extraSystemDirective +=
+        "\n- [LANGUAGE LOCK — MANDATORY] The visitor is writing in English. You MUST write your ENTIRE reply (including headings, bullet points, and explanations) in natural, idiomatic English ONLY, even when tool results, presets, or resume snippets contain Chinese. Never switch to Chinese paragraphs or headings.";
+    }
+    const closingDirective = visitorUsesEnglish
+      ? effectiveAllowTools
+        ? "\n\nBelow is the visitor conversation (including any tool results). Continue strictly in natural English: call tools when helpful, or reply directly in English."
+        : "\n\nBelow is the visitor conversation (including completed tool results). Tools are disabled for this turn; do not emit tool/DSML markup, and deliver a clear, complete final reply strictly in English."
+      : effectiveAllowTools
+        ? "\n\n下面是访客与你的对话（含工具调用记录），请继续：要行动就调用工具，要说话就直接回复。"
+        : "\n\n下面是访客与你的对话（含已完成的工具调用记录）。本轮工具调用已关闭，严禁调用工具或输出任何工具/DSML 标记，请直接综合已有信息给出完整清晰的最终回复。";
     const messages = [
       {
         role: "system",

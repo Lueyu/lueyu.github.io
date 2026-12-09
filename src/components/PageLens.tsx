@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AgentError, requestLensExplain } from "../lib/agent";
+import { useLocale } from "../lib/locale";
 
 interface LensPopoverState {
   x: number;
@@ -30,6 +31,8 @@ const MIN_WIDTH = 280;
 const MIN_HEIGHT = 180;
 
 export default function PageLens() {
+  const locale = useLocale();
+  const en = locale === "en";
   const [isActive, setIsActive] = useState(false);
   const [popover, setPopover] = useState<LensPopoverState | null>(null);
   const [box, setBox] = useState<PopoverBox | null>(null);
@@ -108,12 +111,18 @@ export default function PageLens() {
       setIsLoading(true);
       void (async () => {
         try {
-          const reply = await requestLensExplain(title, text);
+          const reply = await requestLensExplain(title, text, locale);
           if (requestIdRef.current !== id) return;
           setAnswer(reply);
         } catch (error) {
           if (requestIdRef.current !== id) return;
-          setAnswer(error instanceof AgentError ? error.message : "这块我一时讲不明白，再点一次试试。");
+          setAnswer(
+            error instanceof AgentError
+              ? error.message
+              : en
+                ? "Couldn't explain this section right now — try clicking it again."
+                : "这块我一时讲不明白，再点一次试试。",
+          );
         } finally {
           if (requestIdRef.current === id) setIsLoading(false);
         }
@@ -125,7 +134,7 @@ export default function PageLens() {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("click", onClick, true);
     };
-  }, [isActive]);
+  }, [isActive, locale, en]);
 
   useEffect(() => {
     if (!answer) return;
@@ -231,7 +240,15 @@ export default function PageLens() {
         type="button"
         className={`lens-button ${isActive ? "is-active" : ""}`}
         aria-pressed={isActive}
-        aria-label={isActive ? "退出放大镜模式" : "打开放大镜：点选页面区块听 AI 讲解"}
+        aria-label={
+          isActive
+            ? en
+              ? "Exit Page Lens mode"
+              : "退出放大镜模式"
+            : en
+              ? "Open Page Lens: click any section for an AI explanation"
+              : "打开放大镜：点选页面区块听 AI 讲解"
+        }
         onClick={() => {
           setIsActive((value) => !value);
           setPopover(null);
@@ -248,7 +265,7 @@ export default function PageLens() {
       {isActive && !popover ? (
         <div className="lens-mode-hint" role="status">
           <i aria-hidden="true" />
-          点击页面任意区块听 AI 讲解 · Esc 退出
+          {en ? "Click any section for an AI explanation · Esc to exit" : "点击页面任意区块听 AI 讲解 · Esc 退出"}
         </div>
       ) : null}
 
@@ -258,7 +275,7 @@ export default function PageLens() {
           className={`lens-popover ${box ? "is-floating" : ""} ${box?.height ? "is-sized" : ""} ${expanded ? "is-expanded" : ""}`}
           style={popoverStyle}
           role="dialog"
-          aria-label={`区块讲解：${popover.title}`}
+          aria-label={en ? `Section explanation: ${popover.title}` : `区块讲解：${popover.title}`}
         >
           <div
             className={`lens-popover-head ${isDragging ? "is-dragging" : ""}`}
@@ -272,12 +289,17 @@ export default function PageLens() {
               <button
                 type="button"
                 onClick={toggleExpanded}
-                aria-label={expanded ? "还原大小" : "放大"}
-                title={expanded ? "还原大小" : "放大"}
+                aria-label={expanded ? (en ? "Restore size" : "还原大小") : en ? "Expand" : "放大"}
+                title={expanded ? (en ? "Restore size" : "还原大小") : en ? "Expand" : "放大"}
               >
                 {expanded ? "↙" : "↗"}
               </button>
-              <button type="button" onClick={() => setPopover(null)} aria-label="关闭讲解" title="关闭讲解">
+              <button
+                type="button"
+                onClick={() => setPopover(null)}
+                aria-label={en ? "Close explanation" : "关闭讲解"}
+                title={en ? "Close" : "关闭讲解"}
+              >
                 ×
               </button>
             </span>
@@ -288,7 +310,7 @@ export default function PageLens() {
                 <i />
                 <i />
                 <i />
-                正在解析这个区块…
+                {en ? "Analyzing this section…" : "正在解析这个区块…"}
               </p>
             ) : (
               answer.slice(0, shown)

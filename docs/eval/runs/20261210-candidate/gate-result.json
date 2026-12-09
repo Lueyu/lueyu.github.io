@@ -1,0 +1,42 @@
+{
+  "schema": "site-agent.eval_gate_result.v1",
+  "ts": "2026-12-09T18:12:41.312Z",
+  "tier": "full",
+  "verdict": "KEEP",
+  "reasons": [],
+  "devDelta": {
+    "passRate": {
+      "before": 0.857,
+      "after": 0.913,
+      "delta": 0.056
+    },
+    "avgScore": {
+      "before": 89.3,
+      "after": 90.7,
+      "delta": 1.4
+    },
+    "ttftP95Ms": {
+      "before": 1584,
+      "after": 1851
+    }
+  },
+  "blindSummary": {
+    "manifestVerified": true,
+    "total": 14,
+    "passed": 14,
+    "passRate": 1,
+    "avgScore": 92.9,
+    "deltaPassRate": 0.071
+  },
+  "leakage": {
+    "leaked": false,
+    "maxOverlap": 0.3,
+    "threshold": 0.35,
+    "checked": 55
+  },
+  "spend": {
+    "candidateCostCny": 0.451593,
+    "dailySpendCny": 3.486101,
+    "dailyMaxCostCny": 50
+  }
+}

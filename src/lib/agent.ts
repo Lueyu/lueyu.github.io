@@ -556,7 +556,7 @@ export async function agentCall(input: {
   messages: WireMessage[];
   allowTools?: boolean;
   surface?: "panel" | "lens";
-  lens?: { title: string; text: string };
+  lens?: { title: string; text: string; locale?: string };
   pageContext?: AgentPageContext;
   signal?: AbortSignal;
   onDelta?: (partialText: string) => void;
@@ -685,16 +685,19 @@ export async function synthesizeReplyFromWire(wire: WireMessage[], signal?: Abor
   return legacyChat([{ role: "user", content: combinedPrompt }], signal);
 }
 
-export async function requestLensExplain(title: string, text: string): Promise<string> {
-  const viaAgent = await agentCall({ messages: [], surface: "lens", lens: { title, text }, allowTools: false });
+export async function requestLensExplain(title: string, text: string, locale?: string): Promise<string> {
+  const viaAgent = await agentCall({ messages: [], surface: "lens", lens: { title, text, locale }, allowTools: false });
   if (viaAgent) {
     if (!viaAgent.reply) throw new AgentError(502, errorText(502));
     return viaAgent.reply;
   }
+  const en = locale === "en";
   return legacyChat([
     {
       role: "user",
-      content: `访客用放大镜点中了页面上的区块「${title}」，内容摘录：\n${text}\n\n你是 Lueyu 个人网站温和友善、有亲和力的技术向导：用轻松清晰的同行口吻，3~5 句中文纯文本讲清这是什么，并自然点出背后的工程思考或亮点，不要自我介绍。`,
+      content: en
+        ? `A visitor used Page Lens to click the section "${title}". Excerpt:\n${text}\n\nAct as Lueyu's friendly technical guide: explain what this section shows and its engineering highlight in 3–5 concise plain-text English sentences (third person "he / Lueyu", no Markdown, no self-intro).`
+        : `访客用放大镜点中了页面上的区块「${title}」，内容摘录：\n${text}\n\n你是 Lueyu 个人网站温和友善、有亲和力的技术向导：用轻松清晰的同行口吻，3~5 句中文纯文本讲清这是什么，并自然点出背后的工程思考或亮点，不要自我介绍。`,
     },
   ]);
 }

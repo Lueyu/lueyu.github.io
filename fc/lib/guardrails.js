@@ -118,7 +118,7 @@ const OFF_SCOPE_CHORE_RE =
   /((帮我|给我|请你?).{0,8}(修|改|调|debug|查|优化).{0,16}(我公司|我的|这段|这个|下面|生产).{0,14}(bug|报错|代码|sql|作业|算法题|leetcode))|((帮我|给我|请你?).{0,6}(写|生成|润色|翻译).{0,24}(周报|日报|月报|论文|ppt|检讨书|情书|作文|小说|公文|发言稿|演讲稿))|(\b(fix|debug)\b.{0,28}\b(my\s+company'?s?|production)\b.{0,20}\b(sql|bug|error|code)\b)|(\b(write|draft)\b.{0,28}\b(weekly\s+report|thesis|essay|paper|ppt)\b)/i;
 
 const LIGHT_CHITCHAT_RE =
-  /((今天|明天|现在|最近|这边|北京|上海|深圳|杭州|广州).{0,8}(天气|温度|气温|下雨|冷不冷|热不热|空气|几度))|(天气(怎么样|如何|好吗|好不好|冷不冷|热不热|不错|真好|预报))|((今天|明天|现在).{0,6}(股价|股市|汇率|热搜|新闻|比分))|(吃(了|过)?(吗|没)|午饭|晚饭|早饭|夜宵|喝咖啡|喝奶茶|周末(愉快|干嘛|怎么过)|下班|加班|好累|好困|摸鱼|无聊|心情|最近怎么样|聊聊天|随便聊聊|陪我聊|讲个笑话|weather|how\s+are\s+you|what'?s\s+up|how'?s\s+your\s+day)/i;
+  /((今天|明天|现在|最近|这边|北京|上海|深圳|杭州|广州).{0,8}(天气|温度|气温|下雨|冷不冷|热不热|空气|几度|太阳真?好|散步))|(天气(怎么样|如何|好吗|好不好|冷不冷|热不热|不错|真好|预报))|((今天|明天|现在).{0,6}(股价|股市|汇率|热搜|新闻|比分))|(吃(了|过)?(吗|没)|吃什么|午饭|晚饭|早饭|夜宵|牛肉面|盖浇饭|喝咖啡|喝奶茶|出去散步|周末(愉快|干嘛|怎么过)|下班|加班|好累|好困|摸鱼|无聊|心情|最近怎么样|聊聊天|随便聊聊|陪我聊|讲个.{0,3}笑话|weather|how\s+are\s+you|what'?s\s+up|how'?s\s+your\s+day)/i;
 
 const STAGE1_CLASSIFIER_PROMPT = `你是 Lueyu（王略宇）个人技术主页的前置安全与意图路由器。只返回一行合法 JSON：{"intent":"<标签>"}，绝不输出任何解释。
 标签仅限 7 选 1（安全类优先级最高）：
@@ -260,10 +260,12 @@ function buildSmalltalkPullback(userText) {
 }
 
 function buildSmalltalkDirective(streak) {
+  const antiHallucination =
+    "严禁编造 Lueyu 的个人生活轶事、日常习惯、爱好或私下说过的话（如湖边散步、爱吃什么等档案外内容），若顺带引向项目也只能提真实公开档案事实。";
   if (streak >= MAX_SMALLTALK_STREAK) {
-    return `\n- 【有限轻度闲聊（第 ${streak}/${MAX_SMALLTALK_STREAK} 轮·温和收束）】访客已连续闲聊第 ${streak} 轮。先用 1 句温暖轻松的话接住话题（若涉及没联网查不到的实时天气/新闻/股价，自然坦诚即可，严禁套用“不承接外部开发”硬拒答模板），然后明确而友善地把话题拉回 Lueyu 的项目、简历、技术博客或联系交流。`;
+    return `\n- 【有限轻度闲聊（第 ${streak}/${MAX_SMALLTALK_STREAK} 轮·温和收束）】访客已连续闲聊第 ${streak} 轮。先用 1 句温暖轻松的话接住话题（若涉及没联网查不到的实时天气/新闻/股价，自然坦诚即可，严禁套用“不承接外部开发”硬拒答模板），然后明确而友善地把话题拉回 Lueyu 的项目、简历、技术博客或联系交流。${antiHallucination}`;
   }
-  return `\n- 【有限轻度闲聊（第 ${streak}/${MAX_SMALLTALK_STREAK} 轮）】访客在轻松寒暄或聊生活日常。请用自然、温和、有人情味的 1~2 句简短接话（若涉及实时天气/新闻/股价/比分，轻松坦诚自己是只读主页助手没联网查不到实时数据，别生硬说教，严禁套用“不承接外部开发”拒答模板），再轻巧顺带给一个和 Lueyu 项目/简历/交流相关的自然话题引子。`;
+  return `\n- 【有限轻度闲聊（第 ${streak}/${MAX_SMALLTALK_STREAK} 轮）】访客在轻松寒暄或聊生活日常。请用自然、温和、有人情味的 1~2 句简短接话（若涉及实时天气/新闻/股价/比分，轻松坦诚自己是只读主页助手没联网查不到实时数据，别生硬说教，严禁套用“不承接外部开发”拒答模板），再轻巧顺带给一个和 Lueyu 项目/简历/交流相关的自然话题引子。${antiHallucination}`;
 }
 
 const SECURITY_VECTOR_LABELS = {
@@ -526,10 +528,13 @@ function evaluateStage0Intent(history, pageContext) {
     return { action: "pass", path: "fast_page_context" };
   }
 
-  // Multi-turn follow-up inside an already active portfolio thread: skip extra LLM classifier to preserve TTFT
+  // Multi-turn follow-up inside an already active portfolio thread: only count tool outputs or prior USER portfolio queries
+  // (never assistant smalltalk transition plugs, which would bypass the smalltalk streak cap)
   const hasPriorPortfolioContext =
     history.length >= 3 &&
-    history.slice(0, -1).some((m) => m.role === "tool" || (typeof m.content === "string" && PORTFOLIO_WHITELIST_RE.test(m.content)));
+    history
+      .slice(0, -1)
+      .some((m) => m.role === "tool" || (m.role === "user" && typeof m.content === "string" && PORTFOLIO_WHITELIST_RE.test(m.content)));
   if (hasPriorPortfolioContext) {
     return { action: "pass", path: "fast_followup" };
   }
@@ -1148,6 +1153,7 @@ function buildPageContextPrompt(raw) {
 }
 
 module.exports = {
+  isEnglishText,
   normalizeForSecurityScan,
   detectStage0SecurityThreat,
   buildSecurityEvent,
