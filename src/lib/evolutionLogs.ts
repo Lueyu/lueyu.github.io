@@ -61,7 +61,7 @@ export interface EvolutionHeroStat {
 }
 
 export const EVOLUTION_RELEASE_META = {
-  releaseSha: '527bea7',
+  releaseSha: 'a620c12',
   baselineSha: '321ffb6',
   watchdogInterval: '2m',
   judgeModel: 'qwen4-max',
@@ -149,6 +149,92 @@ export const EVOLUTION_FLYWHEEL_STEPS: Array<{
 ]
 
 export const EVOLUTION_ENTRIES: EvolutionEntry[] = [
+  {
+    id: '20261209-bugfix-five-prod-errors',
+    date: '2026-12-09',
+    dateLabel: '2026.12.09',
+    dateLabelEn: 'Dec 9, 2026',
+    domain: 'platform',
+    verdict: 'FIX',
+    tierLabel: 'Tier 2 · 线上报错隔离修复',
+    tierLabelEn: 'Tier 2 · Production Bugfix Track',
+    prNumber: 'PR #201–#205, #208 → #207',
+    commitSha: 'a620c12',
+    gateCost: '¥0',
+    title: '顺着线上 37 簇报错扒底：端掉空字节炸库、推理耗尽截断等 5 个暗坑',
+    titleEn: 'Digging through 37 production error clusters: five real bugs and one CI catch',
+    metrics: [
+      {
+        label: '隔离修复线上故障',
+        labelEn: 'Isolated Prod Bugs',
+        before: '5 clusters',
+        after: '0 (5/5 KEEP)',
+        barRatio: 1,
+        tone: 'green',
+      },
+      {
+        label: '红转绿定向复现',
+        labelEn: 'Red → Green Repro',
+        before: '0 / 15 pass',
+        after: '15 / 15 pass',
+        barRatio: 1,
+        tone: 'green',
+      },
+      {
+        label: '发布门禁全量回归',
+        labelEn: 'Release CI Suite',
+        before: '1 billing fail',
+        after: '4/4 checks green',
+        barRatio: 1,
+        tone: 'blue',
+      },
+    ],
+    story: [
+      '从生产 ECS 拉回 37 簇脱敏报错时，乍看一大半标着历史版本或外部探测，差点当噪音一笔带过。顺着 59 条观测轨迹和最新线上提交 e15a687 逐条核对代码，才揪出 5 个还在埋雷的真故障：非开发者进设置页被 403 刷屏、仓库扫描塞进空字节把 PostgreSQL 写崩、播客脚本绕过 v5 模型注册表、推理模型把 4,000 token 额度全拿去思考导致空响应误报、以及评分失败后观测轨迹永远卡死在 RUNNING。',
+      '按一指纹一分支拆成 PR #201 到 #205 逐个拆雷，每个补丁都在真实隔离库或前端 Vitest 里先跑红再转绿。最意外的一笔发生在仓库自选题库（PR #202）：原始文件里混进的 \\x00 空字节一路透传进 JSON 轨迹，不仅触发 asyncpg 的 UntranslatableCharacterError，还把整段带 [SQL: ...] 的底层异常原样塞给了任务报错栏；顺手把扫描与轨迹写入统一洗掉空字节，并收口用户可见错误文案。播客和评分两条链路则分别补齐 v5 注册表回退、Markdown 代码块剥离和失败态终态回写。',
+      '以为五个单分支全绿就能直接发版，合进 release PR #207 跑完整 GitHub CI 时反而被反杀了一刀：PR #204 为了防止 deepseek-v4-pro 在 10,860 字隐藏思考后耗尽 4,000 token 上限，把全局预留额度抬到了 8,192，结果打挂了一项私有模型计费测试——普通会话的准入预扣被顺带从 ¥0.032 顶到 ¥0.0655，撞穿了 ¥0.05 预算用例。立刻用 PR #208 把 8,192 扩额收窄到显式声明 reasoning 能力或触发 OUTPUT_TRUNCATED 重试的场景，默认预留回到 4,000；全量 CI 一次全绿，46.9 秒原子滚动上云，8.14 MB 数据库备份与 2 分钟 Watchdog 巡检同步落稳。',
+    ],
+    storyEn: [
+      'Pulling 37 redacted error clusters from production ECS looked mostly like stale releases and external probes at first glance. Cross-checking 59 observatory traces and live commit e15a687 against the codebase turned up five genuine bugs still lurking in production: non-developer users hitting 403s on the settings diagnostics card, NUL bytes crashing PostgreSQL inserts during curation, podcast scripts bypassing the v5 model registry, reasoning-heavy models exhausting a 4,000-token cap into misclassified empty responses, and failed scoring runs leaving traces stuck in RUNNING forever.',
+      'Each fingerprint went onto its own branch (PR #201–#205) under a deterministic red-to-green gate on real isolated PostgreSQL and Vitest. The sneakiest failure was in autonomous curation (PR #202): raw \\x00 bytes from scanned files flowed straight into JSON decision traces, raising asyncpg UntranslatableCharacterError and leaking raw [SQL: ...] payloads into background task error details. Sanitizing text/JSON payloads and formatting safe user errors closed both the crash and the leak, while PR #203 and #205 fixed v5 model fallback, Markdown JSON fence stripping, and non-success trace finalization.',
+      'Full release CI on PR #207 caught one subtle regression before merge: bumping the global output reserve from 4,000 to 8,192 in PR #204 fixed deepseek-v4-pro exhausting its cap on 10,860 reasoning chars, but also lifted standard billing admission reserves from ¥0.032 to ¥0.0655—failing a ¥0.05 private-model billing test. Follow-up PR #208 scoped the 8,192 expansion strictly to reasoning-declared configs and OUTPUT_TRUNCATED retries while restoring the 4,000 default. All required CI checks turned green, and origin/master a620c12 deployed atomically to ECS in 46.9s with an 8.14 MB pg_dump backup and Watchdog active.',
+    ],
+    filesChanged: [
+      {
+        path: 'web/src/interview/InterviewSettings.tsx',
+        note: '按后端开发者/Owner 权限门槛控 /observatory/traces 与 /ops/health，补充 restricted 态（PR #201）',
+        noteEn: 'Aligned /observatory/traces and /ops/health gating with backend tier rules and added restricted state (PR #201)',
+      },
+      {
+        path: 'server/app/domains/{project/ephemeral_scanner,bank/autonomous_curation}.py',
+        note: '清洗文本与 JSON 中的 \\x00 空字节并脱敏任务异常，杜绝 SQL 原文外泄（PR #202）',
+        noteEn: 'Stripped \\x00 NUL bytes from scanned text/JSON traces and sanitized task errors to stop SQL leaks (PR #202)',
+      },
+      {
+        path: 'server/app/domains/podcast/{content,jobs}.py',
+        note: '接入 v5 Model Registry 回退、剥离 Markdown JSON 围栏并保留可读报错（PR #203）',
+        noteEn: 'Added tenant-safe v5 model registry fallback, stripped Markdown JSON fences, and preserved vetted errors (PR #203)',
+      },
+      {
+        path: 'server/app/domains/project/{autopilot/model_client,jobs}.py',
+        note: '推理耗尽空响应归类为 OUTPUT_TRUNCATED、按需扩额至 8,192 并补齐 span 结束时间（PR #204 + #208）',
+        noteEn: 'Classified reasoning-exhausted empty output as OUTPUT_TRUNCATED, scoped 8,192 reserve, and set span finished_at (PR #204 + #208)',
+      },
+      {
+        path: 'server/app/domains/assessment/worker/executor.py',
+        note: '失败/取消/待复核评分统一收口 _finalize_non_success_trace，消除永久 RUNNING 轨迹（PR #205）',
+        noteEn: 'Finalized non-success scoring traces via _finalize_non_success_trace across all failure/cancel paths (PR #205)',
+      },
+    ],
+    gateReceipt:
+      '5 份单指纹 bugfix-gate 全部 KEEP（15/15 红转绿复现 + 225 项定向回归）· Release PR #207 4/4 GitHub CI 必检全绿 · ECS a620c12 46.9s 原子上线（8.14 MB pg_dump + 公网/TLS/Watchdog 全检通过）· 门禁实花 ¥0',
+    gateReceiptEn:
+      '5 single-fingerprint bugfix-gates KEEP (15/15 red-to-green repro + 225 targeted regressions) · Release PR #207 4/4 required CI checks green · ECS a620c12 atomic deploy in 46.9s (8.14 MB pg_dump + public/TLS/Watchdog verified) · Gate spend ¥0',
+    rollbackNote:
+      '五个修复按独立 PR（#201–#205, #208）合入，可逐条 git revert；ECS 本地已留存 pre-a620c12 完整目录与 8.14 MB 数据库快照，Watchdog 异常自动回滚。',
+    rollbackNoteEn:
+      'Each fix landed in an isolated PR (#201–#205, #208) for surgical git revert; ECS retains the pre-a620c12 backup directory and 8.14 MB pg_dump snapshot with automatic Watchdog rollback.',
+  },
   {
     id: '20261205-routing-flash-thinking',
     date: '2026-12-05',
