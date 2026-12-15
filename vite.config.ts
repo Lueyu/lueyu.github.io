@@ -42,6 +42,7 @@ export default defineConfig({
           'blog/careerpilot-token-economics-prefix-cache-ttft',
           'blog/careerpilot-otel-genai-observability-and-dev-lens',
           'blog/careerpilot-chat19-harness-postmortem',
+          'blog/interviewbuddy-rag-v3-ablation-and-production-architecture',
         ]) {
           const route = join(output, path)
           mkdirSync(route, { recursive: true })
