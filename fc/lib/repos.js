@@ -12,15 +12,19 @@ const {
 } = require("./config");
 
 const DEFAULT_GITHUB_REPOS =
-  "careerpilot=Lueyu/CareerPilot,agent-interview=Lueyu/CareerPilot,aidr=rainbow0432-dev/aidr-server,squabble=Lueyu/squabble";
+  "interviewbuddy=Lueyu/InterviewBuddy,careerpilot=Lueyu/InterviewBuddy,agent-interview=Lueyu/InterviewBuddy,aidr=rainbow0432-dev/aidr-server,squabble=Lueyu/squabble";
 
 const REPO_ALIASES = {
-  "career-pilot": "careerpilot",
+  "interview-buddy": "interviewbuddy",
+  "career-pilot": "interviewbuddy",
+  careerpilot: "interviewbuddy",
   "daily-portfolio": "squabble",
   "aidr-server": "aidr",
 };
 
 const DIGEST_SLUG_ALIASES = {
+  interviewbuddy: "careerpilot",
+  "interview-buddy": "careerpilot",
   "agent-interview": "careerpilot",
   "career-pilot": "careerpilot",
   "daily-portfolio": "squabble",

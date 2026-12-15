@@ -46,8 +46,8 @@ const DEEPSEEK_BASE = (process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.co
 const GITHUB_API_BASE = (process.env.GITHUB_API_BASE ?? "https://api.github.com").replace(/\/+$/, "");
 const SNAPSHOT_ROOT = path.join(FC_ROOT, "snapshot");
 
-const PROJECT_SLUGS = ["agent-interview", "careerpilot", "aidr", "squabble"];
-const REPO_SLUGS = ["careerpilot", "agent-interview", "aidr", "squabble"];
+const PROJECT_SLUGS = ["agent-interview", "interviewbuddy", "careerpilot", "aidr", "squabble"];
+const REPO_SLUGS = ["interviewbuddy", "agent-interview", "careerpilot", "aidr", "squabble"];
 
 function corsHeaders(req) {
   const origin = req.headers.origin ?? "";

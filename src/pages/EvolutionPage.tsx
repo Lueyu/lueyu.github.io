@@ -82,7 +82,7 @@ export default function EvolutionPage() {
     <main id="project-content" tabIndex={-1} className="content-page modern-subpage evo-page">
       <header className="evo-hero">
         <div className="evo-kicker-row">
-          <span className="evo-kicker">CAREERPILOT · SELF-EVOLUTION LOG</span>
+          <span className="evo-kicker">INTERVIEWBUDDY · SELF-EVOLUTION LOG</span>
           <span className="evo-live-pill">
             <span className="evo-live-dot" aria-hidden="true" />
             <span>
@@ -281,7 +281,7 @@ export default function EvolutionPage() {
 
       <div className="evo-footer-links">
         <Link className="page-back" to="/projects/agent-interview">
-          {copy.evolutionPage.viewCareerPilot}
+          {copy.evolutionPage.viewInterviewBuddy}
         </Link>
         <Link className="page-back" to="/">
           {copy.evolutionPage.backHome}

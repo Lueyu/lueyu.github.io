@@ -31,7 +31,7 @@ export default function CareerPilotAgentWorkspace() {
         <p>修复后，单纯列题的请求直接返回结构化记录，其中有真实题目 ID、标题和标签，列表能直接打开原题，并展示命中总数，不调用模型生成目录。这次隔离验收核对了 30 条结果的列表浏览和打开原题，模型调用数为 0。这个数字只说明列目录这条路径省掉了生成步骤，不能推出其他问答也不需要模型。</p>
         <p>数据库列表同样有上限。目前一次最多展示 100 条，并保留总数，超过上限就明确说明只展示了一部分。讲解类请求仍使用有界上下文，带检索词时最多放入 12 条题目材料。列目录和解释问题分别处理以后，模型不必靠一小段摘要承担完整清单的责任。</p>
         <BpFigure src={IMG + '/library.png'} alt="聊天中的资料库题目列表，展示题目记录与浏览入口，顶部导航为英文、列表为中文" caption="历史隔离验收图，使用合成测试数据。截图时语言切换尚未修复，因此英文导航与中文列表并存。" />
-        <p>这里的 30 和 12 是一次历史故障的两个数量，不能拿来算召回率。具体的列表上限和上下文上限可以在固定发布版本的 <a href="https://github.com/Lueyu/CareerPilot/blob/120c6bf33b7240e82d28d3a6a0e98742a96b9746/server/app/services/study_chat_context.py#L146" target="_blank" rel="noopener noreferrer">library_sources</a> 中核对。</p>
+        <p>这里的 30 和 12 是一次历史故障的两个数量，不能拿来算召回率。具体的列表上限和上下文上限可以在固定发布版本的 <a href="https://github.com/Lueyu/InterviewBuddy/blob/120c6bf33b7240e82d28d3a6a0e98742a96b9746/server/app/services/study_chat_context.py#L146" target="_blank" rel="noopener noreferrer">library_sources</a> 中核对。</p>
       </BpSection>
 
       <BpSection number="03" title="先回答，再让“进入下一环节”出现">
@@ -55,13 +55,13 @@ for block in next_labels:
 assert [label for label in labels if not COMMAND.fullmatch(label)] == []`}</BpCode>
         <p>独立验收又把这些字放进真实表单。提交“暂停面试”或“Retry stage reply”得到 409，保存的消息和流程状态保持不变，再请求推进也被拒绝。同一个表单提交正常答案后，点评保存完成，才可以继续。这证明已知操作文案不会充当答案；任意自然语言指令能否正确识别，仍超出这组规则的保证。</p>
         <BpFigure src={IMG + '/command-rejected.png'} alt="英文引导的准备环节，作答框内输入中文暂停面试，进度仍为零且没有下一环节按钮" caption="独立隔离验收，使用测试输入。输入“暂停面试”后仍停在准备环节，进度为 0/6。409 与记录未变由脚本核对，图中未展示错误提示。" />
-        <p>完整用例名是 <a href="https://github.com/Lueyu/CareerPilot/blob/120c6bf33b7240e82d28d3a6a0e98742a96b9746/server/tests/test_mock_interview.py#L19" target="_blank" rel="noopener noreferrer"><code>test_all_displayed_mock_actions_are_navigation_not_answers</code></a>。它把界面文案和后端拒绝规则放在了一起检查。</p>
+        <p>完整用例名是 <a href="https://github.com/Lueyu/InterviewBuddy/blob/120c6bf33b7240e82d28d3a6a0e98742a96b9746/server/tests/test_mock_interview.py#L19" target="_blank" rel="noopener noreferrer"><code>test_all_displayed_mock_actions_are_navigation_not_answers</code></a>。它把界面文案和后端拒绝规则放在了一起检查。</p>
       </BpSection>
 
       <BpSection number="05" title="改过的环节，旧答案不能再进报告">
         <p>完成条件收紧之后，还得检查报告究竟读了什么。假如我先答了一次，又修改当前环节，旧答案虽然还留在聊天记录里，却已经不适合代表这次练习。让模型通读整段历史，会把新旧两份回答混在一起。</p>
         <p>现在每次推进都会保存实际接受的答案 ID、点评 ID 和环节版本。报告按这些配对读取证据，还要核对它们属于同一次面试、同一个环节版本。修改环节后失效的原答不再计入。没有接受记录，就保留证据缺失，不从聊天上下文猜一份出来。</p>
-        <p>回归 <a href="https://github.com/Lueyu/CareerPilot/blob/120c6bf33b7240e82d28d3a6a0e98742a96b9746/server/tests/test_mock_interview.py#L171" target="_blank" rel="noopener noreferrer"><code>test_report_uses_only_the_accepted_replacement_answer</code></a> 专门先存旧答，再改环节、提交新答，核对报告里只剩接受的新答案和对应点评，同时清掉未限定范围的对话历史。这比检查报告有没有生成，更接近我关心的问题。</p>
+        <p>回归 <a href="https://github.com/Lueyu/InterviewBuddy/blob/120c6bf33b7240e82d28d3a6a0e98742a96b9746/server/tests/test_mock_interview.py#L171" target="_blank" rel="noopener noreferrer"><code>test_report_uses_only_the_accepted_replacement_answer</code></a> 专门先存旧答，再改环节、提交新答，核对报告里只剩接受的新答案和对应点评，同时清掉未限定范围的对话历史。这比检查报告有没有生成，更接近我关心的问题。</p>
         <p>模拟点评仍只用于练习反馈，不自动计入能力评分。读过解析、完成流程和独立答对一道新题，是不同的记录。系统还缺独立作答证据时，不能因为报告写得完整就说我已经掌握。</p>
       </BpSection>
 
@@ -82,7 +82,7 @@ assert [label for label in labels if not COMMAND.fullmatch(label)] == []`}</BpCo
         <p>发布记录保留了 280 项前端测试和 23 项后端定向回归通过的结果，后端并非全量测试。独立复核另跑了界面文案契约与替换答案证据两项测试。完整浏览器旅程走过前五个环节的作答、点评和最终报告，也检查了暂停恢复、刷新、语言切换与 390px 手机布局。</p>
         <p>切回个人实例前，数据库备份做过恢复验证；启动后又核对了六张个人业务表的计数，与启动前一致。这些检查用于保护已有记录。计数相等的范围有限，不能替代对具体作答、点评和报告内容的核对。</p>
         <p>这条完整旅程使用受控的本地响应，真实模型没有参与。正式版本的补充检查核对了 API、页面资源和界面行为，没有新增模型请求。测试证明流程能按预期保存与拒绝数据，尚不能说明真实模型的追问和点评质量，更不能说明长期学习效果或求职结果。</p>
-        <p>本文按 <a href="https://github.com/Lueyu/CareerPilot/tree/120c6bf33b7240e82d28d3a6a0e98742a96b9746" target="_blank" rel="noopener noreferrer">2026 年 11 月 26 日发布的固定版本</a> 记录。我接下来要检验的，是带上自己的项目完成练习后，点评能否指出具体缺口，以及换一道没见过的题，我是否真的答得更好。这需要真实作答和后续复测，现在还没有结果。</p>
+        <p>本文按 <a href="https://github.com/Lueyu/InterviewBuddy/tree/120c6bf33b7240e82d28d3a6a0e98742a96b9746" target="_blank" rel="noopener noreferrer">2026 年 11 月 26 日发布的固定版本</a> 记录。我接下来要检验的，是带上自己的项目完成练习后，点评能否指出具体缺口，以及换一道没见过的题，我是否真的答得更好。这需要真实作答和后续复测，现在还没有结果。</p>
       </BpSection>
     </div>
   )

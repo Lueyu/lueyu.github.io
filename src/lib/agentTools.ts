@@ -111,6 +111,8 @@ async function openSection(section: string): Promise<ToolResult> {
 }
 
 const PROJECT_ALIAS_MAP: Record<string, string> = {
+  interviewbuddy: "agent-interview",
+  "interview-buddy": "agent-interview",
   careerpilot: "agent-interview",
   "career-pilot": "agent-interview",
   "daily-portfolio": "squabble",

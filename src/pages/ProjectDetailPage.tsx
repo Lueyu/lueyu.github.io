@@ -1,6 +1,6 @@
 import { Navigate, useParams } from 'react-router'
 import {
-  CareerPilotHeroSchematic,
+  InterviewBuddyHeroSchematic,
   DetailAgentCard,
   DetailCallout,
   DetailConvoNote,
@@ -58,23 +58,22 @@ const PROJECTS: Record<string, ProjectDetailData> = {
   'agent-interview': {
     id: 'agent-interview',
     badge: '主打项目',
-    alias: '原 Agent Interview',
     yearTag: '2025 — 2026 · ACTIVE',
-    title: 'CareerPilot',
-    subtitle: '把零散技术面经做成可检索、可追问、可复盘的对话式 AI 面试工作台。',
-    githubUrl: 'https://github.com/Lueyu/agent-interview',
-    liveUrl: 'https://agent-interview.icu',
-    liveLabel: '在线题库 ↗',
-    visualCaption: '双档 Auto 路由 · 对话式工作台 · 离线评测证据锚点',
-    visualTag: 'FAST / DEEP AUTO-ROUTING',
+    title: 'InterviewBuddy',
+    subtitle: '把零散技术面经、个人资料库与模拟面试收敛进同一条可检索、可追问、可复盘的 AI 面试工作台。',
+    githubUrl: 'https://github.com/Lueyu/InterviewBuddy',
+    liveUrl: 'https://interview-buddy.com/',
+    liveLabel: '在线体验 ↗',
+    visualCaption: 'RAG v3 混合检索 · 双档 Auto 路由 · 对话式工作台 · 离线评测证据锚点',
+    visualTag: 'RAG V3 · AUTO-ROUTING',
     convoQuestion: '为什么要把面经系统重写成对话式工作台？',
     convoAnswer:
-      '早期版本把题库、个人笔记和模拟面试拆在三个独立页面里，复习时不停切 Tab。重构后把三件事收进同一条对话流——平时像和靠谱同事聊技术，需要深挖时又能秒出 161 道真实高频考点的原题依据、追问路径与离线评测锚点。',
+      '早期版本把题库、个人笔记和模拟面试拆在三个独立页面里，复习时不停切 Tab。重构后把三件事收进同一条对话流——平时像和靠谱同事聊技术，需要深挖时又能借 RAG v3（97.5% 召回 / 0.54s 精排）秒出 161 道高频考点与个人资料的原题依据、追问路径与离线评测锚点。',
     metrics: [
+      { value: '97.5%', label: 'RAG v3 Recall@5' },
+      { value: '0.54s', label: '精排端到端 P50' },
       { value: '161', label: '真实考点题卡' },
-      { value: '08', label: '核心知识主题' },
       { value: '19/24', label: '跨岗位盲测路由' },
-      { value: '78%', label: '代码行 Recall@8' },
     ],
     pipelineKicker: 'ARCHITECTURE · 核心链路',
     pipelineTitle: '六步工程闭环，把零散面经变成可验证资产',
@@ -90,7 +89,7 @@ const PROJECTS: Record<string, ProjectDetailData> = {
       {
         num: '01',
         title: '面经是消耗品，题库才是可演进的工程资产',
-        body: '同一道高频题在不同面经里的质量参差不齐，收藏夹很快失效。CareerPilot 把每道真实高频考点按同一套 SPEC 拆成五个标准模块，让任何一页都能独立理解，也能在追问时串成有深度的完整回答。',
+        body: '同一道高频题在不同面经里的质量参差不齐，收藏夹很快失效。InterviewBuddy 把每道真实高频考点按同一套 SPEC 拆成五个标准模块，让任何一页都能独立理解，也能在追问时串成有深度的完整回答。',
         bullets: [
           '30 秒电梯稿与通俗类比：先给结论与关键取舍，再建立直觉模型。',
           '详细拆解与面试官追问：覆盖底层原理、工程边界与下一层高频深挖路径。',
@@ -117,15 +116,15 @@ const PROJECTS: Record<string, ProjectDetailData> = {
       body: '不把「深度推理」强加给每个问题。轻量意图分类器将概念速查路由至快答链路，将系统设计与项目深挖路由至多路检索 + 流式思考折叠卡，跨岗位 24 题盲测选档准确率从 12/24 提升到 19/24。',
       tone: 'sage',
     },
-    stack: ['Python', 'TypeScript', 'React', 'Hybrid RAG', 'Auto-Routing', 'SSE Streaming', 'AES-256-GCM', 'Aliyun OSS'],
-    note: '开源项目（Lueyu/agent-interview）。题库由 Agent 管道维护并自动发布至 agent-interview.icu。',
-    agentHeading: '对 CareerPilot 的路由、RAG 评测或源码细节感兴趣？继续问我的 Agent',
+    stack: ['Python', 'TypeScript', 'React', 'RAG v3 (pgvector)', 'Auto-Routing', 'SSE Streaming', 'OpenTelemetry', 'Aliyun ECS'],
+    note: '开源项目（Lueyu/InterviewBuddy），生产部署于 interview-buddy.com；RAG v3 子系统核心架构与消融实测详见置顶技术博客。',
+    agentHeading: '对 InterviewBuddy 的 RAG v3、双档路由或源码细节感兴趣？继续问我的 Agent',
     agentChips: [
-      { label: '翻一下双档 Auto 路由源码', prompt: '带我看一下 CareerPilot 双档 Auto 路由和评测的关键工程实现' },
-      { label: '这个项目和 AI Agent 岗位怎么匹配？', prompt: '如果我要招 AI Agent 工程师，CareerPilot 能体现 Lueyu 哪些核心竞争力？' },
+      { label: '翻一下双档 Auto 路由源码', prompt: '带我看一下 InterviewBuddy 双档 Auto 路由和评测的关键工程实现' },
+      { label: '这个项目和 AI Agent 岗位怎么匹配？', prompt: '如果我要招 AI Agent 工程师，InterviewBuddy 能体现 Lueyu 哪些核心竞争力？' },
     ],
-    agentPlaceholder: '比如：带我看一下离线评测 Recall@8 是怎么做的…',
-    askHeroPrompt: '请详细介绍 CareerPilot 的核心架构、双档 Auto 路由和工程亮点，并带我看看关键源码设计',
+    agentPlaceholder: '比如：带我看一下 RAG v3 加权 RRF 或离线评测是怎么做的…',
+    askHeroPrompt: '请详细介绍 InterviewBuddy 的核心架构、RAG v3、双档 Auto 路由和工程亮点，并带我看看关键源码设计',
     next: { to: '/projects/aidr', title: 'AIDR · AI 数据保护平台' },
   },
 }
@@ -168,7 +167,7 @@ export default function ProjectDetailPage() {
               className="ed-btn-secondary"
               onClick={() =>
                 triggerAgentQuestion(
-                  '请用对比评测表卡和双档 Auto 路由架构图卡，直观帮我讲解 CareerPilot 的改版收益与核心工程设计。',
+                  '请用对比评测表卡和双档 Auto 路由架构图卡，直观帮我讲解 InterviewBuddy 的改版收益与核心工程设计。',
                 )
               }
             >
@@ -192,7 +191,7 @@ export default function ProjectDetailPage() {
 
         <figure className="ed-visual-card" style={{ margin: 0 }}>
           <div className="ed-visual-stage">
-            <CareerPilotHeroSchematic />
+            <InterviewBuddyHeroSchematic />
           </div>
           <figcaption className="ed-visual-caption">
             <span>{project.visualCaption}</span>
@@ -244,7 +243,7 @@ export default function ProjectDetailPage() {
         <DetailNextCard kicker="NEXT PROJECT" title={project.next.title} to={project.next.to} />
 
         <DetailFooter
-          left="© 2026 Lueyu · CareerPilot"
+          left="© 2026 Lueyu · InterviewBuddy"
           secondaryTo="/projects"
           secondaryLabel={locale === 'en' ? 'All projects' : '全部项目'}
         />

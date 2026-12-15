@@ -36,9 +36,11 @@ export function parseInlineRichText(text: string): InlineSegment[] {
 }
 
 const REPO_LABELS: Record<string, string> = {
-  careerpilot: "CareerPilot",
-  "career-pilot": "CareerPilot",
-  "agent-interview": "CareerPilot 题库",
+  interviewbuddy: "InterviewBuddy",
+  "interview-buddy": "InterviewBuddy",
+  careerpilot: "InterviewBuddy",
+  "career-pilot": "InterviewBuddy",
+  "agent-interview": "InterviewBuddy",
   aidr: "AIDR",
   "aidr-server": "AIDR",
   squabble: "Squabble",
@@ -100,13 +102,17 @@ export function formatFriendlyToolTitle(name: string, argsJson: string): string 
     case "get_preset_asset": {
       const id = typeof args.asset_id === "string" ? args.asset_id : "";
       const presetTitles: Record<string, string> = {
-        careerpilot_arch_overview: "调取 CareerPilot 全景架构图",
-        careerpilot_learning_loop: "调取 CareerPilot 学习闭环 UML 图",
-        careerpilot_auto_routing: "调取 CareerPilot Auto 路由图",
+        careerpilot_arch_overview: "调取 InterviewBuddy 全景架构图",
+        interviewbuddy_arch_overview: "调取 InterviewBuddy 全景架构图",
+        careerpilot_learning_loop: "调取 InterviewBuddy 学习闭环 UML 图",
+        interviewbuddy_learning_loop: "调取 InterviewBuddy 学习闭环 UML 图",
+        careerpilot_auto_routing: "调取 InterviewBuddy Auto 路由图",
+        interviewbuddy_auto_routing: "调取 InterviewBuddy Auto 路由图",
         aidr_arch_overview: "调取 AIDR 站内原版架构图",
         squabble_arch_overview: "调取 Squabble 双引擎架构图",
         projects_benchmark_matrix: "调取三大项目对比评测表",
-        careerpilot_module_index: "查阅 CareerPilot 模块路径索引",
+        careerpilot_module_index: "查阅 InterviewBuddy 模块路径索引",
+        interviewbuddy_module_index: "查阅 InterviewBuddy 模块路径索引",
         profile_contact_and_social: "查阅公开联系渠道规范",
         blog_article_index: "查阅站内技术博客目录",
       };

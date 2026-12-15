@@ -272,7 +272,7 @@ export function DetailFooter({
   )
 }
 
-export function CareerPilotHeroSchematic() {
+export function InterviewBuddyHeroSchematic() {
   return (
     <svg viewBox="0 0 700 248" fill="none" aria-hidden="true">
       <defs>

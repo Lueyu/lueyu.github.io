@@ -44,22 +44,21 @@ export const FEATURED_PROJECTS: FeaturedProject[] = [
     number: "01",
     slug: "agent-interview",
     eyebrow: "AI INTERVIEW WORKBENCH",
-    title: "CareerPilot",
-    formerTitle: "原 Agent Interview",
+    title: "InterviewBuddy",
     role: "FLAGSHIP PROJECT",
     shortSummary:
-      "围绕 Agent 工作台与开源题库打造的面试准备系统：双档模型 Auto 路由、真实作答证据链复盘，以及每日双闸门自动发布管道。",
-    homeMeta: "Auto 路由 · 161 题开源题库 · 流式推理",
+      "围绕 Agent 工作台、RAG v3 混合检索内核与开源题库打造的面试准备系统：97.5% 召回 / 0.54s 精排、双档 Auto 路由、真实作答证据链与离线自进化闭环。",
+    homeMeta: "RAG v3 97.5% · Auto 路由 · 161 题开源题库",
     description:
-      "围绕 AI Agent 工作台与开源题库构建的面试准备系统：涵盖 8 大主题 161 道真实考点、五模块题卡与双闸门自动发布管道，学习助手通过双档 Auto 模型路由与真实作答证据链驱动练习与复盘。",
+      "围绕 AI Agent 工作台、RAG v3 生产级混合检索内核与开源题库构建的面试准备系统：涵盖 8 大主题 161 道真实考点、五模块题卡与双闸门自动发布管道，学习助手通过加权 RRF + 远程精排、双档 Auto 路由与真实作答证据链驱动练习与复盘。",
     highlights: [
+      "RAG v3 生产级检索与忠实生成闭环：100 题零水分盲测 Recall@5 达 97.5%（口语改写 95%）、精排 P50 压至 0.54s、异构裁判 Faithfulness 100%",
       "8 大主题 161 题五模块题卡，由 Agent 管道自动选题、生成并经构建与泄漏双闸门发布",
-      "学习助手双档 Auto 路由：跨岗位盲测 19/24，项目代码行 Recall@8 提升至 78%",
-      "推理模型 thinking 流式先可见，真实作答证据链驱动结构化复盘报告",
+      "双档 Auto 路由跨岗位盲测 19/24，推理模型 thinking 流式先可见，离线 RSI 飞轮将线上 TTFT P95 从 35.1s 压至 1.39s",
     ],
     details:
-      "覆盖 RAG、工具调用（MCP）、上下文工程、评测、系统设计、算法、业务与推理八条线；从早期纯题库演进为以 Agent 工作台为核心的面试准备系统，将资料库、能力对标、模拟面试与每日自测连成一条可度量、可复盘的闭环。",
-    tags: ["RAG", "MCP", "EVAL", "AUTO-ROUTING"],
+      "覆盖 RAG、工具调用（MCP）、上下文工程、评测、系统设计、算法、业务与推理八条线；从早期纯题库演进为以四层无环 Agent Harness 与 RAG v3 为核心的面试准备系统，将资料库、能力对标、模拟面试与每日自测连成一条可度量、可复盘的闭环。",
+    tags: ["RAG V3", "MCP", "EVAL", "AUTO-ROUTING"],
     color: "blue",
   },
   {

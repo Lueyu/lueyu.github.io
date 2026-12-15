@@ -50,7 +50,11 @@ const runtimeMod = await loadTsModule("../src/lib/agentRuntime.ts", {
 test("resolvePageContext locks each project route to its exact default repositories", () => {
   const cp = pageCtxMod.resolvePageContext("/projects/agent-interview");
   assert.equal(cp.projectSlug, "agent-interview");
-  assert.deepEqual(cp.defaultRepos, ["careerpilot", "agent-interview"]);
+  assert.deepEqual(cp.defaultRepos, ["agent-interview", "interviewbuddy", "careerpilot"]);
+
+  const ib = pageCtxMod.resolvePageContext("/projects/interviewbuddy");
+  assert.equal(ib.projectSlug, "agent-interview");
+  assert.deepEqual(ib.defaultRepos, ["agent-interview", "interviewbuddy", "careerpilot"]);
 
   const aidr = pageCtxMod.resolvePageContext("/projects/aidr");
   assert.equal(aidr.projectSlug, "aidr");
@@ -74,7 +78,8 @@ test("parseInlineRichText safely tokenizes bold and inline code without HTML inj
     { type: "code", value: "router.ts" },
     { type: "text", value: " 里的 <script>alert(1)</script>" },
   ]);
-  assert.equal(richMod.formatFriendlyToolTitle("list_repo_files", '{"repo":"careerpilot","filter":"router"}'), "检索 CareerPilot 源码目录（筛选 router）");
+  assert.equal(richMod.formatFriendlyToolTitle("list_repo_files", '{"repo":"careerpilot","filter":"router"}'), "检索 InterviewBuddy 源码目录（筛选 router）");
+  assert.equal(richMod.formatFriendlyToolTitle("list_repo_files", '{"repo":"interviewbuddy","filter":"rag"}'), "检索 InterviewBuddy 源码目录（筛选 rag）");
   assert.equal(richMod.formatFriendlyToolTitle("show_visual_card", '{"kind":"jd_match"}'), "生成JD 匹配能力条卡");
 });
 
@@ -189,10 +194,11 @@ test("fc/index.js resolves all 3 project repos + aliases, parses nested DSML JSO
     scrubPii,
     getMetricsSnapshot,
   } = fcLib;
-  assert.deepEqual(Array.from(REPO_SLUGS), ["careerpilot", "agent-interview", "aidr", "squabble"]);
-  assert.equal(resolveRepoSource("careerpilot")?.repo, "Lueyu/CareerPilot");
-  assert.equal(resolveRepoSource("career-pilot")?.repo, "Lueyu/CareerPilot");
-  assert.equal(resolveRepoSource("agent-interview")?.repo, "Lueyu/CareerPilot");
+  assert.deepEqual(Array.from(REPO_SLUGS), ["interviewbuddy", "agent-interview", "careerpilot", "aidr", "squabble"]);
+  assert.equal(resolveRepoSource("interviewbuddy")?.repo, "Lueyu/InterviewBuddy");
+  assert.equal(resolveRepoSource("careerpilot")?.repo, "Lueyu/InterviewBuddy");
+  assert.equal(resolveRepoSource("career-pilot")?.repo, "Lueyu/InterviewBuddy");
+  assert.equal(resolveRepoSource("agent-interview")?.repo, "Lueyu/InterviewBuddy");
   assert.equal(resolveRepoSource("aidr")?.repo, "rainbow0432-dev/aidr-server");
   assert.equal(resolveRepoSource("aidr-server")?.repo, "rainbow0432-dev/aidr-server");
   assert.equal(resolveRepoSource("squabble")?.repo, "Lueyu/squabble");
@@ -528,7 +534,7 @@ test("P0/P1/P2: visual retry state machine, two-layer DSML cleaning, SSE lookahe
   assert.equal(PRESET_ASSET_IDS.includes("careerpilot_module_index"), true);
   assert.equal(isCacheableTurnPayload({ tool_calls: [{ name: "get_preset_asset" }] }), true);
   assert.equal(isCacheableTurnPayload({ tool_calls: [{ name: "open_wechat" }] }), false);
-  assert.equal(richMod.formatFriendlyToolTitle("get_preset_asset", '{"asset_id":"careerpilot_arch_overview"}'), "调取 CareerPilot 全景架构图");
+  assert.equal(richMod.formatFriendlyToolTitle("get_preset_asset", '{"asset_id":"careerpilot_arch_overview"}'), "调取 InterviewBuddy 全景架构图");
 
   assert.equal(scoreRepoFilePriority("ARCHITECTURE.md"), 0);
   const archDoc = await executeServerTool("read_repo_file", { repo: "agent-interview", path: "ARCHITECTURE.md" });
@@ -582,7 +588,7 @@ test("P0/P1/P2: visual retry state machine, two-layer DSML cleaning, SSE lookahe
   assert.equal(st3.action, "refuse_smalltalk_cap");
   assert.equal(st3.path, "fast_smalltalk_pullback");
   assert.equal(st3.streak, 3);
-  assert.ok(st3.reply.includes("CareerPilot"));
+  assert.ok(st3.reply.includes("InterviewBuddy"));
   assert.ok(!st3.reply.includes("不承接外部应用开发"));
 
   // Streak resets after a portfolio turn

@@ -83,6 +83,10 @@ const router = createBrowserRouter([
         element: <Navigate to="/projects/squabble" replace />,
       },
       {
+        path: '/projects/interviewbuddy',
+        element: <Navigate to="/projects/agent-interview" replace />,
+      },
+      {
         path: '/projects/careerpilot',
         element: <Navigate to="/projects/agent-interview" replace />,
       },

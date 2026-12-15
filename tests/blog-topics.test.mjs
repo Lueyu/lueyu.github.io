@@ -21,8 +21,8 @@ const blog = loadTypeScript(new URL('../src/lib/blogPosts.ts', import.meta.url))
 const profile = loadTypeScript(new URL('../src/lib/siteProfile.ts', import.meta.url))
 const copy = loadTypeScript(new URL('../src/lib/siteCopy.ts', import.meta.url))
 
-test('CareerPilot is the #1 flagship featured project ahead of AIDR and Squabble', () => {
-  assert.equal(profile.FEATURED_PROJECTS[0].title, 'CareerPilot')
+test('InterviewBuddy is the #1 flagship featured project ahead of AIDR and Squabble', () => {
+  assert.equal(profile.FEATURED_PROJECTS[0].title, 'InterviewBuddy')
   assert.equal(profile.FEATURED_PROJECTS[0].slug, 'agent-interview')
   assert.equal(profile.FEATURED_PROJECTS[1].slug, 'aidr')
   assert.equal(profile.FEATURED_PROJECTS[2].slug, 'squabble')
@@ -61,9 +61,13 @@ test('blog topic grouping and counts accurately partition all posts', () => {
     [
       ['InterviewBuddy', 16],
       ['Squabble', 3],
-      ['AIDR', 1],
+      ['AIDR', 2],
     ],
   )
+  const pinned = blog.BLOG_POSTS.filter((p) => p.pinned)
+  assert.equal(pinned.length, 1)
+  assert.equal(pinned[0].slug, 'interviewbuddy-rag-v3-ablation-and-production-architecture')
+  assert.equal(pinned[0].featured, true)
 })
 
 test('blog year grouping sorts descending and formats short dates cleanly', () => {

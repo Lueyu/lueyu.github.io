@@ -84,7 +84,7 @@ export default function CareerPilotRsiFlywheel() {
             </span>
             <p><code>same_family_judge = false</code>：被测 DeepSeek，裁判必须用 Qwen（<code>qwen4-max</code>）</p>
             <p><code>real_llm_only = true</code> + SHA-256 锁定盲测集 + 5-gram 防泄题重叠率校验</p>
-            <p>上线后 ECS 每 2 分钟跑 <code>CareerPilot-RSI-Watchdog</code>，TTFT 三闸门或裁判红线触发即自动还原目录</p>
+            <p>上线后 ECS 每 2 分钟跑 <code>InterviewBuddy-RSI-Watchdog</code>，TTFT 三闸门或裁判红线触发即自动还原目录</p>
           </div>
         </div>
       </BpSection>

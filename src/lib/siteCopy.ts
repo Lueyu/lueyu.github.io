@@ -106,7 +106,7 @@ export interface SiteCopy {
     hideReceipt: string;
     gateLabel: string;
     rollbackLabel: string;
-    viewCareerPilot: string;
+    viewInterviewBuddy: string;
     backHome: string;
   };
   agent: {
@@ -195,7 +195,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     turns: {
       workPrompt: "最近在忙什么？",
       workReply:
-        "主力在打磨 CareerPilot，同时也在推进 AI 数据保护与多 Agent 投研工具。目前最核心的是这三个项目：",
+        "主力在打磨 InterviewBuddy，同时也在推进 AI 数据保护（AIDR）与多 Agent 投研工具。目前最核心的是这三个项目：",
       flagshipBadge: "主打项目",
       viewDetail: "查看详情 →",
       viewDetailShort: "详情 →",
@@ -233,19 +233,18 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     ],
     projectsBySlug: {
       "agent-interview": {
-        title: "CareerPilot",
-        formerTitle: "原 Agent Interview",
+        title: "InterviewBuddy",
         eyebrow: "AI INTERVIEW WORKBENCH",
         miniLabel: "面试工作台",
         shortSummary:
-          "围绕 Agent 工作台与开源题库打造的面试准备系统：双档模型 Auto 路由、真实作答证据链复盘，以及每日双闸门自动发布管道。",
-        homeMeta: "Auto 路由 · 161 题开源题库 · 流式推理",
+          "围绕 Agent 工作台、RAG v3 混合检索内核与开源题库打造的面试准备系统：97.5% 召回 / 0.54s 精排、双档 Auto 路由、真实作答证据链与离线自进化闭环。",
+        homeMeta: "RAG v3 97.5% · Auto 路由 · 161 题开源题库",
         description:
-          "围绕 AI Agent 工作台与开源题库构建的面试准备系统：涵盖 8 大主题 161 道真实考点、五模块题卡与双闸门自动发布管道，学习助手通过双档 Auto 模型路由与真实作答证据链驱动练习与复盘。",
+          "围绕 AI Agent 工作台、RAG v3 生产级混合检索内核与开源题库构建的面试准备系统：涵盖 8 大主题 161 道真实考点、五模块题卡与双闸门自动发布管道，学习助手通过加权 RRF + 远程精排、双档 Auto 路由与真实作答证据链驱动练习与复盘。",
         highlights: [
+          "RAG v3 生产级检索与忠实生成闭环：100 题零水分盲测 Recall@5 达 97.5%（口语改写 95%）、精排 P50 压至 0.54s、异构裁判 Faithfulness 100%",
           "8 大主题 161 题五模块题卡，由 Agent 管道自动选题、生成并经构建与泄漏双闸门发布",
-          "学习助手双档 Auto 路由：跨岗位盲测 19/24，项目代码行 Recall@8 提升至 78%",
-          "推理模型 thinking 流式先可见，真实作答证据链驱动结构化复盘报告",
+          "双档 Auto 路由跨岗位盲测 19/24，推理模型 thinking 流式先可见，离线 RSI 飞轮将线上 TTFT P95 从 35.1s 压至 1.39s",
         ],
       },
       aidr: {
@@ -307,8 +306,8 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       backHome: "← 回到首页",
     },
     evolutionPage: {
-      title: "CareerPilot 自进化日志",
-      lead: "这里记的不是人工手写的更新公告，而是 CareerPilot 怎么盯着自己的线上遥测，把慢点、超时和工具误调一件件翻出来，在隔离分支里单变量动刀，过了真模型盲测和异构裁判才合入上线——顺带把中途翻过的车也留着。",
+      title: "InterviewBuddy 自进化日志",
+      lead: "这里记的不是人工手写的更新公告，而是 InterviewBuddy 怎么盯着自己的线上遥测，把慢点、超时和工具误调一件件翻出来，在隔离分支里单变量动刀，过了真模型盲测和异构裁判才合入上线——顺带把中途翻过的车也留着。",
       statsAria: "自进化核心指标变化",
       flywheelCaption: "每一轮改动是怎么跑出来的（生产零阻塞 · 本地离带进化）",
       filterAria: "按优化域筛选",
@@ -316,7 +315,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       hideReceipt: "收起改动文件与真模型门禁回执 ▴",
       gateLabel: "门禁实证：",
       rollbackLabel: "回滚与护栏：",
-      viewCareerPilot: "看 CareerPilot 项目档案 →",
+      viewInterviewBuddy: "看 InterviewBuddy 项目档案 →",
       backHome: "← 回到首页",
     },
     agent: {
@@ -373,7 +372,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       exploreHeader: "EXPLORE THE SITE",
       resultCount: (n) => `${n} 个结果`,
       emptyTitle: "还没有找到匹配内容",
-      emptyHint: "试试 CareerPilot、AIDR、React、Python，或减少关键词。",
+      emptyHint: "试试 InterviewBuddy、AIDR、React、Python，或减少关键词。",
       selectKey: "选择",
       openKey: "打开",
       closeKey: "关闭",
@@ -418,7 +417,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     turns: {
       workPrompt: "What are you building lately?",
       workReply:
-        "Mostly focused on CareerPilot, alongside AI data resilience and a multi-agent investment workbench. Here are the three main projects:",
+        "Mostly focused on InterviewBuddy, alongside AI data resilience (AIDR) and a multi-agent investment workbench. Here are the three main projects:",
       flagshipBadge: "Flagship",
       viewDetail: "Read more →",
       viewDetailShort: "Details →",
@@ -457,19 +456,18 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     ],
     projectsBySlug: {
       "agent-interview": {
-        title: "CareerPilot",
-        formerTitle: "formerly Agent Interview",
+        title: "InterviewBuddy",
         eyebrow: "AI INTERVIEW WORKBENCH",
         miniLabel: "Interview Workbench",
         shortSummary:
-          "Agent-first interview prep workbench & open 161-question bank with dual-tier Auto model routing, evidence-backed practice reviews, and automated dual-gate publishing.",
-        homeMeta: "Auto Routing · 161 Q-Bank · Streaming",
+          "Agent-first interview prep workbench, RAG v3 hybrid retrieval kernel & open 161-question bank with 97.5% Recall@5 / 0.54s reranking, dual-tier Auto routing, and offline self-evolution.",
+        homeMeta: "RAG v3 97.5% · Auto Routing · 161 Q-Bank",
         description:
-          "An AI Agent interview prep workbench & open question bank covering 8 core topics and 161 structured cards, featuring dual-tier Auto model routing, evidence-backed practice reviews, and an automated build-and-leak-check publishing pipeline.",
+          "An AI Agent interview prep workbench, production RAG v3 retrieval kernel & open question bank covering 8 core topics and 161 structured cards, featuring weighted RRF + remote reranking, dual-tier Auto routing, and evidence-backed practice reviews.",
         highlights: [
+          "Production RAG v3 pipeline: 97.5% Recall@5 (95% colloquial paraphrase), 0.54s P50 rerank latency, 100% Faithfulness on heterogeneous NLI eval",
           "161 structured five-module cards across 8 topics maintained by an automated dual-gate Agent pipeline",
-          "Dual-tier Auto router scored 19/24 on cross-role blind evals and lifted code-line Recall@8 to 78%",
-          "Visible reasoning-model thinking streams paired with verified answer evidence chains",
+          "Dual-tier Auto router scored 19/24 on cross-role blind evals; offline RSI flywheel cut production TTFT P95 from 35.1s to 1.39s",
         ],
       },
       aidr: {
@@ -531,8 +529,8 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       backHome: "← Back to home",
     },
     evolutionPage: {
-      title: "CareerPilot Evolution Log",
-      lead: "Not a hand-crafted release changelog—a live lab notebook of how CareerPilot reads its own production telemetry, isolates one bottleneck per branch, clears real-LLM blind gates with a cross-family judge, and ships behind an auto-rollback watchdog (mid-run mistakes included).",
+      title: "InterviewBuddy Evolution Log",
+      lead: "Not a hand-crafted release changelog—a live lab notebook of how InterviewBuddy reads its own production telemetry, isolates one bottleneck per branch, clears real-LLM blind gates with a cross-family judge, and ships behind an auto-rollback watchdog (mid-run mistakes included).",
       statsAria: "Self-evolution key metric shifts",
       flywheelCaption: "How each cycle runs (zero-blocking production · offline local evolution)",
       filterAria: "Filter by domain",
@@ -540,7 +538,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       hideReceipt: "Hide changed files & gate receipt ▴",
       gateLabel: "Gate receipt: ",
       rollbackLabel: "Rollback & guard: ",
-      viewCareerPilot: "CareerPilot project archive →",
+      viewInterviewBuddy: "InterviewBuddy project archive →",
       backHome: "← Back to home",
     },
     agent: {
@@ -597,7 +595,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       exploreHeader: "EXPLORE THE SITE",
       resultCount: (n) => `${n} results`,
       emptyTitle: "No matching results",
-      emptyHint: "Try CareerPilot, AIDR, React, Python, or fewer keywords.",
+      emptyHint: "Try InterviewBuddy, AIDR, React, Python, or fewer keywords.",
       selectKey: "Select",
       openKey: "Open",
       closeKey: "Close",

@@ -45,7 +45,7 @@ html.night,
 }
 
 .ed-page-blog {
-  max-width: 920px;
+  max-width: var(--rail-blog-prose);
 }
 
 .ed-stack {
@@ -60,16 +60,16 @@ html.night,
 
 .ed-page-project .ed-stack > * {
   width: 100%;
-  max-width: 960px;
+  max-width: var(--rail-project);
   box-sizing: border-box;
 }
 
 .ed-page-project .ed-stack > .ed-wide-breakout {
-  max-width: 1280px;
+  max-width: var(--rail-project-wide);
 }
 
 .ed-page-project .ed-stack > .ed-wide-breakout.ed-wide-1040 {
-  max-width: 1200px;
+  max-width: min(1240px, var(--rail-project-wide));
 }
 
 .ed-page-blog .ed-stack {
@@ -155,9 +155,22 @@ html.night,
   gap: 16px;
 }
 
+.ed-flagship-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.ed-flagship-note {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .ed-title {
   margin: 0;
-  font-size: clamp(32px, 5vw, 44px);
+  font-size: clamp(32px, 3.6vw, 48px);
   font-weight: 700;
   line-height: 1.18;
   letter-spacing: -0.03em;
@@ -165,17 +178,17 @@ html.night,
 }
 
 .ed-page-blog .ed-title {
-  font-size: clamp(27px, 4.4vw, 35px);
-  line-height: 1.32;
+  font-size: clamp(27px, 2.7vw, 40px);
+  line-height: 1.3;
   letter-spacing: -0.02em;
 }
 
 .ed-subtitle {
   margin: 0;
-  font-size: 16.5px;
-  line-height: 1.65;
+  font-size: clamp(16px, 1.15vw, 18.5px);
+  line-height: 1.68;
   color: var(--muted);
-  max-width: 62ch;
+  max-width: 66ch;
 }
 
 .ed-actions {
@@ -2028,4 +2041,87 @@ html.night,
 
 .px-lightbox {
   z-index: 260 !important;
+}
+
+/* Fluid wide-screen editorial reading typography */
+@media (min-width: 1280px) {
+  .bp-article {
+    font-size: 16.5px;
+    line-height: 1.9;
+  }
+
+  .bp-section h2 {
+    font-size: 23px;
+  }
+
+  .bp-section h3 {
+    font-size: 17.5px;
+  }
+
+  .ed-tldr p,
+  .bp-quote,
+  .bp-callout {
+    font-size: 15.5px;
+  }
+
+  .bp-table {
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .ed-page {
+    padding: 120px 32px 100px;
+  }
+
+  .bp-article {
+    font-size: 17.5px;
+    line-height: 1.92;
+  }
+
+  .bp-section h2 {
+    font-size: 25px;
+  }
+
+  .bp-section h3 {
+    font-size: 18.5px;
+  }
+
+  .ed-tldr p,
+  .bp-quote,
+  .bp-callout,
+  .bp-em {
+    font-size: 16.5px;
+  }
+
+  .bp-table {
+    font-size: 15px;
+  }
+
+  .bp-code pre {
+    font-size: 14px;
+  }
+
+  .ed-chapter p,
+  .ed-chapter li {
+    font-size: 16.5px;
+  }
+}
+
+@media (min-width: 2160px) {
+  .bp-article {
+    font-size: 18.5px;
+    line-height: 1.92;
+  }
+
+  .bp-section h2 {
+    font-size: 27px;
+  }
+
+  .ed-tldr p,
+  .bp-quote,
+  .bp-callout,
+  .bp-em {
+    font-size: 17px;
+  }
 }

@@ -94,7 +94,7 @@ export function compressDroppedContext(dropped: WireMessage[]): string | null {
   let jdHint = "";
 
   const detectProjects = (text: string) => {
-    if (/careerpilot|career-pilot|agent-interview/i.test(text)) projects.add("CareerPilot");
+    if (/interviewbuddy|interview-buddy|careerpilot|career-pilot|agent-interview/i.test(text)) projects.add("InterviewBuddy");
     if (/\baidr\b/i.test(text)) projects.add("AIDR");
     if (/squabble|daily-portfolio/i.test(text)) projects.add("Squabble");
     if (/华为|huawei|oceanprotect|open-ebackup/i.test(text)) projects.add("华为基础设施");

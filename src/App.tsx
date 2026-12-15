@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { useNight } from './components/ThemeToggle'
 import ChatReveal from './components/ChatReveal'
 import ProjectVisual from './components/ProjectVisual'
+import BlogBadges from './components/BlogBadges'
+import BlogEntryVisual from './components/BlogEntryVisual'
 import InlineAgentThread from './components/InlineAgentThread'
 import { FEATURED_PROJECTS, SITE_CONTACT } from './lib/siteProfile'
 import { BLOG_POSTS, getBlogTopicCounts, getBlogTopicGroup, type BlogTopicGroup } from './lib/blogPosts'
@@ -380,8 +382,27 @@ export default function App() {
               </div>
 
               {visiblePosts.map((post) => (
-                <Link key={post.slug} to={`/blog/${post.slug}`} className="list-card-row is-link">
-                  <span className="writing-row-title">{post.title}</span>
+                <Link key={post.slug} to={`/blog/${post.slug}`} className="list-card-row is-link writing-row">
+                  <div className="writing-row-lead">
+                    <BlogEntryVisual
+                      kind={post.visualKind}
+                      topic={getBlogTopicGroup(post)}
+                      variant="mini"
+                    />
+                    <div className="writing-row-copy">
+                      <div className="writing-row-head">
+                        <span className="writing-row-title">{post.title}</span>
+                        <BlogBadges
+                          pinned={post.pinned}
+                          featured={post.featured}
+                          isNew={post.isNew}
+                          size="sm"
+                          locale={locale}
+                        />
+                      </div>
+                      <span className="writing-row-sub">{post.subtitle}</span>
+                    </div>
+                  </div>
                   <span className="row-date tabular">{post.dateLabel}</span>
                 </Link>
               ))}
@@ -472,23 +493,25 @@ export default function App() {
           </ChatReveal>
 
           <ChatReveal direction="up" delayMs={150}>
-            <div className="locale-slot" role="group" aria-label="Language switcher">
-              <button
-                type="button"
-                className={`locale-pill ${locale === 'zh-CN' ? 'is-active' : ''}`}
-                aria-pressed={locale === 'zh-CN'}
-                onClick={() => setLocale('zh-CN')}
-              >
-                简
-              </button>
-              <button
-                type="button"
-                className={`locale-pill ${locale === 'en' ? 'is-active' : ''}`}
-                aria-pressed={locale === 'en'}
-                onClick={() => setLocale('en')}
-              >
-                EN
-              </button>
+            <div className="locale-slot-wrap">
+              <div className="locale-slot" role="group" aria-label="Language switcher">
+                <button
+                  type="button"
+                  className={`locale-pill ${locale === 'zh-CN' ? 'is-active' : ''}`}
+                  aria-pressed={locale === 'zh-CN'}
+                  onClick={() => setLocale('zh-CN')}
+                >
+                  简
+                </button>
+                <button
+                  type="button"
+                  className={`locale-pill ${locale === 'en' ? 'is-active' : ''}`}
+                  aria-pressed={locale === 'en'}
+                  onClick={() => setLocale('en')}
+                >
+                  EN
+                </button>
+              </div>
             </div>
           </ChatReveal>
 

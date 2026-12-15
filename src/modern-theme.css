@@ -39,6 +39,56 @@
   --pixel: var(--mono);
   --chat-font: var(--sans);
   --line: 1px solid var(--border-soft);
+
+  /* Badge semantic ink (high contrast in both light & dark) */
+  --gold-ink: #946610;
+  --gold-soft: rgba(200, 150, 44, 0.16);
+  --gold-border: rgba(200, 150, 44, 0.36);
+
+  /* Responsive layout rails (decouple wide grids from capped chat/prose corridors) */
+  --rail-chat: 960px;
+  --chat-corridor: 880px;
+  --rail-content: 1080px;
+  --rail-blog-prose: 920px;
+  --rail-project: 980px;
+  --rail-project-wide: 1280px;
+  --rail-cv: 1040px;
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --rail-chat: 1040px;
+    --chat-corridor: 900px;
+    --rail-content: 1240px;
+    --rail-blog-prose: 980px;
+    --rail-project: 1060px;
+    --rail-project-wide: 1320px;
+    --rail-cv: 1080px;
+  }
+}
+
+@media (min-width: 1600px) {
+  :root {
+    --rail-chat: 1120px;
+    --chat-corridor: 940px;
+    --rail-content: 1320px;
+    --rail-blog-prose: 1040px;
+    --rail-project: 1140px;
+    --rail-project-wide: 1360px;
+    --rail-cv: 1140px;
+  }
+}
+
+@media (min-width: 2160px) {
+  :root {
+    --rail-chat: 1160px;
+    --chat-corridor: 960px;
+    --rail-content: 1380px;
+    --rail-blog-prose: 1080px;
+    --rail-project: 1200px;
+    --rail-project-wide: 1400px;
+    --rail-cv: 1200px;
+  }
 }
 
 html.night,
@@ -72,6 +122,9 @@ html.night,
   --sel-ink: #fff8f0;
   --scroll-thumb: rgba(243, 236, 222, 0.15);
   --bg-glow: radial-gradient(640px circle at 50% -120px, rgba(239, 115, 93, 0.075), transparent 72%);
+  --gold-ink: #ecc25e;
+  --gold-soft: rgba(236, 194, 94, 0.15);
+  --gold-border: rgba(236, 194, 94, 0.36);
 }
 
 /* Custom ultra-clean 6px scrollbar */
@@ -114,7 +167,6 @@ body {
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  transition: background-color 260ms ease, color 260ms ease;
 }
 
 .night h1,
@@ -251,8 +303,8 @@ time,
 
 /* Resume page modern refinement */
 .cv-page {
-  width: min(1020px, calc(100% - 48px));
-  max-width: 1020px;
+  width: min(var(--rail-cv), calc(100% - 48px));
+  max-width: var(--rail-cv);
 }
 
 .cv-page .cv-hero {
@@ -778,6 +830,374 @@ html.night .hack-preview-tag {
   background: #38bdf8;
   animation: shield-scan-pulse 1s ease-in-out infinite;
   flex-shrink: 0;
+}
+
+/* ================================================================
+   Editorial Blog Badges & Bespoke Monoline Entry Visuals (Shared)
+   ================================================================ */
+.blog-badge-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.blog-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.blog-badge svg {
+  width: 11.5px;
+  height: 11.5px;
+  flex-shrink: 0;
+}
+
+.blog-badge-group-sm .blog-badge {
+  padding: 2px 7.5px;
+  font-size: 10.5px;
+  gap: 3.5px;
+}
+
+.blog-badge-group-sm .blog-badge svg {
+  width: 10px;
+  height: 10px;
+}
+
+.blog-badge-pinned {
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+  color: var(--accent);
+}
+
+.blog-badge-featured {
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-ink);
+}
+
+.blog-badge-new {
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green) 36%, transparent);
+  color: var(--green);
+}
+
+/* Bespoke monoline schematic thumbnails */
+.blog-visual {
+  position: relative;
+  border-radius: 13px;
+  border: 1px solid var(--border-soft);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.blog-visual svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.blog-visual-card {
+  width: 162px;
+  height: 114px;
+}
+
+.blog-visual-mini {
+  width: 56px;
+  height: 38px;
+  border-radius: 9px;
+}
+
+.blog-visual-mini .bv-label {
+  display: none;
+}
+
+.bv-tone-blue {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--blue) 12%, var(--surface-nested)),
+    color-mix(in srgb, var(--surface) 92%, var(--blue) 8%)
+  );
+}
+
+.bv-tone-coral {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) 12%, var(--surface-nested)),
+    color-mix(in srgb, var(--surface) 92%, var(--accent) 8%)
+  );
+}
+
+.bv-tone-green {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--green) 13%, var(--surface-nested)),
+    color-mix(in srgb, var(--surface) 92%, var(--green) 8%)
+  );
+}
+
+.blog-visual .bv-box {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, var(--ink) 20%, transparent);
+  stroke-width: 1.5;
+}
+
+.blog-visual .bv-box-accent {
+  fill: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+
+.blog-visual .bv-accent-stroke {
+  stroke: var(--accent);
+}
+
+.blog-visual .bv-blue-stroke {
+  stroke: var(--blue);
+}
+
+.blog-visual .bv-green-stroke {
+  stroke: var(--green);
+}
+
+.blog-visual .bv-line {
+  stroke: color-mix(in srgb, var(--ink) 32%, transparent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blog-visual .bv-line-accent {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blog-visual .bv-line-blue {
+  stroke: var(--blue);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blog-visual .bv-line-green,
+.blog-visual .bv-bar-green {
+  stroke: var(--green);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blog-visual .bv-ring-dashed {
+  stroke: color-mix(in srgb, var(--ink) 28%, transparent);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+}
+
+.blog-visual .bv-dot-coral {
+  fill: var(--accent);
+}
+
+.blog-visual .bv-dot-blue {
+  fill: var(--blue);
+}
+
+.blog-visual .bv-dot-green {
+  fill: var(--green);
+}
+
+.blog-visual .bv-cell-coral {
+  fill: color-mix(in srgb, var(--accent) 42%, var(--surface));
+}
+
+.blog-visual .bv-cell-green {
+  fill: color-mix(in srgb, var(--green) 42%, var(--surface));
+}
+
+.blog-visual .bv-cell-blue {
+  fill: color-mix(in srgb, var(--blue) 42%, var(--surface));
+}
+
+.blog-visual .bv-cell-muted {
+  fill: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.blog-visual .bv-label {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  fill: var(--muted);
+}
+
+.blog-visual .bv-label-strong {
+  fill: var(--ink);
+}
+
+/* Pinned Hero Architecture Schematic Stage */
+.blog-pinned-stage {
+  width: 100%;
+  border-radius: 15px;
+  border: 1px solid var(--border-soft);
+  background: var(--paper);
+  overflow: hidden;
+  color: var(--ink);
+}
+
+.blog-hero-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.blog-hero-svg .bvh-kicker {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  fill: var(--subtle);
+}
+
+.blog-hero-svg .bvh-pill-green {
+  fill: color-mix(in srgb, var(--green) 16%, var(--surface));
+  stroke: color-mix(in srgb, var(--green) 40%, transparent);
+  stroke-width: 1;
+}
+
+.blog-hero-svg .bvh-head-green {
+  fill: color-mix(in srgb, var(--green) 15%, var(--surface-nested));
+}
+
+.blog-hero-svg .bvh-pill-text-green {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--green);
+}
+
+.blog-hero-svg .bvh-node {
+  fill: var(--surface);
+  stroke: var(--border-hover);
+  stroke-width: 1.2;
+}
+
+.blog-hero-svg .bvh-node-accent {
+  fill: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  stroke: color-mix(in srgb, var(--accent) 55%, transparent);
+  stroke-width: 1.4;
+}
+
+.blog-hero-svg .bvh-node-title {
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.blog-hero-svg .bvh-node-sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  fill: var(--muted);
+}
+
+.blog-hero-svg .bvh-mono-accent {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: var(--accent);
+}
+
+.blog-hero-svg .bvh-mono-green {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--green);
+}
+
+.blog-hero-svg .bvh-bar-blue {
+  fill: var(--blue);
+}
+
+.blog-hero-svg .bvh-bar-coral {
+  fill: var(--accent);
+}
+
+.blog-hero-svg .bvh-track {
+  fill: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.blog-hero-svg .bvh-wire {
+  stroke: color-mix(in srgb, var(--ink) 32%, transparent);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blog-hero-svg .bvh-wire-accent {
+  stroke: var(--accent);
+  stroke-width: 1.7;
+}
+
+.blog-hero-svg .bvh-dot-coral {
+  fill: var(--accent);
+}
+
+.blog-hero-svg .bvh-divider {
+  stroke: var(--border-soft);
+  stroke-width: 1;
+}
+
+.blog-hero-svg .bvh-rail {
+  fill: var(--surface-nested);
+  stroke: var(--border-soft);
+  stroke-width: 1;
+}
+
+.blog-hero-svg .bvh-chip {
+  fill: var(--surface);
+  stroke: var(--border-soft);
+  stroke-width: 1;
+}
+
+.blog-hero-svg .bvh-chip-text {
+  font-family: var(--sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+/* Fluid typography scaling for Resume page on wide displays */
+@media (min-width: 1600px) {
+  .cv-page .cv-summary,
+  .cv-page .cv-entry-copy,
+  .cv-page .cv-honors li {
+    font-size: 16.5px;
+  }
+
+  .cv-page h3 {
+    font-size: 19.5px;
+  }
+
+  .cv-page .cv-skills dt,
+  .cv-page .cv-skills dd {
+    font-size: 15px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

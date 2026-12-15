@@ -1,16 +1,16 @@
 {
   "careerpilot_arch_overview": {
     "type": "visual_card",
-    "project": "CareerPilot",
-    "aliases": ["careerpilot-architecture"],
-    "label": "CareerPilot 全景分层架构图",
-    "whenToUse": "访客询问 CareerPilot 整体架构、系统分层、前后端模块组成或要求画架构图/UML全景时优先调用",
+    "project": "InterviewBuddy",
+    "aliases": ["interviewbuddy_arch_overview", "interviewbuddy-architecture", "careerpilot-architecture"],
+    "label": "InterviewBuddy 全景分层架构图",
+    "whenToUse": "访客询问 InterviewBuddy 整体架构、系统分层、前后端模块组成或要求画架构图/UML全景时优先调用",
     "frontendPayload": {
       "kind": "diagram",
       "diagramType": "flowchart",
-      "title": "CareerPilot 系统全景架构图",
+      "title": "InterviewBuddy 系统全景架构图",
       "kicker": "ARCHITECTURE · 全景分层",
-      "footnote": "依据 CareerPilot 真实代码结构（web/src · server/app/main.py · 32 组 v1 路由 · services/）整理",
+      "footnote": "依据 InterviewBuddy 真实代码结构（web/src · server/app/main.py · 32 组 v1 路由 · services/）整理",
       "code": "flowchart TD\n    subgraph Client[\"前端工作台 web/src (React + Vite)\"]\n        WCoach[\"教练对话与学习笔记 coach/ · study_chat\"]\n        WExam[\"题库考试 · 项目深挖 · 复习播客 pages/ · podcasts/\"]\n    end\n\n    subgraph API[\"FastAPI v1 网关 server/app/api/v1 (32 路由模块)\"]\n        AStudy[\"学习与播客: coach / study_chat / study_notes / podcasts\"]\n        AExam[\"题库与复测: bank / exams / question_generation / retest_mappings\"]\n        AProj[\"项目与资产: projects / project_analysis / project_autopilot / career_assets\"]\n        AOps[\"记忆与观测: memory / dashboard / evolution / observatory / telemetry\"]\n    end\n\n    subgraph Domain[\"核心领域服务 server/app/services\"]\n        SRouter[\"双档 Auto 路由与流式推理 study_routing · llm_stream\"]\n        SEvid[\"项目哈希检索与深挖 study_evidence_search · project_analyzer\"]\n        SEval[\"评阅 · 能力估计 · 学习闭环 scorer · competency · learning_loop\"]\n        SBank[\"补题生成与人工审核 question_generation · question_review\"]\n    end\n\n    subgraph Infra[\"数据存储 · 异步 Worker · 模型代理\"]\n        PG[(\"PostgreSQL 私有题库 / 会话租约 / 版本化笔记\")]\n        Workers[\"后台异步任务 assessment / project / podcast / coach\"]\n        LLM[\"双档模型供应商代理 Flash / Strong\"]\n    end\n\n    WCoach --> AStudy\n    WExam --> AExam\n    WExam --> AProj\n    WCoach --> AOps\n    AStudy --> SRouter\n    AStudy --> SEvid\n    AExam --> SEval\n    AExam --> SBank\n    AProj --> SEvid\n    SRouter --> LLM\n    SEval --> PG\n    SBank --> PG\n    SEvid --> PG\n    AOps --> PG\n    Workers --> PG\n    Workers --> LLM"
     },
     "llmTalkingPoints": [
@@ -27,14 +27,14 @@
   },
   "careerpilot_learning_loop": {
     "type": "visual_card",
-    "project": "CareerPilot",
-    "aliases": ["careerpilot-learning-loop"],
-    "label": "CareerPilot 学习与复测闭环 UML 时序图",
-    "whenToUse": "访客询问 CareerPilot 学习闭环、答题评阅、能力估计、笔记复习卡或独立复测/补题时序流程时调用",
+    "project": "InterviewBuddy",
+    "aliases": ["interviewbuddy_learning_loop", "interviewbuddy-learning-loop", "careerpilot-learning-loop"],
+    "label": "InterviewBuddy 学习与复测闭环 UML 时序图",
+    "whenToUse": "访客询问 InterviewBuddy 学习闭环、答题评阅、能力估计、笔记复习卡或独立复测/补题时序流程时调用",
     "frontendPayload": {
       "kind": "diagram",
       "diagramType": "sequence",
-      "title": "CareerPilot 学习与复测闭环时序图 (UML)",
+      "title": "InterviewBuddy 学习与复测闭环时序图 (UML)",
       "kicker": "UML · 时序图 (SEQUENCE)",
       "footnote": "依据 docs/study-assistant.md 与 learning_loop / competency / retest_mappings 真实链路整理",
       "code": "sequenceDiagram\n    actor U as 求职者\n    participant Web as React 工作台\n    participant API as FastAPI 服务\n    participant Eval as 评阅与能力估计\n    participant StudyLoop as 学习闭环与补题\n    participant PG as PostgreSQL\n\n    U->>Web: 1. 独立作答面试题或提交试卷\n    Web->>API: POST /exams · 创建评阅任务\n    API->>Eval: 异步执行 scorer + llm_judge\n    Eval->>PG: 写入逐题反馈与 competency 能力证据\n    Eval-->>Web: 返回失分点与薄弱项\n\n    U->>Web: 2. 点击「围绕这个问题学习」追问\n    Web->>API: POST /study_chat (带入原题/原答/项目扫描)\n    API-->>Web: SSE 流式讲解并附项目文件行号引用\n    U->>Web: 3. 整理成版本化笔记并生成复习卡\n    Web->>API: POST /study_notes (120s Worker 租约)\n    API->>PG: 落库笔记新版本与复习卡片\n\n    U->>Web: 4. 触发新情境独立复测\n    Web->>API: POST /retest_mappings · 匹配冻结新题\n    alt 题库缺少匹配新题\n        API->>StudyLoop: 调用 question_generation 补题\n        StudyLoop->>PG: question_review 人工审核后入库\n    end\n    API->>Eval: 独立复测评分并更新能力画像\n    Eval-->>Web: 展示复测成绩与有效证据覆盖率"
@@ -53,14 +53,14 @@
   },
   "careerpilot_auto_routing": {
     "type": "visual_card",
-    "project": "CareerPilot",
-    "aliases": ["careerpilot-auto-routing"],
-    "label": "CareerPilot 双档 Auto 路由与中断恢复图",
-    "whenToUse": "访客询问 CareerPilot 双档 Auto 路由策略、Flash/Strong 选档、代码行检索或 30s 租约流式中断恢复时调用",
+    "project": "InterviewBuddy",
+    "aliases": ["interviewbuddy_auto_routing", "interviewbuddy-auto-routing", "careerpilot-auto-routing"],
+    "label": "InterviewBuddy 双档 Auto 路由与中断恢复图",
+    "whenToUse": "访客询问 InterviewBuddy 双档 Auto 路由策略、Flash/Strong 选档、代码行检索或 30s 租约流式中断恢复时调用",
     "frontendPayload": {
       "kind": "diagram",
       "diagramType": "flowchart",
-      "title": "CareerPilot 双档 Auto 路由与中断恢复图",
+      "title": "InterviewBuddy 双档 Auto 路由与中断恢复图",
       "kicker": "ARCHITECTURE · AUTO 路由",
       "footnote": "依据 docs/auto-routing.md (study-auto-v2.2 跨岗位盲测 19/24 · Recall@8 78% · 30s 租约)",
       "code": "flowchart TD\n    Req[\"1. 接收提问 + 请求 ID 去重\"] --> Persist[\"2. 先落库占位 + 30s 租约 (10s 续租)\"]\n    Persist --> Ctx[\"3. 提取会话分支 + 项目内容哈希检索 (Top-8)\"]\n    Ctx --> Policy{\"4. 确定性策略 study-auto-v2.2\"}\n    Policy -->|\"概念解释 / 简单追问\"| Flash[\"Flash 档 (低延迟)\"]\n    Policy -->|\"多约束权衡 / 源码证据 / 结构化产物\"| Strong[\"Strong 档 (深推理)\"]\n    Flash --> Gate[\"5. 校验端点凭据 · 上下文与输出预算\"]\n    Strong --> Gate\n    Gate --> Stream[\"6. SSE 流式输出并记录首选/实际模型 Trace\"]\n    Stream --> Fault{\"正文发布前发生可恢复故障?\"}\n    Fault -->|\"是 (预算内 ≤1 次)\"| Fallback[\"切换另一可用档位重试\"]\n    Fallback --> Stream\n    Fault -->|\"否 / 正文已发布或进程中断\"| Recover[\"保留已落库草稿 · 断线只读重连 / 租约到期收敛\"]\n    Recover --> Done[\"终态写库 · 前端展示模型与运行记录\"]"
@@ -126,7 +126,7 @@
     "project": "Portfolio",
     "aliases": ["portfolio-comparison"],
     "label": "三大代表项目硬核问题与指标对比表",
-    "whenToUse": "访客要求对比 CareerPilot、AIDR、Squabble 三个项目各自解决什么问题、技术亮点或量化指标时调用",
+    "whenToUse": "访客要求对比 InterviewBuddy、AIDR、Squabble 三个项目各自解决什么问题、技术亮点或量化指标时调用",
     "frontendPayload": {
       "kind": "table",
       "title": "三大代表项目工程问题与验证指标对比",
@@ -135,12 +135,12 @@
       "rows": [
         {
           "cells": [
-            "CareerPilot",
-            "LLM 面试助手选档不稳、证据不可溯与流式中断丢稿",
-            "确定性双档 Auto 路由 + 内容哈希代码检索 + 30s 租约恢复",
-            "19/24 · 78%"
+            "InterviewBuddy",
+            "LLM 面试助手检索召回弱、选档不稳与流式中断丢稿",
+            "RAG v3 加权 RRF 精排 + 确定性双档 Auto 路由 + 30s 租约恢复",
+            "97.5% · 0.54s"
           ],
-          "badge": "19/24 · R@8 78%",
+          "badge": "R@5 97.5% · 19/24",
           "badgeTone": "sage"
         },
         {
@@ -167,17 +167,17 @@
       "footnote": "补充：华为全职工作项目为 OceanProtect / open-eBackup 数据保护基础设施（后端与 K8s 底座、安装部署升级、中间件供应）"
     },
     "llmTalkingPoints": [
-      "三个代表项目分别对应 AI Agent 落地的三个关键切面：CareerPilot（Agent 路由/评测/交互与恢复闭环）、AIDR（Agent 数据韧性与云原生 K8s 底座）、Squabble（多 Agent 协作风控与双语 RAG）。",
+      "三个代表项目分别对应 AI Agent 落地的三个关键切面：InterviewBuddy（RAG v3/路由/评测/交互与恢复闭环）、AIDR（Agent 数据韧性、1,775 条轨迹评测基准与云原生 K8s 底座）、Squabble（多 Agent 协作风控与双语 RAG）。",
       "再叠加他在华为担任基础平台 PL 的生产级 OceanProtect/open-eBackup 交付经验，形成“前沿 AI Agent + 企业级基础设施”复合壁垒。"
     ],
     "drillDownPaths": []
   },
   "careerpilot_module_index": {
     "type": "knowledge",
-    "project": "CareerPilot",
-    "aliases": [],
-    "label": "CareerPilot 完整模块与源码路径索引（四层 DAG 实测路径）",
-    "whenToUse": "访客追问 CareerPilot 具体路由划分、四层无环架构、LLM 裁判/Hybrid RAG/ReAct/HITL/三层记忆/Token 账本/OTel/Outbox/RSI/DSML 源码在哪个文件或需要精准下钻读源码前优先调用（0ms 定位真实路径，免翻目录）",
+    "project": "InterviewBuddy",
+    "aliases": ["interviewbuddy_module_index"],
+    "label": "InterviewBuddy 完整模块与源码路径索引（四层 DAG 实测路径）",
+    "whenToUse": "访客追问 InterviewBuddy 具体路由划分、四层无环架构、RAG v3/LLM 裁判/ReAct/HITL/三层记忆/Token 账本/OTel/Outbox/RSI/DSML 源码在哪个文件或需要精准下钻读源码前优先调用（0ms 定位真实路径，免翻目录）",
     "llmTalkingPoints": [
       "前端 web/src/：App.tsx、WorkspaceRoutes.tsx、coach/、pages/、podcasts/、api/、lib/、telemetry.ts。",
       "后端入口 server/app/main.py 与 server/app/api/v1/（32+ 路由模块）：coach/study/learning/knowledge/podcasts、bank/exams/question_generation/retest_mappings/benchmark、projects/project_analysis/project_autopilot/career_assets、memory/dashboard/evolution/observatory/telemetry/ops。",
@@ -215,13 +215,13 @@
     "type": "knowledge",
     "project": "Portfolio",
     "aliases": ["blog-index"],
-    "label": "站内 19 篇深度工程博客目录索引（含对应源码路径）",
-    "whenToUse": "访客询问 Lueyu 写过哪些技术博客/文章、想结合真实仓库源码追问某篇博客（如 LLM 裁判校准、Hybrid RAG、ReAct 与 HITL、三层记忆、Token 经济学、OTel、Outbox、RSI、/chat/19 复盘、财报 RAG、AIDR K8s）时调用",
+    "label": "站内 21 篇深度工程博客目录索引（含对应源码路径）",
+    "whenToUse": "访客询问 Lueyu 写过哪些技术博客/文章、想结合真实仓库源码追问某篇博客（如 RAG v3 消融与生产架构、AIDR 轨迹风险评测基准、LLM 裁判校准、ReAct 与 HITL、三层记忆、Token 经济学、OTel、Outbox、RSI、/chat/19 复盘、财报 RAG、AIDR K8s）时调用",
     "llmTalkingPoints": [
-      "CareerPilot 深度工程系列（11 篇 · 2026.12）：/blog/careerpilot-chat19-harness-postmortem（/chat/19 生产尸检：DsmlStreamFilter、KV-Cache、34→11 工具裁剪 → ai/llm/dsml.py, domains/study/chat/tool_fit.py）；/blog/careerpilot-otel-genai-observability-and-dev-lens（OTel GenAI Span 树与双角色透视台 → ai/telemetry/tracing.py, ai/telemetry/metrics.py）；/blog/careerpilot-token-economics-prefix-cache-ttft（真实 Prefix Cache 最高省 53% 与 nano-CNY 账本 → ai/llm/billing/ledger.py, ai/harness/context/progressive_assembler.py）；/blog/careerpilot-three-tier-memory-and-long-context（三层自主记忆与 PG HNSW NLI → ai/memory/long_term/nli_resolver.py, ai/memory/short_term/pinned_facts.py）；/blog/careerpilot-hybrid-routing-and-semantic-workflow（三级混合路由 97.22% 与确定性状态机 → ai/harness/routing/router.py, ai/harness/workflow/semantic_signals.py）；/blog/careerpilot-bounded-react-hitl-trajectory（有界 ReAct 与双锁 HITL → ai/harness/loop/react.py, ai/harness/tools/hitl.py）；/blog/careerpilot-rsi-self-improvement-flywheel（离线单变量 RSI 飞轮与 24h Watchdog → ai/rsi/online_judge.py, ai/rsi/watchdog.py）；/blog/careerpilot-why-no-langchain-agent-harness（放弃 LangChain 重构四层无环 DAG → ai/llm/adapter/client.py, ai/harness/loop/react.py）；/blog/careerpilot-industrial-hybrid-rag-v2（推翻假满分重做 9 格式 Hybrid RAG v2 → ai/rag/bm25_and_hnsw.py, ai/rag/pipeline.py）；/blog/careerpilot-reliability-outbox-and-security-defense（Outbox 零重复付费、SSRF 防 DNS Rebinding 与被动资料防注入 → domains/assessment/worker/outbox.py, ai/harness/context/untrusted_envelope.py）；/blog/careerpilot-llm-as-a-judge-calibration（LLM 裁判引用切片防绕过、人工对齐 κ=0.9628 与 0% 长度偏见 → ai/eval/rubric_judge.py, ai/eval/rubric_contract.py, domains/assessment/grading/scorer.py, docs/benchmarks/judge-meta-eval-20261201.json）。",
-      "CareerPilot 早期产品与路由系列（4 篇 · 2026.11）：/blog/careerpilot-product-redesign、/blog/careerpilot-agent-workspace、/blog/careerpilot-auto-routing、/blog/careerpilot-streaming-polish。",
-      "Squabble 系列（3 篇）：/blog/squabble-financial-rag（财报 RAG 召回 95.83% 与盲重排 90.55%）、/blog/rebuilding-squabble-for-daily-use（估值语义与版本化技能）、/blog/squabble-from-debate-to-silence（多空辩论收束进 14 节研报）。",
-      "AIDR 系列（1 篇）：/blog/zero-backdoors-aidr-on-kubernetes（零后门把 14 Pod 全栈含昇腾推理迁入 Kubernetes 与 357 项 E2E）。"
+      "InterviewBuddy 旗舰与深度工程系列（12 篇 · 2026.12）：【置顶精选】/blog/interviewbuddy-rag-v3-ablation-and-production-architecture（旗舰项目 RAG v3 子系统架构与最终设计：97.5% Recall@5、0.54s P50、100% Faithfulness）；/blog/careerpilot-chat19-harness-postmortem（/chat/19 生产尸检）；/blog/careerpilot-otel-genai-observability-and-dev-lens（OTel GenAI Span 树与双角色透视台）；/blog/careerpilot-token-economics-prefix-cache-ttft（真实 Prefix Cache 最高省 53%）；/blog/careerpilot-three-tier-memory-and-long-context（三层自主记忆与 PG HNSW NLI）；/blog/careerpilot-hybrid-routing-and-semantic-workflow（三级混合路由 97.22% 与确定性状态机）；/blog/careerpilot-bounded-react-hitl-trajectory（有界 ReAct 与双锁 HITL）；/blog/careerpilot-rsi-self-improvement-flywheel（离线单变量 RSI 飞轮与 24h Watchdog）；/blog/careerpilot-why-no-langchain-agent-harness（放弃 LangChain 重构四层无环 DAG）；/blog/careerpilot-industrial-hybrid-rag-v2（推翻假满分重做 9 格式 Hybrid RAG v2）；/blog/careerpilot-reliability-outbox-and-security-defense（Outbox 零重复付费与安全纵深）；/blog/careerpilot-llm-as-a-judge-calibration（LLM 裁判校准 κ=0.9628 与 0% 长度偏见）。",
+      "InterviewBuddy 早期产品与路由系列（4 篇 · 2026.11）：/blog/careerpilot-product-redesign、/blog/careerpilot-agent-workspace、/blog/careerpilot-auto-routing、/blog/careerpilot-streaming-polish。",
+      "AIDR 系列（2 篇）：/blog/aidr-trace-dataset-11-rules-and-small-model-eval（11 条风险规则、1,775 条三来源基准与 8 小模型 Ascend 310P 实测拆解）；/blog/zero-backdoors-aidr-on-kubernetes（零后门把 14 Pod 全栈含昇腾推理迁入 Kubernetes 与 357 项 E2E）。",
+      "Squabble 系列（3 篇）：/blog/squabble-financial-rag（财报 RAG 召回 95.83% 与盲重排 90.55%）、/blog/rebuilding-squabble-for-daily-use（估值语义与版本化技能）、/blog/squabble-from-debate-to-silence（多空辩论收束进 14 节研报）。"
     ],
     "drillDownPaths": []
   },
@@ -240,7 +240,7 @@
       "startLine": 318,
       "highlightLines": [322, 325, 332, 337],
       "code": "// L1 Stage-0: Anti-obfuscation + priority security gate BEFORE whitelist\nfunction evaluateStage0Intent(history, pageContext) {\n  const text = String(history.at(-1)?.content ?? \"\").trim();\n  const threat = detectStage0SecurityThreat(text); // NFKC + zero-width + Base64\n  if (threat.blocked) {\n    return { action: \"refuse_injection\", path: threat.path,\n      security: buildSecurityEvent({ layer: \"L1\", vector: threat.vector, rule: threat.rule }) };\n  }\n  // Gray-zone security probes skip whitelist and escalate to Stage-1 semantic gate\n  if (threat.suspicious) {\n    return { action: \"classify_stage1\", path: \"stage1_security_llm\", suspicious: true };\n  }\n  if (PORTFOLIO_WHITELIST_RE.test(text)) return { action: \"pass\", path: \"fast_whitelist\" };\n  return { action: \"classify_stage1\", path: \"stage1_llm\", suspicious: false };\n}\n// L3 Tool Sandbox: sensitive file denylist (.env/.pem/keys/traversal) + exfil check\n// L4 Output Guard: prompt fingerprint + secret regex + Markdown image exfil rollback",
-      "note": "安全检测严格运行在白名单之前：即使攻击句夹带 CareerPilot / Lueyu 关键词也无法绕过；L3/L4 对敏感文件、密钥形态与 Markdown 外链图片外泄做独立兜底。"
+      "note": "安全检测严格运行在白名单之前：即使攻击句夹带 InterviewBuddy / Lueyu 关键词也无法绕过；L3/L4 对敏感文件、密钥形态与 Markdown 外链图片外泄做独立兜底。"
     },
     "llmTalkingPoints": [
       "L1 输入守卫门（Stage-0 反混淆 + 优先级阻断）：先做 NFKC 全半角归一、零宽字符剥离与 Base64 载荷解码，并在项目白名单之前拦截提示词套取、越狱劫持、白名单伪装与工具越权，0ms 且 0 tokens 成本；疑似变体探针跳过白名单直入 Stage-1 语义安全分类并 fail-closed。",

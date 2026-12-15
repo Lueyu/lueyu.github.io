@@ -6,9 +6,29 @@
 }
 
 .stream-container {
-  max-width: 900px;
+  max-width: var(--rail-chat);
   margin: 0 auto;
-  padding: 102px 28px 72px;
+  padding: 108px 28px 80px;
+}
+
+/* Keep conversational bubbles & metadata inside an ergonomic corridor on ultrawide displays,
+   while embedded rich cards (.project-lead-card, .project-grid-2up, .list-card) breathe across --rail-chat. */
+.home-hero-block,
+.bubble-row,
+.turn-meta-bar,
+.chat-turn > .chat-reveal > .reaction-row,
+.social-pill-row,
+.locale-slot-wrap,
+.inline-agent-wrap,
+.modern-home-footer {
+  width: 100%;
+  max-width: var(--chat-corridor);
+  margin-inline: auto;
+}
+
+.locale-slot-wrap {
+  display: flex;
+  justify-content: flex-start;
 }
 
 /* Scroll-triggered spring reveal choreography */
@@ -49,17 +69,17 @@
 .hero-copy h1 {
   margin: 0;
   font-family: var(--sans);
-  font-size: clamp(30px, 4.5vw, 36px);
+  font-size: clamp(32px, 3.2vw, 48px);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.15;
+  line-height: 1.14;
   color: var(--ink);
 }
 
 .hero-subtitle {
-  margin: 8px 0 0;
-  font-size: 15px;
-  line-height: 1.6;
+  margin: 10px 0 0;
+  font-size: clamp(14.5px, 1.08vw, 17.5px);
+  line-height: 1.62;
   color: var(--muted);
   text-wrap: balance;
 }
@@ -119,12 +139,12 @@ html:not(.night) .hero-sticker-img {
 .chat-bubble {
   max-width: min(80%, 660px);
   margin: 0;
-  padding: 11px 16px;
+  padding: 12px 17px;
   border-radius: 20px;
   font-family: var(--sans);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 400;
-  line-height: 1.68;
+  line-height: 1.7;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -204,7 +224,7 @@ html:not(.night) .chat-bubble-accent {
     box-shadow 240ms ease;
 }
 
-/* Flagship Lead Project Card (CareerPilot #1) */
+/* Flagship Lead Project Card (InterviewBuddy #1) */
 .project-lead-card {
   display: grid;
   grid-template-columns: 204px minmax(0, 1fr);
@@ -342,6 +362,7 @@ html:not(.night) .chat-bubble-accent {
   transform: scale(1.05);
 }
 
+.proj-visual-interviewbuddy,
 .proj-visual-careerpilot {
   background: linear-gradient(145deg, color-mix(in srgb, var(--blue) 16%, transparent), color-mix(in srgb, var(--accent) 5%, transparent));
 }
@@ -514,12 +535,55 @@ html:not(.night) .chat-bubble-accent {
   border-bottom: 1px solid var(--border-soft);
 }
 
+.writing-row {
+  align-items: center;
+  gap: 16px;
+}
+
+.writing-row-lead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.writing-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.writing-row-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
 .writing-row-title {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.5;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.48;
   color: var(--ink);
   transition: color 160ms ease;
+}
+
+.writing-row-sub {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.writing-row:hover .blog-visual-mini {
+  border-color: var(--border-hover);
+  transform: translateY(-1px);
 }
 
 .list-card-foot {
@@ -873,7 +937,204 @@ html:not(.night) .chat-bubble-accent {
   .list-card-row {
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: 6px;
     padding: 13px 16px;
+  }
+
+  .writing-row-lead {
+    width: 100%;
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  .blog-visual-mini {
+    width: 48px;
+    height: 34px;
+    margin-top: 2px;
+  }
+}
+
+/* Fluid desktop, wide, and ultrawide typography & spatial scaling */
+@media (min-width: 1280px) {
+  .chat-bubble {
+    font-size: 15.5px;
+    max-width: min(78%, 680px);
+  }
+
+  .project-lead-card {
+    grid-template-columns: 224px minmax(0, 1fr);
+    padding: 20px 24px;
+  }
+
+  .project-lead-body h3,
+  .project-mini-head h3 {
+    font-size: 18px;
+  }
+
+  .project-card-summary {
+    font-size: 14px;
+  }
+
+  .timeline-left strong {
+    font-size: 15px;
+  }
+
+  .timeline-left p {
+    font-size: 13.5px;
+  }
+
+  .writing-row-title {
+    font-size: 15px;
+  }
+
+  .writing-row-sub {
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .stream-container {
+    padding: 120px 32px 92px;
+  }
+
+  .hero-sticker-img {
+    width: 156px;
+    height: 156px;
+  }
+
+  .chat-turn {
+    margin-top: 44px;
+  }
+
+  .chat-bubble {
+    font-size: 16.5px;
+    line-height: 1.72;
+    padding: 13px 19px;
+    max-width: min(76%, 700px);
+  }
+
+  .chat-bubble-reply.is-thought {
+    font-size: 15px;
+  }
+
+  .project-lead-card {
+    grid-template-columns: 244px minmax(0, 1fr);
+    gap: 26px;
+    padding: 22px 26px;
+  }
+
+  .project-lead-card .proj-visual {
+    height: 132px;
+  }
+
+  .project-mini-card {
+    padding: 20px;
+  }
+
+  .proj-visual {
+    height: 120px;
+  }
+
+  .project-lead-body h3,
+  .project-mini-head h3 {
+    font-size: 19px;
+  }
+
+  .project-card-summary {
+    font-size: 14.5px;
+    line-height: 1.7;
+  }
+
+  .project-card-foot {
+    font-size: 13px;
+  }
+
+  .list-card-row {
+    padding: 16px 22px;
+  }
+
+  .timeline-left strong {
+    font-size: 15.5px;
+  }
+
+  .timeline-left p {
+    font-size: 14px;
+  }
+
+  .writing-row-title {
+    font-size: 15.5px;
+  }
+
+  .writing-row-sub {
+    font-size: 13.5px;
+  }
+
+  .row-date {
+    font-size: 12.5px;
+  }
+
+  .social-pill {
+    padding: 9px 18px;
+    font-size: 14.5px;
+  }
+
+  .home-composer {
+    padding: 8px 9px 8px 20px;
+  }
+
+  .home-composer input {
+    font-size: 15.5px;
+  }
+
+  .home-composer-send {
+    width: 38px;
+    height: 38px;
+  }
+
+  .soft-chip {
+    padding: 6px 14px;
+    font-size: 13.5px;
+  }
+
+  .turn-more-link {
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 2160px) {
+  .chat-bubble {
+    font-size: 17.5px;
+    line-height: 1.74;
+    padding: 14px 20px;
+    max-width: min(74%, 720px);
+  }
+
+  .project-lead-body h3,
+  .project-mini-head h3 {
+    font-size: 20px;
+  }
+
+  .project-card-summary {
+    font-size: 15.5px;
+  }
+
+  .writing-row-title {
+    font-size: 16.5px;
+  }
+
+  .writing-row-sub {
+    font-size: 14px;
+  }
+
+  .timeline-left strong {
+    font-size: 16.5px;
+  }
+
+  .timeline-left p {
+    font-size: 14.5px;
+  }
+
+  .home-composer input {
+    font-size: 16px;
   }
 }

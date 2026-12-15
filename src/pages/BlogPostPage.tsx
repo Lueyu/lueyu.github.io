@@ -7,6 +7,7 @@ import {
   DetailNextCard,
   DetailTopMeta,
 } from '../components/DetailPrimitives'
+import BlogBadges from '../components/BlogBadges'
 import SquabbleDebateToSilence from '../components/blog/SquabbleDebateToSilence'
 import RebuildingSquabbleDaily from '../components/blog/RebuildingSquabbleDaily'
 import ZeroBackdoorsAidrK8s from '../components/blog/ZeroBackdoorsAidrK8s'
@@ -26,11 +27,13 @@ import CareerPilotReliabilitySecurity from '../components/blog/CareerPilotReliab
 import CareerPilotRsiFlywheel from '../components/blog/CareerPilotRsiFlywheel'
 import CareerPilotChat19Postmortem from '../components/blog/CareerPilotChat19Postmortem'
 import InterviewBuddyRagV3 from '../components/blog/InterviewBuddyRagV3'
+import AidrTraceDatasetEval from '../components/blog/AidrTraceDatasetEval'
 import SquabbleFinancialRag from '../components/blog/SquabbleFinancialRag'
 import '../editorial-detail.css'
 
 const POST_BODIES: Record<string, React.ComponentType> = {
   'interviewbuddy-rag-v3-ablation-and-production-architecture': InterviewBuddyRagV3,
+  'aidr-trace-dataset-11-rules-and-small-model-eval': AidrTraceDatasetEval,
   'careerpilot-chat19-harness-postmortem': CareerPilotChat19Postmortem,
   'careerpilot-otel-genai-observability-and-dev-lens': CareerPilotOtelObservability,
   'careerpilot-token-economics-prefix-cache-ttft': CareerPilotTokenEconomics,
@@ -92,6 +95,17 @@ export default function BlogPostPage() {
             badge={post.topic}
             rightTag={`POST #${postNumber}`}
           />
+          {(post.pinned || post.featured || post.isNew || post.flagshipNote) && (
+            <div className="ed-flagship-bar">
+              <BlogBadges
+                pinned={post.pinned}
+                featured={post.featured}
+                isNew={post.isNew}
+                locale={locale}
+              />
+              {post.flagshipNote && <span className="ed-flagship-note">{post.flagshipNote}</span>}
+            </div>
+          )}
           <h1 className="ed-title">{post.title}</h1>
           <p className="ed-subtitle">{post.subtitle}</p>
           <div className="ed-meta-strip">

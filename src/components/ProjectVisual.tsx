@@ -3,7 +3,7 @@ import "./project-visual.css";
 export default function ProjectVisual({ slug }: { slug: string }) {
   if (slug === "agent-interview") {
     return (
-      <div className="proj-visual proj-visual-careerpilot" aria-hidden="true">
+      <div className="proj-visual proj-visual-interviewbuddy" aria-hidden="true">
         <svg viewBox="0 0 144 92" fill="none">
           <rect x="10" y="34" width="24" height="24" rx="7" fill="var(--surface)" stroke="var(--blue)" strokeWidth="1.5" />
           <circle cx="22" cy="46" r="4" fill="var(--accent)" />

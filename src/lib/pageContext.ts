@@ -36,13 +36,17 @@ export function resolvePageContext(pathname: string, theme: "night" | "day" = "n
     };
   }
 
-  if (cleanPath === "/projects/agent-interview" || cleanPath === "/projects/careerpilot") {
+  if (
+    cleanPath === "/projects/agent-interview" ||
+    cleanPath === "/projects/interviewbuddy" ||
+    cleanPath === "/projects/careerpilot"
+  ) {
     return {
       route: "/projects/agent-interview",
       pageType: "project",
       projectSlug: "agent-interview",
-      projectName: "CareerPilot（原 Agent Interview）",
-      defaultRepos: ["careerpilot", "agent-interview"],
+      projectName: "InterviewBuddy",
+      defaultRepos: ["agent-interview", "interviewbuddy", "careerpilot"],
       theme,
     };
   }
@@ -92,8 +96,8 @@ export function resolvePageContext(pathname: string, theme: "night" | "day" = "n
       route: "/evolution",
       pageType: "evolution",
       projectSlug: "agent-interview",
-      projectName: "CareerPilot 自进化系统",
-      defaultRepos: ["careerpilot", "agent-interview"],
+      projectName: "InterviewBuddy 自进化系统",
+      defaultRepos: ["agent-interview", "interviewbuddy", "careerpilot"],
       theme,
     };
   }
@@ -109,12 +113,13 @@ export function resolvePageContext(pathname: string, theme: "night" | "day" = "n
 
   if (cleanPath.startsWith("/blog/")) {
     const slug = cleanPath.slice("/blog/".length);
-    const inferredProject = slug.startsWith("careerpilot")
-      ? {
-          projectSlug: "agent-interview" as const,
-          projectName: "CareerPilot",
-          defaultRepos: ["careerpilot", "agent-interview"],
-        }
+    const inferredProject =
+      slug.startsWith("interviewbuddy") || slug.startsWith("careerpilot")
+        ? {
+            projectSlug: "agent-interview" as const,
+            projectName: "InterviewBuddy",
+            defaultRepos: ["agent-interview", "interviewbuddy", "careerpilot"],
+          }
       : slug.includes("aidr")
         ? {
             projectSlug: "aidr" as const,
@@ -157,19 +162,19 @@ export function getRouteAgentProfile(
   if (context.projectSlug === "agent-interview") {
     return {
       context,
-      focusLabel: en ? "Focused: CareerPilot" : "当前聚焦：CareerPilot",
+      focusLabel: en ? "Focused: InterviewBuddy" : "当前聚焦：InterviewBuddy",
       chips: [
         {
           id: "cp-arch",
           label: en ? "✦ Route diagram & eval table" : "✦ 画路由架构图与评测表",
           prompt:
-            "请用可视化卡片帮我讲解 CareerPilot 的双档 Auto 路由架构和改版前后评测对比（19/24 盲测与 78% Recall@8）。",
+            "请用可视化卡片帮我讲解 InterviewBuddy 的 RAG v3、双档 Auto 路由架构和改版前后评测对比（97.5% Recall@5 与 19/24 盲测）。",
         },
         {
           id: "cp-code",
-          label: en ? "✦ Inspect CareerPilot code" : "✦ 翻 CareerPilot 源码贴证据卡",
+          label: en ? "✦ Inspect InterviewBuddy code" : "✦ 翻 InterviewBuddy 源码贴证据卡",
           prompt:
-            "翻一下 CareerPilot 的真实代码仓库，挑一段最有工程深度的核心实现，并用源码证据卡带我看看。",
+            "翻一下 InterviewBuddy 的真实代码仓库，挑一段最有工程深度的核心实现，并用源码证据卡带我看看。",
         },
         {
           id: "cp-jd",
@@ -260,7 +265,7 @@ export function getRouteAgentProfile(
           id: "res-metrics",
           label: en ? "✦ Key engineering highlights" : "✦ 量化成果总览卡",
           prompt:
-            "用核心指标卡和对比表，帮我快速汇总 Lueyu 在华为基础设施、CareerPilot、AIDR 和 Squabble 上的代表性量化成果。",
+            "用核心指标卡和对比表，帮我快速汇总 Lueyu 在华为基础设施、InterviewBuddy、AIDR 和 Squabble 上的代表性量化成果。",
         },
         {
           id: "res-msg",
@@ -300,13 +305,13 @@ export function getRouteAgentProfile(
         id: "home-code",
         label: en ? "✦ Inspect real repo code" : "✦ 翻真实仓库贴源码卡",
         prompt:
-          "从 CareerPilot、AIDR 或 Squabble 的真实仓库里挑一个最有工程深度的实现，用源码证据卡带我看看。",
+          "从 InterviewBuddy、AIDR 或 Squabble 的真实仓库里挑一个最有工程深度的实现，用源码证据卡带我看看。",
       },
       {
         id: "home-arch",
         label: en ? "✦ Compare projects visually" : "✦ 画架构图 / 对比三大项目",
         prompt:
-          "请用对比表和架构卡片帮我一眼看懂 CareerPilot、AIDR、Squabble 三个项目分别解决了什么硬核工程问题。",
+          "请用对比表和架构卡片帮我一眼看懂 InterviewBuddy、AIDR、Squabble 三个项目分别解决了什么硬核工程问题。",
       },
       {
         id: "tour",

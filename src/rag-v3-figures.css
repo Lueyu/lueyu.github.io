@@ -52,6 +52,12 @@
   }
 }
 
+@media (min-width: 1600px) {
+  .rag3-figure.rag3-breakout {
+    width: min(1320px, calc(100vw - 96px));
+  }
+}
+
 .rag3-stage {
   position: relative;
   border-radius: 10px;

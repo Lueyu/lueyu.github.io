@@ -234,7 +234,7 @@ export default function SquabblePage() {
           placeholder="比如：Squabble 的 MCP Server 和风控硬门是怎么实现的？"
         />
 
-        <DetailNextCard kicker="NEXT PROJECT" title="CareerPilot · AI 面试准备系统" to="/projects/agent-interview" />
+        <DetailNextCard kicker="NEXT PROJECT" title="InterviewBuddy · AI 面试准备系统" to="/projects/agent-interview" />
 
         <DetailFooter
           left="© 2026 Lueyu · Squabble"

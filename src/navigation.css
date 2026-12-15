@@ -193,3 +193,34 @@ html:not(.night) .reading-nav {
     margin: 0 2px;
   }
 }
+
+@media (min-width: 1600px) {
+  .reading-header {
+    top: 20px;
+  }
+
+  .reading-nav {
+    gap: 4px;
+    padding: 6px 9px;
+  }
+
+  .reading-avatar-link {
+    width: 36px;
+    height: 36px;
+  }
+
+  .pill-nav-link {
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 14.5px;
+  }
+
+  .pill-icon-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .pill-lang-button {
+    font-size: 12px;
+  }
+}

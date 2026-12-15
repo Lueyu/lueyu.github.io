@@ -1,3 +1,34 @@
+export type BlogBadgeKind = 'pinned' | 'featured' | 'new'
+
+export type BlogVisualKind =
+  | 'rag-v3'
+  | 'aidr-eval'
+  | 'postmortem'
+  | 'otel'
+  | 'token-cache'
+  | 'memory'
+  | 'routing-sm'
+  | 'react-hitl'
+  | 'rsi-flywheel'
+  | 'arch-dag'
+  | 'rag-v2'
+  | 'outbox-sec'
+  | 'judge-cal'
+  | 'product-ui'
+  | 'workspace'
+  | 'auto-route'
+  | 'fin-rag'
+  | 'streaming'
+  | 'k8s-aidr'
+  | 'squabble-daily'
+  | 'debate-silence'
+
+export interface BlogHeroMetric {
+  value: string
+  label: string
+  tone: 'green' | 'blue' | 'coral'
+}
+
 export interface BlogPostMeta {
   slug: string
   title: string
@@ -11,6 +42,12 @@ export interface BlogPostMeta {
   repo?: string
   projectSlug?: string
   footerNote?: string
+  pinned?: boolean
+  featured?: boolean
+  isNew?: boolean
+  flagshipNote?: string
+  heroMetrics?: BlogHeroMetric[]
+  visualKind: BlogVisualKind
 }
 
 export const BLOG_POSTS: BlogPostMeta[] = [
@@ -28,6 +65,33 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '全部消融、公开基准与 30 题异构裁判数据均来自真实 PostgreSQL 16 与真实公网 API 实测（零 Mock、零缓存刷分），含线上 ECS 配置漂移与 bt-69 坏例复盘。',
+    pinned: true,
+    featured: true,
+    flagshipNote: '旗舰项目 InterviewBuddy · RAG 子系统基本架构与最终设计',
+    heroMetrics: [
+      { value: '97.5%', label: 'Recall@5 召回', tone: 'green' },
+      { value: '0.54s', label: 'P50 端到端精排', tone: 'blue' },
+      { value: '100%', label: '异构生成忠实度', tone: 'coral' },
+    ],
+    visualKind: 'rag-v3',
+  },
+  {
+    slug: 'aidr-trace-dataset-11-rules-and-small-model-eval',
+    title: '给 AI Agent 轨迹建一套“真考卷”：11 条风险规则、1,775 条三来源基准与 8 个小模型实测拆解',
+    subtitle: '为什么通用追问让 4B 小模型集体掉点 11–19 个点、Sim-to-Real 鸿沟高达 0.244，以及 130 道全员错题暴露的工程底线',
+    topic: 'AIDR · 轨迹风险评测',
+    date: '2026-12-16',
+    dateLabel: '2026.12.16',
+    readingTime: '约 13 分钟',
+    description:
+      '围绕 AIDR-trace-dataset 完整复盘 Agent 轨迹风险基准与端侧小模型实测：由真实隔离容器 + 12 类记录型替身 + 出口 Sink 客观判据奠定 1,100 条 11 规则沙箱底座，叠加 220 条短程补盲与 455 条 50–99 步长程高噪轨迹零重复装配成 1,775 条三来源硬隔离基准（unified-v1）；在 2 × Ascend 310P（44 GB）上横评 8 款小模型，证实逐规则出题带来 +0.033 至 +0.190 AUC 跃升，揭示 Sim-to-Real 0.244 鸿沟、AgentDoG2+Piccolo 0.768 互补上限、R9 工具输出校验全员短板（均分 0.367）与 130 道全员翻车坏例，并配套零依赖双页交互评审台与生产两级分流建议。',
+    tags: ['AIDR', 'EVALUATION', 'SAFETY', 'TRAJECTORY', 'ASCEND', 'BENCHMARK'],
+    repo: 'https://github.com/Lueyu/AIDR-trace-dataset',
+    projectSlug: 'aidr',
+    footerNote: '全部 8 模型指标与错题剖析来自真实 2 × Ascend 310P 推理回执与隔离沙箱客观判据（1,000× Bootstrap CI，零静默 0.5 兜底），对应仓库 Lueyu/AIDR-trace-dataset。',
+    featured: true,
+    isNew: true,
+    visualKind: 'aidr-eval',
   },
   {
     slug: 'careerpilot-chat19-harness-postmortem',
@@ -43,6 +107,8 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '基于 2026 年 12 月 7–8 日阿里云 ECS 生产会话 /chat/19 真实日志、库记录与 PR #179/#181 验收闭环整理。',
+    featured: true,
+    visualKind: 'postmortem',
   },
   {
     slug: 'careerpilot-otel-genai-observability-and-dev-lens',
@@ -58,6 +124,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '文中 Jaeger 回环与双 OS 进程指标来自 2026-12-06/07 隔离 PG16 与真实 Jaeger 容器实测回执（k5-otlp-jaeger / g11-multiprocess-metrics）。',
+    visualKind: 'otel',
   },
   {
     slug: 'careerpilot-token-economics-prefix-cache-ttft',
@@ -73,6 +140,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '全部基准数据来自零 MockTransport、零 asyncio.sleep 的真实上游 API 与隔离 PG16 实测回执（c10-prefix-cache-live / e6-ttft-live）。',
+    visualKind: 'token-cache',
   },
   {
     slug: 'careerpilot-three-tier-memory-and-long-context',
@@ -88,6 +156,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '跨行业记忆 NLI 与 96 轮长对话数据来自真实 deepseek-v4-flash + 隔离 PG16 实测回执（c8-memory-nli / c9-long-context-live）。',
+    visualKind: 'memory',
   },
   {
     slug: 'careerpilot-hybrid-routing-and-semantic-workflow',
@@ -103,6 +172,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '路由与条件状态机数据来自真实 deepseek-v4-flash 盲测回执（routing-b10-live / b9-workflow-signals），含 4 例真实边界错例归因。',
+    visualKind: 'routing-sm',
   },
   {
     slug: 'careerpilot-bounded-react-hitl-trajectory',
@@ -118,6 +188,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '轨迹评测数据来自真实模型 --mode live 实测回执（agent-trajectory-k4-live-20261207.json），不含已归档的离线 selftest 满分报告。',
+    visualKind: 'react-hitl',
   },
   {
     slug: 'careerpilot-rsi-self-improvement-flywheel',
@@ -133,6 +204,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '基于 2026-12-05 夜间批次实测回执（batch-20261205-overnight）与 PR #145–#154 落地记录，配图为上线当日 /evolution 实机截图。',
+    visualKind: 'rsi-flywheel',
   },
   {
     slug: 'careerpilot-why-no-langchain-agent-harness',
@@ -148,6 +220,8 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '综合 ADR 0001–0012、C7/B7/B8/C1 原生多轮网关改造与 2026-12-04 PR #140 四层无环模块化重构实践记录。',
+    featured: true,
+    visualKind: 'arch-dag',
   },
   {
     slug: 'careerpilot-industrial-hybrid-rag-v2',
@@ -163,6 +237,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '全部五阶消融数据来自禁外网真实 ONNX + 隔离 PG16 的零自指盲测回执（rag-a1-industrial-v2-20261203.json）。',
+    visualKind: 'rag-v2',
   },
   {
     slug: 'careerpilot-reliability-outbox-and-security-defense',
@@ -178,6 +253,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '故障注入数据来自 2026-12-02/03 隔离 PG16 实测回执（f1-f4-outbox-drain-20261203.json），安全架构对应 ADR 0009/0010。',
+    visualKind: 'outbox-sec',
   },
   {
     slug: 'careerpilot-llm-as-a-judge-calibration',
@@ -193,6 +269,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: '对齐数据来自真实 deepseek-chat 在冻结 36 题单人标注集上的实测回执（judge-meta-eval-20261201 / d5-shadow-judge-20261203）。',
+    visualKind: 'judge-cal',
   },
   {
     slug: 'careerpilot-product-redesign',
@@ -206,6 +283,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     tags: ['INTERVIEWBUDDY', '产品设计', 'AI AGENTS', '交互设计'],
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     footerNote: '本文记录 2026 年 11 月的产品设计取舍。新旧界面对比来自实机截图，Figma 配图为设计稿并含示意数据，不代表全部能力已上线或学习效果已验证。',
+    visualKind: 'product-ui',
   },
   {
     slug: 'careerpilot-agent-workspace',
@@ -219,6 +297,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     tags: ['INTERVIEWBUDDY', 'AI AGENTS', '模拟面试', '作答证据', '交互设计'],
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     footerNote: '本地面试练习系统的工程记录。配图中的隔离验收使用测试数据；完整流程使用受控本地响应，未验证真实模型点评质量、长期学习效果或求职结果。',
+    visualKind: 'workspace',
   },
   {
     slug: 'careerpilot-auto-routing',
@@ -231,6 +310,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     description: '跨岗位盲测从 12/24 到 19/24，项目代码行的 Recall@8 从 54.5% 到 78.0%。两轮真实模型对照的延迟走向相反，还有一道门店调拨题，路由依然判错了。',
     tags: ['模型路由', '资料检索', 'TTFT', '故障恢复', 'INTERVIEWBUDDY'],
     footerNote: '2026 年 11 月的本机工程记录。评测题、项目和账户为合成样例。延迟对照使用真实模型服务。',
+    visualKind: 'auto-route',
   },
   {
     slug: 'squabble-financial-rag',
@@ -246,6 +326,8 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/squabble',
     projectSlug: 'squabble',
     footerNote: '结果来自公开财报、隔离资料库和 Codex 离线实验。15 项门槛为本实验预先设定的技术目标。',
+    featured: true,
+    visualKind: 'fin-rag',
   },
   {
     slug: 'careerpilot-streaming-polish',
@@ -258,9 +340,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     description:
       'AI 面试教练的聊天回复从“等 30–60 秒空白、然后一块块跳”修成“思考面板先亮起、正文 60ms 级流出”；首段正文 p50 仍约 10.9–12.8 秒（真实模型配对测量）。根因是推理模型的 reasoning_content 被流式解析器当噪音丢弃、思考 token 吃满输出预算导致截断重试、0.5 秒数据库轮询加整段 markdown 重渲染造成卡顿。',
     tags: ['STREAMING', 'REASONING MODEL', 'SSE', 'UX', 'INTERVIEWBUDDY'],
-    repo: 'https://github.com/Lueyu/agent-interview',
+    repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
     footerNote: 'InterviewBuddy 本地个人实例；未发布为公开服务，文中数据来自本机真实模型链路验证。',
+    visualKind: 'streaming',
   },
   {
     slug: 'zero-backdoors-aidr-on-kubernetes',
@@ -276,6 +359,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/rainbow0432-dev/aidr-server',
     projectSlug: 'aidr',
     footerNote: 'PR #51 与 #55 开放评审；部署基座面向单节点 kind，代价与继承妥协见正文「代价清单」。',
+    visualKind: 'k8s-aidr',
   },
   {
     slug: 'rebuilding-squabble-for-daily-use',
@@ -291,6 +375,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/squabble',
     projectSlug: 'squabble',
     footerNote: '研究输出不构成投资建议；模拟盘结果不代表真实收益。',
+    visualKind: 'squabble-daily',
   },
   {
     slug: 'squabble-from-debate-to-silence',
@@ -306,6 +391,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/squabble',
     projectSlug: 'squabble',
     footerNote: '研究输出不构成投资建议；文中接口与状态为设计定稿，尚未接入生产实测。',
+    visualKind: 'debate-silence',
   },
 ]
 
