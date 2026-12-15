@@ -21,6 +21,7 @@ export default defineConfig({
           'projects/squabble',
           'projects/daily-portfolio',
           'projects/agent-interview',
+          'projects/interviewbuddy',
           'projects/careerpilot',
           'projects/next-quest',
           'blog/squabble-from-debate-to-silence',
@@ -43,6 +44,7 @@ export default defineConfig({
           'blog/careerpilot-otel-genai-observability-and-dev-lens',
           'blog/careerpilot-chat19-harness-postmortem',
           'blog/interviewbuddy-rag-v3-ablation-and-production-architecture',
+          'blog/aidr-trace-dataset-11-rules-and-small-model-eval',
         ]) {
           const route = join(output, path)
           mkdirSync(route, { recursive: true })
