@@ -5,8 +5,8 @@ const IMG = '/images/blog/careerpilot-agent-workspace'
 export default function CareerPilotAgentWorkspace() {
   return (
     <div className="bp-article">
-      <p>我对模拟面试的一条反馈是，“一路点完成，似乎什么都不用干”。屏幕上的环节一直往前走，我却不必真正回答问题。CareerPilot 准备把学习过程收进聊天框，这种练习方式必须先改。否则入口换了，点完一轮之后，我还是不知道自己究竟练了什么。</p>
-      <p>CareerPilot 是我用来准备面试的本地学习系统，里面有题库、项目材料、练习和复盘。这轮我想让 Agent 接住学习过程，省去自己在几个页面间找入口的麻烦。产品方向和交互由我反复提要求、试用验收，代码实现与回归由编码 Agent 协助完成。最费判断的地方，是决定系统凭什么说我“完成”了。</p>
+      <p>我对模拟面试的一条反馈是，“一路点完成，似乎什么都不用干”。屏幕上的环节一直往前走，我却不必真正回答问题。InterviewBuddy 准备把学习过程收进聊天框，这种练习方式必须先改。否则入口换了，点完一轮之后，我还是不知道自己究竟练了什么。</p>
+      <p>InterviewBuddy 是我用来准备面试的本地学习系统，里面有题库、项目材料、练习和复盘。这轮我想让 Agent 接住学习过程，省去自己在几个页面间找入口的麻烦。产品方向和交互由我反复提要求、试用验收，代码实现与回归由编码 Agent 协助完成。最费判断的地方，是决定系统凭什么说我“完成”了。</p>
 
       <div className="bp-summary">
         <strong>这轮改了什么</strong>

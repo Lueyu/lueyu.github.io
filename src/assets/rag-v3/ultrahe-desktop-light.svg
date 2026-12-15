@@ -1,0 +1,233 @@
+<svg width="1600" height="560" viewBox="0 0 1600 560" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="RAG v3 UltraHE &#232;&#175;&#132;&#228;&#188;&#176;&#229;&#143;&#140;&#232;&#129;&#148;&#229;&#155;&#190; &#194;&#183; &#230;&#181;&#133;&#232;&#137;&#178;">
+<rect width="1600" height="560" fill="#F6F3EC"/>
+<g id="Panel A &#194;&#183; Multi-Stratum Heatmap">
+<rect x="32.75" y="32.75" width="994.5" height="494.5" rx="9.25" fill="#FDFCF9"/>
+<rect x="32.75" y="32.75" width="994.5" height="494.5" rx="9.25" stroke="#DCD5C8" stroke-width="1.5"/>
+<text id="FIG A &#194;&#183; 100 &#233;&#162;&#152;&#229;&#158;&#130;&#231;&#177;&#187;&#231;&#155;&#178;&#230;&#181;&#139;&#229;&#136;&#134;&#229;&#177;&#130;&#231;&#131;&#173;&#229;&#138;&#155;&#231;&#159;&#169;&#233;&#152;&#181;" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="15" font-weight="bold" letter-spacing="0em"><tspan x="54" y="65">FIG A &#xb7; 100 &#x9898;&#x5782;&#x7c7b;&#x76f2;&#x6d4b;&#x5206;&#x5c42;&#x70ed;&#x529b;&#x77e9;&#x9635;</tspan></text>
+<text id="5 &#229;&#165;&#151;&#230;&#150;&#185;&#230;&#161;&#136; &#195;&#151; 6 &#231;&#177;&#187;&#233;&#154;&#190;&#229;&#186;&#166;&#229;&#136;&#134;&#229;&#177;&#130;&#239;&#188;&#136;&#229;&#138;&#160;&#231;&#178;&#151;&#230;&#160;&#135;&#229;&#135;&#186;&#230;&#175;&#143;&#229;&#136;&#151;&#230;&#156;&#128;&#228;&#188;&#152;&#239;&#188;&#155;&#230;&#173;&#163;&#230;&#160;&#183;&#230;&#156;&#172;&#232;&#175;&#175;&#230;&#139;&#146;&#232;&#182;&#138;&#228;&#189;&#142;&#232;&#182;&#138;&#229;&#165;&#189;&#239;&#188;&#137;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" letter-spacing="0em"><tspan x="54" y="85.6">5 &#x5957;&#x65b9;&#x6848; &#xd7; 6 &#x7c7b;&#x96be;&#x5ea6;&#x5206;&#x5c42;&#xff08;&#x52a0;&#x7c97;&#x6807;&#x51fa;&#x6bcf;&#x5217;&#x6700;&#x4f18;&#xff1b;&#x6b63;&#x6837;&#x672c;&#x8bef;&#x62d2;&#x8d8a;&#x4f4e;&#x8d8a;&#x597d;&#xff09;</tspan></text>
+<text id="&#229;&#183;&#174;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="500" letter-spacing="0em"><tspan x="854" y="66.7">&#x5dee;</tspan></text>
+<rect id="Rectangle" x="872" y="57" width="11" height="10" fill="#F6D8D0"/>
+<rect id="Rectangle_2" x="883" y="57" width="11" height="10" fill="#F6DCD0"/>
+<rect id="Rectangle_3" x="894" y="57" width="11" height="10" fill="#F6E1D0"/>
+<rect id="Rectangle_4" x="905" y="57" width="11" height="10" fill="#F7E5CF"/>
+<rect id="Rectangle_5" x="916" y="57" width="11" height="10" fill="#F7EACF"/>
+<rect id="Rectangle_6" x="927" y="57" width="11" height="10" fill="#F7ECCF"/>
+<rect id="Rectangle_7" x="938" y="57" width="11" height="10" fill="#EFEBD1"/>
+<rect id="Rectangle_8" x="949" y="57" width="11" height="10" fill="#E7EBD3"/>
+<rect id="Rectangle_9" x="960" y="57" width="11" height="10" fill="#E0EAD4"/>
+<rect id="Rectangle_10" x="971" y="57" width="11" height="10" fill="#D8E9D6"/>
+<text id="&#228;&#188;&#152;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="500" letter-spacing="0em"><tspan x="988" y="66.7">&#x4f18;</tspan></text>
+<rect id="Rectangle_11" x="54.5" y="106.5" width="951" height="47" fill="#F1ECE2" stroke="#DCD5C8"/>
+<text id="&#230;&#163;&#128;&#231;&#180;&#162;&#230;&#150;&#185;&#230;&#161;&#136; / &#229;&#187;&#182;&#232;&#191;&#159;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="66" y="133.6">&#x68c0;&#x7d22;&#x65b9;&#x6848; / &#x5ef6;&#x8fdf;</tspan></text>
+<rect id="Rectangle_12" x="250" y="106" width="1.5" height="358" fill="#DCD5C8"/>
+<text id="&#230;&#149;&#180;&#228;&#189;&#147; R@5" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="271.347" y="125.6">&#x6574;&#x4f53; R@5</tspan></text>
+<text id="80 &#233;&#162;&#152;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="283.256" y="143.25">80 &#x9898;</tspan></text>
+<text id="&#231;&#178;&#190;&#231;&#161;&#174;&#229;&#143;&#130;&#230;&#149;&#176;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="368.75" y="125.6">&#x7cbe;&#x786e;&#x53c2;&#x6570;</tspan></text>
+<text id="18 &#233;&#162;&#152;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="377.756" y="143.25">18 &#x9898;</tspan></text>
+<text id="&#232;&#161;&#168;&#230;&#160;&#188;&#229;&#164;&#135;&#230;&#179;&#168;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="463.25" y="125.6">&#x8868;&#x683c;&#x5907;&#x6ce8;</tspan></text>
+<text id="14 &#233;&#162;&#152;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="472.256" y="143.25">14 &#x9898;</tspan></text>
+<text id="&#229;&#144;&#166;&#229;&#174;&#154;&#229;&#175;&#185;&#230;&#175;&#148;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="557.75" y="125.6">&#x5426;&#x5b9a;&#x5bf9;&#x6bd4;</tspan></text>
+<text id="16 &#233;&#162;&#152;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="566.756" y="143.25">16 &#x9898;</tspan></text>
+<text id="&#229;&#164;&#154;&#232;&#189;&#174;&#230;&#140;&#135;&#228;&#187;&#163;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="652.25" y="125.6">&#x591a;&#x8f6e;&#x6307;&#x4ee3;</tspan></text>
+<text id="12 &#233;&#162;&#152;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="661.256" y="143.25">12 &#x9898;</tspan></text>
+<text id="&#229;&#143;&#163;&#232;&#175;&#173;&#230;&#148;&#185;&#229;&#134;&#153;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="746.75" y="125.6">&#x53e3;&#x8bed;&#x6539;&#x5199;</tspan></text>
+<text id="20 &#233;&#162;&#152;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="755.756" y="143.25">20 &#x9898;</tspan></text>
+<rect id="Rectangle_13" x="817" y="106" width="1.5" height="358" fill="#DCD5C8"/>
+<text id="&#230;&#173;&#163;&#230;&#160;&#183;&#230;&#156;&#172;&#232;&#175;&#175;&#230;&#139;&#146;&#226;&#134;&#147;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="829.75" y="125.6">&#x6b63;&#x6837;&#x672c;&#x8bef;&#x62d2;&#x2193;</tspan></text>
+<text id="&#232;&#182;&#138;&#228;&#189;&#142;&#232;&#182;&#138;&#229;&#165;&#189;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="844.25" y="143.25">&#x8d8a;&#x4f4e;&#x8d8a;&#x597d;</tspan></text>
+<text id="&#230;&#163;&#128;&#231;&#180;&#162;OOD&#230;&#139;&#146;&#231;&#173;&#148;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="922.796" y="125.6">&#x68c0;&#x7d22;OOD&#x62d2;&#x7b54;</tspan></text>
+<text id="20 &#233;&#162;&#152;*" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="941.758" y="143.25">20 &#x9898;*</tspan></text>
+<rect id="Rectangle_14" x="54.5" y="154.5" width="195" height="61" fill="#FDFCF9" stroke="#DCD5C8"/>
+<text id="Local &#230;&#151;&#160;Key&#229;&#143;&#140;&#233;&#151;&#168;&#230;&#142;&#167;" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="500" letter-spacing="0em"><tspan x="66" y="179.8">Local &#x65e0;Key&#x53cc;&#x95e8;&#x63a7;</tspan></text>
+<text id="BM25 &#194;&#183; 11.4ms" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="66" y="198.25">BM25 &#xb7; 11.4ms</tspan></text>
+<rect id="Rectangle_15" x="251" y="155" width="92.5" height="60" fill="#E8EBD2"/>
+<text id="82.5%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="278.512" y="188.688">82.5%</tspan></text>
+<rect id="Rectangle_16" x="345.5" y="155" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_17" x="347.1" y="156.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="369.265" y="188.688">100.0%</tspan></text>
+<rect id="Rectangle_18" x="440" y="155" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_19" x="441.6" y="156.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_2" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="463.765" y="188.688">100.0%</tspan></text>
+<rect id="Rectangle_20" x="534.5" y="155" width="92.5" height="60" fill="#DBEAD5"/>
+<text id="93.8%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="562.012" y="188.688">93.8%</tspan></text>
+<rect id="Rectangle_21" x="629" y="155" width="92.5" height="60" fill="#DEEAD5"/>
+<text id="91.7%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="656.512" y="188.688">91.7%</tspan></text>
+<rect id="Rectangle_22" x="723.5" y="155" width="92.5" height="60" fill="#F6D8D0"/>
+<text id="40.0%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="751.012" y="188.688">40.0%</tspan></text>
+<rect id="Rectangle_23" x="818" y="155" width="92.5" height="60" fill="#F6DBD0"/>
+<text id="13.8%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="845.512" y="188.688">13.8%</tspan></text>
+<rect id="Rectangle_24" x="912.5" y="155" width="92.5" height="60" fill="#E6EBD3"/>
+<text id="85.0%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="940.012" y="188.688">85.0%</tspan></text>
+<rect id="Rectangle_25" x="54.5" y="216.5" width="195" height="61" fill="#FDFCF9" stroke="#DCD5C8"/>
+<text id="Plan A &#194;&#183; 0.6B 512d" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="500" letter-spacing="0em"><tspan x="66" y="241.8">Plan A &#xb7; 0.6B 512d</tspan></text>
+<text id="bge-rr-v2-m3 &#194;&#183; 421ms" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="66" y="260.25">bge-rr-v2-m3 &#xb7; 421ms</tspan></text>
+<rect id="Rectangle_26" x="251" y="217" width="92.5" height="60" fill="#E3EAD4"/>
+<text id="87.5%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="278.512" y="250.688">87.5%</tspan></text>
+<rect id="Rectangle_27" x="345.5" y="217" width="92.5" height="60" fill="#DBEAD6"/>
+<text id="94.4%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="373.012" y="250.688">94.4%</tspan></text>
+<rect id="Rectangle_28" x="440" y="217" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_29" x="441.6" y="218.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_3" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="463.765" y="250.688">100.0%</tspan></text>
+<rect id="Rectangle_30" x="534.5" y="217" width="92.5" height="60" fill="#DBEAD5"/>
+<text id="93.8%_2" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="562.012" y="250.688">93.8%</tspan></text>
+<rect id="Rectangle_31" x="629" y="217" width="92.5" height="60" fill="#DEEAD5"/>
+<text id="91.7%_2" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="656.512" y="250.688">91.7%</tspan></text>
+<rect id="Rectangle_32" x="723.5" y="217" width="92.5" height="60" fill="#F7E9CF"/>
+<text id="65.0%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="751.012" y="250.688">65.0%</tspan></text>
+<rect id="Rectangle_33" x="818" y="217" width="92.5" height="60" fill="#F6E2D0"/>
+<text id="11.3%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="845.512" y="250.688">11.3%</tspan></text>
+<rect id="Rectangle_34" x="912.5" y="217" width="92.5" height="60" fill="#E0EAD4"/>
+<rect id="Rectangle_35" x="914.1" y="218.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="90.0%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="940.012" y="250.688">90.0%</tspan></text>
+<rect id="Rectangle_36" x="54.5" y="278.5" width="195" height="61" fill="#FDFCF9" stroke="#DCD5C8"/>
+<text id="Plan B &#194;&#183; 0.6B 1024d" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="500" letter-spacing="0em"><tspan x="66" y="303.8">Plan B &#xb7; 0.6B 1024d</tspan></text>
+<text id="bge-rr-v2-m3 &#194;&#183; 510ms" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="66" y="322.25">bge-rr-v2-m3 &#xb7; 510ms</tspan></text>
+<rect id="Rectangle_37" x="251" y="279" width="92.5" height="60" fill="#E0EAD4"/>
+<text id="90.0%_2" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="278.512" y="312.688">90.0%</tspan></text>
+<rect id="Rectangle_38" x="345.5" y="279" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_39" x="347.1" y="280.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_4" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="369.265" y="312.688">100.0%</tspan></text>
+<rect id="Rectangle_40" x="440" y="279" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_41" x="441.6" y="280.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_5" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="463.765" y="312.688">100.0%</tspan></text>
+<rect id="Rectangle_42" x="534.5" y="279" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_43" x="536.1" y="280.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_6" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="558.265" y="312.688">100.0%</tspan></text>
+<rect id="Rectangle_44" x="629" y="279" width="92.5" height="60" fill="#DEEAD5"/>
+<text id="91.7%_3" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="656.512" y="312.688">91.7%</tspan></text>
+<rect id="Rectangle_45" x="723.5" y="279" width="92.5" height="60" fill="#F7E9CF"/>
+<text id="65.0%_2" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="751.012" y="312.688">65.0%</tspan></text>
+<rect id="Rectangle_46" x="818" y="279" width="92.5" height="60" fill="#F7E9CF"/>
+<text id="8.8%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="849.26" y="312.688">8.8%</tspan></text>
+<rect id="Rectangle_47" x="912.5" y="279" width="92.5" height="60" fill="#E6EBD3"/>
+<text id="85.0%_2" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="940.012" y="312.688">85.0%</tspan></text>
+<rect id="Rectangle_48" x="54.5" y="340.5" width="195" height="61" fill="#FDFCF9" stroke="#DCD5C8"/>
+<text id="Plan C &#194;&#183; BGE-M3" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="500" letter-spacing="0em"><tspan x="66" y="365.8">Plan C &#xb7; BGE-M3</tspan></text>
+<text id="bge-rr-v2-m3 &#194;&#183; 481ms" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="66" y="384.25">bge-rr-v2-m3 &#xb7; 481ms</tspan></text>
+<rect id="Rectangle_49" x="251" y="341" width="92.5" height="60" fill="#E3EAD4"/>
+<text id="87.5%_2" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="278.512" y="374.688">87.5%</tspan></text>
+<rect id="Rectangle_50" x="345.5" y="341" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_51" x="347.1" y="342.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_7" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="369.265" y="374.688">100.0%</tspan></text>
+<rect id="Rectangle_52" x="440" y="341" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_53" x="441.6" y="342.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_8" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="463.765" y="374.688">100.0%</tspan></text>
+<rect id="Rectangle_54" x="534.5" y="341" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_55" x="536.1" y="342.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_9" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="558.265" y="374.688">100.0%</tspan></text>
+<rect id="Rectangle_56" x="629" y="341" width="92.5" height="60" fill="#DEEAD5"/>
+<text id="91.7%_4" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="656.512" y="374.688">91.7%</tspan></text>
+<rect id="Rectangle_57" x="723.5" y="341" width="92.5" height="60" fill="#F7E2D0"/>
+<text id="55.0%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="751.012" y="374.688">55.0%</tspan></text>
+<rect id="Rectangle_58" x="818" y="341" width="92.5" height="60" fill="#F6E2D0"/>
+<text id="11.3%_2" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="845.512" y="374.688">11.3%</tspan></text>
+<rect id="Rectangle_59" x="912.5" y="341" width="92.5" height="60" fill="#E6EBD3"/>
+<text id="85.0%_3" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="940.012" y="374.688">85.0%</tspan></text>
+<rect id="Rectangle_60" x="54.5" y="402.5" width="195" height="61" fill="#F1ECE2" stroke="#DCD5C8"/>
+<rect id="Rectangle_61" x="54" y="402" width="4" height="62" fill="#C44533"/>
+<text id="Plan D &#194;&#183; 4B 512d MRL" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="bold" letter-spacing="0em"><tspan x="66" y="427.8">Plan D &#xb7; 4B 512d MRL</tspan></text>
+<text id="Qwen3-RR-4B &#194;&#183; 540ms" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="66" y="446.25">Qwen3-RR-4B &#xb7; 540ms</tspan></text>
+<rect id="Rectangle_62" x="251" y="403" width="92.5" height="60" fill="#D7E9D6"/>
+<rect id="Rectangle_63" x="252.6" y="404.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="97.5%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="278.512" y="436.688">97.5%</tspan></text>
+<rect id="Rectangle_64" x="345.5" y="403" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_65" x="347.1" y="404.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_10" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="369.265" y="436.688">100.0%</tspan></text>
+<rect id="Rectangle_66" x="440" y="403" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_67" x="441.6" y="404.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_11" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="463.765" y="436.688">100.0%</tspan></text>
+<rect id="Rectangle_68" x="534.5" y="403" width="92.5" height="60" fill="#DBEAD5"/>
+<text id="93.8%_3" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="562.012" y="436.688">93.8%</tspan></text>
+<rect id="Rectangle_69" x="629" y="403" width="92.5" height="60" fill="#D4E9D7"/>
+<rect id="Rectangle_70" x="630.6" y="404.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="100.0%_12" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="652.765" y="436.688">100.0%</tspan></text>
+<rect id="Rectangle_71" x="723.5" y="403" width="92.5" height="60" fill="#DAEAD6"/>
+<rect id="Rectangle_72" x="725.1" y="404.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="95.0%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="751.012" y="436.688">95.0%</tspan></text>
+<rect id="Rectangle_73" x="818" y="403" width="92.5" height="60" fill="#DAEAD6"/>
+<rect id="Rectangle_74" x="819.6" y="404.6" width="89.3" height="56.8" stroke-width="1.2" stroke="#1C2026"/>
+<text id="1.3%" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="bold" letter-spacing="0em"><tspan x="849.26" y="436.688">1.3%</tspan></text>
+<rect id="Rectangle_75" x="912.5" y="403" width="92.5" height="60" fill="#F7E9CF"/>
+<text id="65.0%_3" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="12.5" font-weight="500" letter-spacing="0em"><tspan x="940.012" y="436.688">65.0%</tspan></text>
+<text id="* &#230;&#179;&#168;&#239;&#188;&#154;Plan D &#229;&#156;&#168;&#230;&#163;&#128;&#231;&#180;&#162;&#229;&#177;&#130;&#230;&#148;&#190;&#232;&#161;&#140;&#228;&#186;&#134; 7 &#233;&#129;&#147;&#233;&#171;&#152;&#232;&#175;&#141;&#233;&#157;&#162;&#233;&#153;&#183;&#233;&#152;&#177;&#232;&#182;&#133;&#231;&#186;&#178;&#233;&#162;&#152;&#239;&#188;&#136;65%&#239;&#188;&#137;&#239;&#188;&#140;&#228;&#189;&#134;&#229;&#156;&#168;&#231;&#171;&#175;&#229;&#136;&#176;&#231;&#171;&#175; 30 &#233;&#162;&#152;&#232;&#175;&#132;&#230;&#181;&#139;&#228;&#184;&#173;&#239;&#188;&#140;&#231;&#148;&#159;&#230;&#136;&#144;&#229;&#177;&#130;&#228;&#184;&#165;&#230;&#160;&#188; Grounding &#229;&#165;&#145;&#231;&#186;&#166;&#229;&#176;&#134;&#229;&#137;&#169;&#228;&#189;&#153;&#232;&#182;&#133;&#231;&#186;&#178;&#233;&#162;&#152; 100% &#229;&#133;&#156;&#228;&#189;&#143;&#230;&#139;&#146;&#231;&#173;&#148;&#227;&#128;&#130;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.8" letter-spacing="0em"><tspan x="54" y="488.82">* &#x6ce8;&#xff1a;Plan D &#x5728;&#x68c0;&#x7d22;&#x5c42;&#x653e;&#x884c;&#x4e86; 7 &#x9053;&#x9ad8;&#x8bcd;&#x9762;&#x9677;&#x9631;&#x8d85;&#x7eb2;&#x9898;&#xff08;65%&#xff09;&#xff0c;&#x4f46;&#x5728;&#x7aef;&#x5230;&#x7aef; 30 &#x9898;&#x8bc4;&#x6d4b;&#x4e2d;&#xff0c;&#x751f;&#x6210;&#x5c42;&#x4e25;&#x683c; Grounding &#x5951;&#x7ea6;&#x5c06;&#x5269;&#x4f59;&#x8d85;&#x7eb2;&#x9898; 100% &#x515c;&#x4f4f;&#x62d2;&#x7b54;&#x3002;</tspan></text>
+</g>
+<g id="Panel B &#194;&#183; CE Threshold Operating Curve">
+<rect x="1048.75" y="32.75" width="518.5" height="494.5" rx="9.25" fill="#FDFCF9"/>
+<rect x="1048.75" y="32.75" width="518.5" height="494.5" rx="9.25" stroke="#DCD5C8" stroke-width="1.5"/>
+<text id="FIG B &#194;&#183; &#231;&#178;&#190;&#230;&#142;&#146;&#229;&#135;&#134;&#229;&#133;&#165;&#233;&#152;&#136;&#229;&#128;&#188; &#207;&#132; &#230;&#149;&#143;&#230;&#132;&#159;&#229;&#186;&#166;&#229;&#183;&#165;&#228;&#189;&#156;&#230;&#155;&#178;&#231;&#186;&#191;" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="15" font-weight="bold" letter-spacing="0em"><tspan x="1070" y="65">FIG B &#xb7; &#x7cbe;&#x6392;&#x51c6;&#x5165;&#x9608;&#x503c; &#x3c4; &#x654f;&#x611f;&#x5ea6;&#x5de5;&#x4f5c;&#x66f2;&#x7ebf;</tspan></text>
+<text id="DEV &#233;&#155;&#134;&#232;&#191;&#158;&#231;&#187;&#173;&#230;&#137;&#171;&#230;&#143;&#143;&#239;&#188;&#136;&#207;&#132; = 0.05 &#226;&#134;&#146; 0.50&#239;&#188;&#137;&#239;&#188;&#154;&#232;&#182;&#133;&#231;&#186;&#178;&#230;&#139;&#166;&#230;&#136;&#170; &#226;&#134;&#145; vs &#230;&#173;&#163;&#230;&#160;&#183;&#230;&#156;&#172;&#232;&#175;&#175;&#230;&#139;&#146; &#226;&#134;&#147;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" letter-spacing="0em"><tspan x="1070" y="85.6">DEV &#x96c6;&#x8fde;&#x7eed;&#x626b;&#x63cf;&#xff08;&#x3c4; = 0.05 &#x2192; 0.50&#xff09;&#xff1a;&#x8d85;&#x7eb2;&#x62e6;&#x622a; &#x2191; vs &#x6b63;&#x6837;&#x672c;&#x8bef;&#x62d2; &#x2193;</tspan></text>
+<rect id="Rectangle_76" x="1348.89" y="140" width="191.111" height="274" fill="#DCECE0"/>
+<text id="Plan D &#233;&#155;&#182;&#232;&#175;&#175;&#230;&#139;&#146;&#229;&#174;&#137;&#229;&#133;&#168;&#229;&#140;&#186;" fill="#2D6A4F" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="1395.19" y="158.7">Plan D &#x96f6;&#x8bef;&#x62d2;&#x5b89;&#x5168;&#x533a;</tspan></text>
+<text id="OOD 100% &#194;&#183; &#232;&#175;&#175;&#230;&#139;&#146; 0%" fill="#2D6A4F" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="9.5" font-weight="500" letter-spacing="0em"><tspan x="1395.07" y="174.562">OOD 100% &#xb7; &#x8bef;&#x62d2; 0%</tspan></text>
+<path id="Vector" d="M1110 414H1540" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#DCD5C8"/>
+<text id="0%" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="1090.01" y="418.25">0%</tspan></text>
+<path id="Vector_2" d="M1110 345.5H1540" stroke-linecap="round" stroke-linejoin="round" stroke="#EAE4D8"/>
+<text id="25%" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="1084.01" y="349.75">25%</tspan></text>
+<path id="Vector_3" d="M1110 277H1540" stroke-linecap="round" stroke-linejoin="round" stroke="#EAE4D8"/>
+<text id="50%" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="1084.01" y="281.25">50%</tspan></text>
+<path id="Vector_4" d="M1110 208.5H1540" stroke-linecap="round" stroke-linejoin="round" stroke="#EAE4D8"/>
+<text id="75%" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="1084.01" y="212.75">75%</tspan></text>
+<path id="Vector_5" d="M1110 140H1540" stroke-linecap="round" stroke-linejoin="round" stroke="#EAE4D8"/>
+<text id="100%" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10" letter-spacing="0em"><tspan x="1078.02" y="144.25">100%</tspan></text>
+<path id="Vector_6" d="M1110 414V419" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#DCD5C8"/>
+<text id="0.05" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="9.8" letter-spacing="0em"><tspan x="1098.25" y="433.175">0.05</tspan></text>
+<path id="Vector_7" d="M1157.78 414V419" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#DCD5C8"/>
+<text id="0.10" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="9.8" letter-spacing="0em"><tspan x="1146.03" y="433.175">0.10</tspan></text>
+<path id="Vector_8" d="M1205.56 414V419" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#DCD5C8"/>
+<text id="0.15" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="9.8" letter-spacing="0em"><tspan x="1193.8" y="433.175">0.15</tspan></text>
+<path id="Vector_9" d="M1272.44 414V419" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#DCD5C8"/>
+<text id="0.22" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="9.8" letter-spacing="0em"><tspan x="1260.69" y="433.175">0.22</tspan></text>
+<path id="Vector_10" d="M1348.89 414V419" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#DCD5C8"/>
+<text id="0.30" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="9.8" letter-spacing="0em"><tspan x="1337.14" y="433.175">0.30</tspan></text>
+<path id="Vector_11" d="M1444.44 414V419" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#DCD5C8"/>
+<text id="0.40" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="9.8" letter-spacing="0em"><tspan x="1432.69" y="433.175">0.40</tspan></text>
+<path id="Vector_12" d="M1540 414V419" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#DCD5C8"/>
+<text id="0.50" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="9.8" letter-spacing="0em"><tspan x="1528.25" y="433.175">0.50</tspan></text>
+<text id="&#231;&#178;&#190;&#230;&#142;&#146;&#229;&#135;&#134;&#229;&#133;&#165;&#233;&#152;&#136;&#229;&#128;&#188; &#207;&#132;_ans (Sigmoid Probability)" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="IBM Plex Mono" font-size="10.5" font-weight="500" letter-spacing="0em"><tspan x="1205.85" y="453.938">&#x7cbe;&#x6392;&#x51c6;&#x5165;&#x9608;&#x503c; &#x3c4;_ans (Sigmoid Probability)</tspan></text>
+<path id="Vector_13" d="M1110 242.8L1157.8 208.5H1205.6L1272.4 140H1348.9H1444.4H1540" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="#266093"/>
+<path id="Vector_14" d="M1110 242.8H1157.8H1205.6L1272.4 174.3L1348.9 140H1444.4H1540" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke="#2D6A4F"/>
+<path id="Vector_15" d="M1110 414H1112.66M1540 371.3L1537.59 371.515M1116.9 414H1122.22M1126.46 414H1131.78M1136.02 414H1141.34M1145.58 414H1150.9M1155.14 414H1157.8H1160.46M1164.7 414H1170.02M1174.26 414H1179.58M1183.82 414H1189.14M1193.38 414H1198.7M1202.94 414H1205.6L1208.25 413.663M1212.49 413.123L1217.79 412.448M1222.03 411.909L1227.34 411.234M1231.58 410.694L1236.88 410.02M1241.12 409.48L1246.42 408.806M1250.66 408.266L1255.97 407.591M1260.21 407.052L1265.51 406.377M1269.75 405.837L1272.4 405.5L1274.76 405.228M1278.54 404.794L1283.26 404.251M1287.04 403.816L1291.76 403.273M1295.54 402.838L1300.26 402.295M1304.04 401.861L1308.76 401.317M1312.54 400.883L1317.26 400.34M1321.04 399.905L1325.76 399.362M1329.54 398.927L1334.26 398.384M1338.04 397.949L1342.76 397.406M1346.54 396.972L1348.9 396.7L1351.31 396.273M1355.17 395.59L1359.99 394.737M1363.85 394.054L1368.68 393.201M1372.53 392.518L1377.36 391.664M1381.22 390.981L1386.04 390.128M1389.9 389.445L1394.72 388.591M1398.58 387.909L1403.4 387.055M1407.26 386.372L1412.08 385.519M1415.94 384.836L1420.77 383.982M1424.62 383.3L1429.45 382.446M1433.31 381.763L1438.13 380.91M1441.99 380.227L1444.4 379.8L1446.81 379.585M1450.68 379.242L1455.51 378.813M1459.37 378.469L1464.2 378.04M1468.06 377.697L1472.89 377.267M1476.75 376.924L1481.58 376.494M1485.44 376.151L1490.27 375.722M1494.13 375.378L1498.96 374.949M1502.82 374.606L1507.65 374.176M1511.51 373.833L1516.34 373.404M1520.2 373.06L1525.03 372.631M1528.89 372.287L1533.72 371.858" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#C44533"/>
+<path id="Vector_16" d="M1110 414H1112.66M1540 414H1537.59M1116.9 414H1122.22M1126.46 414H1131.78M1136.02 414H1141.34M1145.58 414H1150.9M1155.14 414H1157.8H1160.46M1164.7 414H1170.02M1174.26 414H1179.58M1183.82 414H1189.14M1193.38 414H1198.7M1202.94 414H1205.6H1208.25M1212.49 414H1217.79M1222.03 414H1227.34M1231.58 414H1236.88M1241.12 414H1246.42M1250.66 414H1255.97M1260.21 414H1265.51M1269.75 414H1272.4H1274.76M1278.54 414H1283.26M1287.04 414H1291.76M1295.54 414H1300.26M1304.04 414H1308.76M1312.54 414H1317.26M1321.04 414H1325.76M1329.54 414H1334.26M1338.04 414H1342.76M1346.54 414H1348.9H1351.31M1355.17 414H1359.99M1363.85 414H1368.68M1372.53 414H1377.36M1381.22 414H1386.04M1389.9 414H1394.72M1398.58 414H1403.4M1407.26 414H1412.08M1415.94 414H1420.77M1424.62 414H1429.45M1433.31 414H1438.13M1441.99 414H1444.4H1446.81M1450.68 414H1455.51M1459.37 414H1464.2M1468.06 414H1472.89M1476.75 414H1481.58M1485.44 414H1490.27M1494.13 414H1498.96M1502.82 414H1507.65M1511.51 414H1516.34M1520.2 414H1525.03M1528.89 414H1533.72" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#2D6A4F"/>
+<circle id="Ellipse" cx="1110" cy="242.75" r="2.75" fill="#266093" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_2" cx="1110" cy="242.75" r="3.45" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_3" cx="1110" cy="414" r="3.25" fill="#C44533" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_4" cx="1110" cy="414" r="2.75" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_5" cx="1157.78" cy="208.5" r="2.75" fill="#266093" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_6" cx="1157.78" cy="242.75" r="3.45" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_7" cx="1157.78" cy="414" r="3.25" fill="#C44533" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_8" cx="1157.78" cy="414" r="2.75" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_9" cx="1205.56" cy="208.5" r="2.75" fill="#266093" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_10" cx="1205.56" cy="242.75" r="3.45" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_11" cx="1205.56" cy="414" r="3.25" fill="#C44533" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_12" cx="1205.56" cy="414" r="2.75" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_13" cx="1272.44" cy="140" r="2.75" fill="#266093" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_14" cx="1272.44" cy="174.25" r="3.45" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_15" cx="1272.44" cy="405.506" r="3.25" fill="#C44533" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_16" cx="1272.44" cy="414" r="2.75" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_17" cx="1348.89" cy="140" r="2.75" fill="#266093" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_18" cx="1348.89" cy="140" r="3.45" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_19" cx="1348.89" cy="396.738" r="3.25" fill="#C44533" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_20" cx="1348.89" cy="414" r="2.75" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_21" cx="1444.44" cy="140" r="2.75" fill="#266093" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_22" cx="1444.44" cy="140" r="3.45" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_23" cx="1444.44" cy="379.75" r="3.25" fill="#C44533" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_24" cx="1444.44" cy="414" r="2.75" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_25" cx="1540" cy="140" r="2.75" fill="#266093" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_26" cx="1540" cy="140" r="3.45" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_27" cx="1540" cy="371.256" r="3.25" fill="#C44533" stroke-width="1.5" stroke="#FDFCF9"/>
+<circle id="Ellipse_28" cx="1540" cy="414" r="2.75" fill="#2D6A4F" stroke-width="1.5" stroke="#FDFCF9"/>
+<text id="bge &#229;&#156;&#168; &#207;&#132;=0.50 &#232;&#175;&#175;&#230;&#139;&#146;&#233;&#163;&#153;&#232;&#135;&#179; 15.6%" fill="#C44533" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="1389.07" y="355.956">bge &#x5728; &#x3c4;=0.50 &#x8bef;&#x62d2;&#x98d9;&#x81f3; 15.6%</tspan></text>
+<path id="Vector_17" d="M1532 361.256L1537 368.256" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke="#C44533"/>
+<path id="Vector_18" d="M1072 108H1092" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#2D6A4F"/>
+<text id="Plan D &#232;&#182;&#133;&#231;&#186;&#178;&#230;&#139;&#166;&#230;&#136;&#170;" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="500" letter-spacing="0em"><tspan x="1098" y="112.7">Plan D &#x8d85;&#x7eb2;&#x62e6;&#x622a;</tspan></text>
+<path id="Vector_19" d="M1312 108H1332" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#266093"/>
+<text id="Plan A &#232;&#182;&#133;&#231;&#186;&#178;&#230;&#139;&#166;&#230;&#136;&#170;" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="500" letter-spacing="0em"><tspan x="1338" y="112.7">Plan A &#x8d85;&#x7eb2;&#x62e6;&#x622a;</tspan></text>
+<path id="Vector_20" d="M1072 126H1073.9M1092 126H1090.1M1076.76 126H1080.57M1083.43 126H1087.24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#2D6A4F"/>
+<text id="Plan D &#230;&#173;&#163;&#230;&#160;&#183;&#230;&#156;&#172;&#232;&#175;&#175;&#230;&#139;&#146;" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="500" letter-spacing="0em"><tspan x="1098" y="130.7">Plan D &#x6b63;&#x6837;&#x672c;&#x8bef;&#x62d2;</tspan></text>
+<path id="Vector_21" d="M1312 126H1313.9M1332 126H1330.1M1316.76 126H1320.57M1323.43 126H1327.24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#C44533"/>
+<text id="Plan A &#230;&#173;&#163;&#230;&#160;&#183;&#230;&#156;&#172;&#232;&#175;&#175;&#230;&#139;&#146;" fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="500" letter-spacing="0em"><tspan x="1338" y="130.7">Plan A &#x6b63;&#x6837;&#x672c;&#x8bef;&#x62d2;</tspan></text>
+<text id="&#232;&#167;&#163;&#233;&#135;&#138;&#228;&#186;&#134;&#228;&#184;&#186;&#228;&#189;&#149;&#231;&#186;&#191;&#228;&#184;&#138;&#233;&#133;&#141;&#231;&#189;&#174;&#230;&#188;&#130;&#231;&#167;&#187;&#239;&#188;&#136;bge-reranker-v2-m3 &#232;&#175;&#175;&#229;&#165;&#151; &#207;&#132;=0.50&#239;&#188;&#137;&#228;&#188;&#154;&#231;&#155;&#180;&#230;&#142;&#165;&#229;&#188;&#149;&#229;&#143;&#145;&#232;&#175;&#175;&#230;&#139;&#146;&#230;&#154;&#180;&#230;&#182;&#168;&#239;&#188;&#155;Plan D &#232;&#183;&#168; [0.30, 0.50] &#228;&#191;&#157;&#230;&#140;&#129; 0% &#232;&#175;&#175;&#230;&#139;&#146;&#227;&#128;&#130;" fill="#5E6773" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.8" letter-spacing="0em"><tspan x="1070" y="488.82">&#x89e3;&#x91ca;&#x4e86;&#x4e3a;&#x4f55;&#x7ebf;&#x4e0a;&#x914d;&#x7f6e;&#x6f02;&#x79fb;&#xff08;bge-reranker-v2-m3 &#x8bef;&#x5957; &#x3c4;=0.50&#xff09;&#x4f1a;&#x76f4;&#x63a5;&#x5f15;&#x53d1;&#x8bef;&#x62d2;&#x66b4;&#x6da8;&#xff1b;Plan D &#x8de8; </tspan><tspan x="1070" y="501.82">[0.30, 0.50] &#x4fdd;&#x6301; 0% &#x8bef;&#x62d2;&#x3002;</tspan></text>
+</g>
+</g>
+</svg>

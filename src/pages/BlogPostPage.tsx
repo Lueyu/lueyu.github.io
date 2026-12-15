@@ -25,10 +25,12 @@ import CareerPilotOtelObservability from '../components/blog/CareerPilotOtelObse
 import CareerPilotReliabilitySecurity from '../components/blog/CareerPilotReliabilitySecurity'
 import CareerPilotRsiFlywheel from '../components/blog/CareerPilotRsiFlywheel'
 import CareerPilotChat19Postmortem from '../components/blog/CareerPilotChat19Postmortem'
+import InterviewBuddyRagV3 from '../components/blog/InterviewBuddyRagV3'
 import SquabbleFinancialRag from '../components/blog/SquabbleFinancialRag'
 import '../editorial-detail.css'
 
 const POST_BODIES: Record<string, React.ComponentType> = {
+  'interviewbuddy-rag-v3-ablation-and-production-architecture': InterviewBuddyRagV3,
   'careerpilot-chat19-harness-postmortem': CareerPilotChat19Postmortem,
   'careerpilot-otel-genai-observability-and-dev-lens': CareerPilotOtelObservability,
   'careerpilot-token-economics-prefix-cache-ttft': CareerPilotTokenEconomics,
@@ -51,7 +53,7 @@ const POST_BODIES: Record<string, React.ComponentType> = {
 }
 
 const PROJECT_LABELS: Record<string, string> = {
-  'agent-interview': 'CareerPilot',
+  'agent-interview': 'InterviewBuddy',
   aidr: 'AIDR',
   squabble: 'Squabble',
 }
@@ -71,7 +73,7 @@ export default function BlogPostPage() {
   const nextPost = BLOG_POSTS[(currentIdx + 1) % BLOG_POSTS.length]
   const resolvedProjectSlug =
     post.projectSlug ??
-    (post.slug.startsWith('careerpilot')
+    (post.slug.startsWith('careerpilot') || post.slug.startsWith('interviewbuddy')
       ? 'agent-interview'
       : post.slug.includes('aidr')
         ? 'aidr'

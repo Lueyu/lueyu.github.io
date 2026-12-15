@@ -5,7 +5,7 @@ export default function CareerPilotThreeTierMemory() {
   return (
     <div className="bp-article">
       <p>
-        我曾在 CareerPilot 的聊天框里对它说：「我是王猎宇，我是这个系统的开发者。」结果打开记忆抽屉一看——<strong>0 条记录</strong>。更讽刺的是，点开 <code>GET /api/v1/memory</code> 源码，却发现这个本该只读的查询接口里悄悄藏着往数据库写考试记忆的副作用；而另一头负责给记忆补向量的 <code>ensure_memory_embeddings</code>，跑在只读 Session 里每次辛辛苦苦算完向量，事务一结束全数回滚。
+        我曾在 InterviewBuddy 的聊天框里对它说：「我是王猎宇，我是这个系统的开发者。」结果打开记忆抽屉一看——<strong>0 条记录</strong>。更讽刺的是，点开 <code>GET /api/v1/memory</code> 源码，却发现这个本该只读的查询接口里悄悄藏着往数据库写考试记忆的副作用；而另一头负责给记忆补向量的 <code>ensure_memory_embeddings</code>，跑在只读 Session 里每次辛辛苦苦算完向量，事务一结束全数回滚。
       </p>
       <p>
         更糟的还在长对话里：24 轮模拟面试聊到一半，一旦上下文超预算被机械截断，前面用户明确交代过的目标岗位、技术栈限制和被排除方案直接蒸发，约束保留率跌到 <strong>16.67%</strong>。这篇记录我如何把短期上下文与跨会话长期记忆一起重构：落地「全局常驻 / 短期工作 / 长期语义」三层自主记忆、基于 PG16 HNSW 的开放域 NLI 冲突演化（C5 → A10 → C8 + PR #157），以及保护 KV-Cache 前缀的 <code>Pinned Facts</code> + 分代 <code>RollingSummary</code>（C2 → C9 + D6）。
@@ -113,7 +113,7 @@ export default function CareerPilotThreeTierMemory() {
           在记忆架构选型上，我重点对比了三组方案：
         </p>
         <BpTable
-          headers={['决策点', '主流备选方案', 'CareerPilot 的选择与理由', '放弃了什么 / 付出的代价']}
+          headers={['决策点', '主流备选方案', 'InterviewBuddy 的选择与理由', '放弃了什么 / 付出的代价']}
           rows={[
             [
               '长期记忆引擎',

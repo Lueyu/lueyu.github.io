@@ -6,8 +6,8 @@ const IMG = '/images/blog/careerpilot-auto-routing'
 export default function CareerPilotAutoRouting() {
   return (
     <div className="bp-article">
-      <p>两个调度器同时抢一个班次，为什么最后只会发布一次？我把这个问题交给 CareerPilot 的学习助手，让它用三句话解释，指出实现和测试各在哪几行。Auto 选了 Strong。服务器在收到请求 42.11 秒后才发出第一段正文。三句话，三个能打开核对的引用。这个等待值不值？</p>
-      <p>CareerPilot 帮求职者用自己的题库和项目准备面试。「什么是向量检索」和「我这个项目凭什么保证只发布一次」都出现在同一个聊天框里。前一句适合快速解释，后一句得读代码。我重做 Auto，想知道它能不能分清这两类请求，以及选对之后，用户究竟得等多久。</p>
+      <p>两个调度器同时抢一个班次，为什么最后只会发布一次？我把这个问题交给 InterviewBuddy 的学习助手，让它用三句话解释，指出实现和测试各在哪几行。Auto 选了 Strong。服务器在收到请求 42.11 秒后才发出第一段正文。三句话，三个能打开核对的引用。这个等待值不值？</p>
+      <p>InterviewBuddy 帮求职者用自己的题库和项目准备面试。「什么是向量检索」和「我这个项目凭什么保证只发布一次」都出现在同一个聊天框里。前一句适合快速解释，后一句得读代码。我重做 Auto，想知道它能不能分清这两类请求，以及选对之后，用户究竟得等多久。</p>
 
       <div className="bp-summary">
         <strong>这次量到了什么</strong>

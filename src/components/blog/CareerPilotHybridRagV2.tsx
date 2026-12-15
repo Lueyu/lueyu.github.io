@@ -5,10 +5,10 @@ export default function CareerPilotHybridRagV2() {
   return (
     <div className="bp-article">
       <p>
-        12 月 2 日，我刚给 CareerPilot 的第一版混合检索跑完评测：72 道题，Recall@12 达到 0.9899，MRR 达到 0.9914，超纲拒答精确率 1.0000。数字漂亮得像论文表格。第二天做深水区源码复审，我把那份报告亲手归档进了 <code>archive_v1_synthetic/</code>，并在文档顶部写了一行红字：严禁再引用这个数字。
+        12 月 2 日，我刚给 InterviewBuddy 的第一版混合检索跑完评测：72 道题，Recall@12 达到 0.9899，MRR 达到 0.9914，超纲拒答精确率 1.0000。数字漂亮得像论文表格。第二天做深水区源码复审，我把那份报告亲手归档进了 <code>archive_v1_synthetic/</code>，并在文档顶部写了一行红字：严禁再引用这个数字。
       </p>
       <p>
-        原因很简单：那套 v1 检索在源码前 130 行就经不起追问——用 PostgreSQL <code>ts_rank_cd</code> 冒充 BM25、用 37 维全是 CareerPilot 自己术语的手写词表哈希充当语义向量、用 9 权重线性公式冒充 Cross-Encoder、只在 69 篇小语料上自测。这篇记录我如何推翻「假满分」，从多格式版面感知解析、父子异步索引、精确 Okapi BM25、<code>pgvector</code> HNSW 迭代扫描到真神经网络 Cross-Encoder，把资料库 RAG 重做了一遍，并在 160 篇跨领域真语料、100 题零泄题盲测集上交出诚实消融数据。
+        原因很简单：那套 v1 检索在源码前 130 行就经不起追问——用 PostgreSQL <code>ts_rank_cd</code> 冒充 BM25、用 37 维全是 InterviewBuddy 自己术语的手写词表哈希充当语义向量、用 9 权重线性公式冒充 Cross-Encoder、只在 69 篇小语料上自测。这篇记录我如何推翻「假满分」，从多格式版面感知解析、父子异步索引、精确 Okapi BM25、<code>pgvector</code> HNSW 迭代扫描到真神经网络 Cross-Encoder，把资料库 RAG 重做了一遍，并在 160 篇跨领域真语料、100 题零泄题盲测集上交出诚实消融数据。
       </p>
 
       <div className="bp-summary">
@@ -31,14 +31,14 @@ export default function CareerPilotHybridRagV2() {
 
       <BpSection number="01" title="背景：为什么 v1 的 0.9914 是一个危险的假象">
         <p>
-          先交代功能层：CareerPilot 的资料库要接住求职者塞进来的各种材料——技术 PDF、PPT 演讲稿（含演讲者备注）、Word 面经、Excel 对比表、Jupyter Notebook、源码和 Markdown 笔记——让学习助手在问答和追问时，精准召回原文段落与定位锚点，材料里没有就老实说不知道。
+          先交代功能层：InterviewBuddy 的资料库要接住求职者塞进来的各种材料——技术 PDF、PPT 演讲稿（含演讲者备注）、Word 面经、Excel 对比表、Jupyter Notebook、源码和 Markdown 笔记——让学习助手在问答和追问时，精准召回原文段落与定位锚点，材料里没有就老实说不知道。
         </p>
         <p>
           我在复盘 v1 实现时，一口气挖出四个会被资深面试官一针击穿的硬伤：
         </p>
         <ol>
           <li>
-            <strong>词表泄题</strong>：旧版 256 维向量里塞了 37 个写死的概念轴，几乎全是 CareerPilot 自己 <code>KNOWN_ISSUES</code> 里的词（如 <code>fencing</code>、<code>outbox</code>、<code>rubric</code>），相当于拿着考纲去给考卷打分。
+            <strong>词表泄题</strong>：旧版 256 维向量里塞了 37 个写死的概念轴，几乎全是 InterviewBuddy 自己 <code>KNOWN_ISSUES</code> 里的词（如 <code>fencing</code>、<code>outbox</code>、<code>rubric</code>），相当于拿着考纲去给考卷打分。
           </li>
           <li>
             <strong>名不副实</strong>：用 PG 内置 <code>ts_rank_cd</code> 叫「BM25」，实际没有全局语料文档频次 DF 与平均长度归一化；用 9 个手工权重凑出来的公式叫「Cross-Encoder」，根本看不懂否定句与跨词语义。

@@ -28,9 +28,10 @@ export default function BlogPage() {
   const locale = useLocale()
   const copy = getSiteCopy(locale)
   const rawTopic = searchParams.get('topic')
+  const normalizedTopic = rawTopic === 'CareerPilot' ? 'InterviewBuddy' : rawTopic
   const activeTopic: 'all' | BlogTopicGroup =
-    rawTopic && (BLOG_TOPIC_GROUPS as readonly string[]).includes(rawTopic)
-      ? (rawTopic as BlogTopicGroup)
+    normalizedTopic && (BLOG_TOPIC_GROUPS as readonly string[]).includes(normalizedTopic)
+      ? (normalizedTopic as BlogTopicGroup)
       : 'all'
 
   const topicCounts = useMemo(() => getBlogTopicCounts(), [])

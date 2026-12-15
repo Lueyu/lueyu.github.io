@@ -31,7 +31,7 @@ export default function CareerPilotOtelObservability() {
 
       <BpSection number="01" title="背景：为什么扁平日志和单进程 /metrics 在 Agent 线上完全不够用">
         <p>
-          先说功能层：CareerPilot 既有同步流式响应的对话 API 进程，也有跑在独立后台进程里的重型异步任务（<code>project_worker</code> 负责项目源码深挖、考试逐题评分、学习笔记与知识库异步索引，<code>alert_worker</code> 负责周期巡检）。
+          先说功能层：InterviewBuddy 既有同步流式响应的对话 API 进程，也有跑在独立后台进程里的重型异步任务（<code>project_worker</code> 负责项目源码深挖、考试逐题评分、学习笔记与知识库异步索引，<code>alert_worker</code> 负责周期巡检）。
         </p>
         <p>
           早期我只做了简单的 `AgentMetric` 流水表，真正上线排查问题时立刻撞上三道盲区：

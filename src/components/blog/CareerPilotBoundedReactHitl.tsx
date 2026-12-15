@@ -8,7 +8,7 @@ export default function CareerPilotBoundedReactHitl() {
         如果一个学习助手只会在提问前把资料库搜一遍塞进 Prompt，它顶多算增强检索；真正遇到「先翻我项目里的租约代码，对比我上次记的 Outbox 笔记，再帮我出一道针对性错题」这种复合请求，前置静态检索一定会漏掉一半证据。反过来，如果你直接放一个不设边界的 ReAct 循环，让模型自由调工具、自由写数据库，线上很快就会出现死循环烧光预算、越权改写能力画像、甚至跨租户读文件的事故。
       </p>
       <p>
-        这篇记录我如何给 CareerPilot 的工具执行引擎上「缰绳」：用三重硬预算与观测折叠管住有界 ReAct（B1）；用权限分层与双锁幂等账本把写操作关进人工确认门禁（K2）；以及为什么我把离线 <code>selftest 1.0000</code> 的轨迹报告打入归档，在真实 <code>deepseek-v4-pro</code> 上跑完 26 个跨行业多步任务（K4），把 2 个真实失败坏例摊开复盘。
+        这篇记录我如何给 InterviewBuddy 的工具执行引擎上「缰绳」：用三重硬预算与观测折叠管住有界 ReAct（B1）；用权限分层与双锁幂等账本把写操作关进人工确认门禁（K2）；以及为什么我把离线 <code>selftest 1.0000</code> 的轨迹报告打入归档，在真实 <code>deepseek-v4-pro</code> 上跑完 26 个跨行业多步任务（K4），把 2 个真实失败坏例摊开复盘。
       </p>
 
       <div className="bp-summary">
@@ -31,7 +31,7 @@ export default function CareerPilotBoundedReactHitl() {
 
       <BpSection number="01" title="背景：为什么既要自主多步取证，又绝不能放任自由循环">
         <p>
-          先看功能层：CareerPilot 的聊天工作台允许用户围绕自己的题库、笔记、多格式知识库、本地/GitHub 代码仓库和个人记忆自由发问，也能把有价值的讲解沉淀成笔记、记忆或练习题。
+          先看功能层：InterviewBuddy 的聊天工作台允许用户围绕自己的题库、笔记、多格式知识库、本地/GitHub 代码仓库和个人记忆自由发问，也能把有价值的讲解沉淀成笔记、记忆或练习题。
         </p>
         <p>
           在引入 ReAct 之前，所有上下文全靠回合前一次性静态拼接。这带来两个死结：第一，<strong>模型看不到动态依赖</strong>——比如先查题库发现涉及 <code>fencing_token</code>，下一步才需要去代码库里搜这个符号并读第 40–90 行；第二，<strong>没法做写操作闭环</strong>——助手讲完一道极好的错题解析，用户还得手动复制粘贴去建笔记。
@@ -98,7 +98,7 @@ export default function CareerPilotBoundedReactHitl() {
           面试官几乎必问：「你工具调用为什么直接用原生 Function Calling，没全套上 MCP？」答案取决于工具到底在操作谁的数据、需不需要跨进程解耦：
         </p>
         <BpTable
-          headers={['工具方案', '核心优势', '主要短板与复杂度', '在 CareerPilot 的定位']}
+          headers={['工具方案', '核心优势', '主要短板与复杂度', '在 InterviewBuddy 的定位']}
           rows={[
             [
               '进程内原生 Function Calling（Strict Schema）',

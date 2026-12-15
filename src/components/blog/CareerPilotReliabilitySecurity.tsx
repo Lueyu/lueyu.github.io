@@ -8,7 +8,7 @@ export default function CareerPilotReliabilitySecurity() {
         做一个本地或云端可部署的 AI Agent 应用，最容易被忽略的一类生产问题，其实不在 Prompt 怎么写，而在四个极其现实的边界：后台调一次大模型评分要花真钱、耗时十几秒，如果在落库前 Worker 被 <code>kill -9</code> 或滚动发布杀掉怎么办？用户自己填模型 <code>base_url</code>，指到云元数据 <code>169.254.169.254</code> 或搞 DNS Rebinding 怎么办？用户上传的公开面经里夹了 Prompt Injection 甚至压缩炸弹怎么办？
       </p>
       <p>
-        这四件事，任何一件出事故都不是「回答变差一点」，而是直接打爆账单、打挂主进程或穿透内网。这篇记录我给 CareerPilot 筑起的两道工业级护城河：<strong>共享 PostgreSQL 事务性 Outbox + 492ms 主动释租优雅排水（F1 + F4 + F8）</strong>，以及<strong>字面 IP 钉死出站 + 无密钥有界子进程解析 + 被动资料防注入合同（H2 + H3 + H4 + H8 + G5/G6/F6）</strong>，全部用故障注入与隔离单测验过货。
+        这四件事，任何一件出事故都不是「回答变差一点」，而是直接打爆账单、打挂主进程或穿透内网。这篇记录我给 InterviewBuddy 筑起的两道工业级护城河：<strong>共享 PostgreSQL 事务性 Outbox + 492ms 主动释租优雅排水（F1 + F4 + F8）</strong>，以及<strong>字面 IP 钉死出站 + 无密钥有界子进程解析 + 被动资料防注入合同（H2 + H3 + H4 + H8 + G5/G6/F6）</strong>，全部用故障注入与隔离单测验过货。
       </p>
 
       <div className="bp-summary">
@@ -31,7 +31,7 @@ export default function CareerPilotReliabilitySecurity() {
 
       <BpSection number="01" title="背景：AI 后台任务为什么比普通 CRUD 更怕强杀和不可信输入">
         <p>
-          先用一句话说清功能层：CareerPilot 支持用户配置自定义 OpenAI 兼容模型地址、上传外部面经与技术文档，并由后台 Worker 异步执行考试评分和 Git 仓库分析。
+          先用一句话说清功能层：InterviewBuddy 支持用户配置自定义 OpenAI 兼容模型地址、上传外部面经与技术文档，并由后台 Worker 异步执行考试评分和 Git 仓库分析。
         </p>
         <p>
           但这里有两个和传统 Web 截然不同的风险放大器：
@@ -85,7 +85,7 @@ export default function CareerPilotReliabilitySecurity() {
 
       <BpSection number="03" title="技术对比：四组关键安全与可靠性方案的取舍">
         <BpTable
-          headers={['问题域', '备选方案对比', 'CareerPilot 的选择', '放弃了什么 / 付出的代价']}
+          headers={['问题域', '备选方案对比', 'InterviewBuddy 的选择', '放弃了什么 / 付出的代价']}
           rows={[
             [
               '防重付费 Outbox（F1）',

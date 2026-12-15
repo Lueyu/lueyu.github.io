@@ -43,7 +43,7 @@ export default function CareerPilotTokenEconomics() {
 
       <BpSection number="02" title="设计层：把上下文按「变化频率」从静到动严格分层">
         <p>
-          Prefix Caching 能不能命中，90% 取决于你装配 <code>messages</code> 时有没有守住「<strong>越静态越靠前，越动态越靠后</strong>」的纪律。我在 CareerPilot 里把跨模块的上下文装配收敛成了一条固定流水线：
+          Prefix Caching 能不能命中，90% 取决于你装配 <code>messages</code> 时有没有守住「<strong>越静态越靠前，越动态越靠后</strong>」的纪律。我在 InterviewBuddy 里把跨模块的上下文装配收敛成了一条固定流水线：
         </p>
         <BpFlow
           label="KV-Cache 友好消息布局（C7 + C3 + C9 + B8）"
@@ -77,7 +77,7 @@ export default function CareerPilotTokenEconomics() {
 
       <BpSection number="03" title="技术对比：Token 估算、上下文排布与预算账本的三组取舍">
         <BpTable
-          headers={['决策维度', '备选方案对比', 'CareerPilot 的选择', '放弃了什么 / 付出的代价']}
+          headers={['决策维度', '备选方案对比', 'InterviewBuddy 的选择', '放弃了什么 / 付出的代价']}
           rows={[
             [
               'Token 计数（ADR 0004 → C1）',

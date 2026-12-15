@@ -8,7 +8,7 @@ export default function CareerPilotLlmJudgeCalibration() {
         如果你做一个 AI 面试评测系统，面试官迟早会递过来最锋利的一刀：「你怎么证明你的 LLM 裁判不是在瞎打分？如果候选人把两个浅显要点扩写成八百字黑话废话，你的模型会不会因为字多给高分？你升级一次 Judge Prompt，怎么知道不是把全站分数悄悄抬松了 15 分？」
       </p>
       <p>
-        在 11 月底之前，CareerPilot 的评分测试只能验证 JSON Schema 没报错、算分公式没算错，所有评分结果都老老实实挂着 <code>confidence_status: &apos;UNCALIBRATED&apos;</code>。更尴尬的是，旧版原文引用校验只做简单子串检查——模型只要从考生答案里摘一个字 <code>&quot;的&quot;</code> 就能通过校验；反过来考生原答里有换行或全半角标点差异，合法引用又会被误杀。这篇记录我如何用四步工程防线（D9 + D4 + D1 + D5）把 LLM-as-a-Judge 变成一套可核验、抗长度偏见、可灰度复评的评测引擎。
+        在 11 月底之前，InterviewBuddy 的评分测试只能验证 JSON Schema 没报错、算分公式没算错，所有评分结果都老老实实挂着 <code>confidence_status: &apos;UNCALIBRATED&apos;</code>。更尴尬的是，旧版原文引用校验只做简单子串检查——模型只要从考生答案里摘一个字 <code>&quot;的&quot;</code> 就能通过校验；反过来考生原答里有换行或全半角标点差异，合法引用又会被误杀。这篇记录我如何用四步工程防线（D9 + D4 + D1 + D5）把 LLM-as-a-Judge 变成一套可核验、抗长度偏见、可灰度复评的评测引擎。
       </p>
 
       <div className="bp-summary">
@@ -71,7 +71,7 @@ export default function CareerPilotLlmJudgeCalibration() {
 
       <BpSection number="03" title="技术对比：端到端打分 vs 锚点判档 + 代码核验 + Shadow Judge">
         <BpTable
-          headers={['评测维度', '常见偷懒做法', 'CareerPilot 的选择', '放弃了什么 / 付出的代价']}
+          headers={['评测维度', '常见偷懒做法', 'InterviewBuddy 的选择', '放弃了什么 / 付出的代价']}
           rows={[
             [
               '分数生成方式',

@@ -31,7 +31,7 @@ export default function CareerPilotHybridRoutingWorkflow() {
 
       <BpSection number="01" title="背景：为什么正则一碰跨行业与口语就全线崩盘">
         <p>
-          先交代功能层：CareerPilot 的聊天框是统一入口，既要分清用户此刻是想自由提问、查题库、开模拟面试还是深挖项目；进入模拟面试后，又要像真实面试官一样——候选人没听懂题意就澄清，卡壳就给脚手架提示，只背概念没讲机制就定向追问，答透了或追满轮次再推进下一关。
+          先交代功能层：InterviewBuddy 的聊天框是统一入口，既要分清用户此刻是想自由提问、查题库、开模拟面试还是深挖项目；进入模拟面试后，又要像真实面试官一样——候选人没听懂题意就澄清，卡壳就给脚手架提示，只背概念没讲机制就定向追问，答透了或追满轮次再推进下一关。
         </p>
         <p>
           早期为了省模型调用，这两块都靠关键词正则硬撑，结果撞上三面墙：
@@ -41,7 +41,7 @@ export default function CareerPilotHybridRoutingWorkflow() {
             <strong>前后端词边界分叉</strong>：前端 TypeScript 和后端 Python 各自抄了一套路由正则，但 Python <code>re</code> 的 <code>\b</code> 把汉字算 word char，JavaScript 的 <code>\b</code> 只认 ASCII，导致同一句中英混排在前端高亮的意图和后端实际走的分支完全不同。
           </li>
           <li>
-            <strong>垂直黑话锁死跨行业能力</strong>：把 CareerPilot 推广给算法、前端、产品、金融风控求职者时，后端黑话正则彻底失明——一道金融 VaR 建模答得再透彻，因为没出现「分布式锁/幂等」，状态机死活卡在追问态。
+            <strong>垂直黑话锁死跨行业能力</strong>：把 InterviewBuddy 推广给算法、前端、产品、金融风控求职者时，后端黑话正则彻底失明——一道金融 VaR 建模答得再透彻，因为没出现「分布式锁/幂等」，状态机死活卡在追问态。
           </li>
           <li>
             <strong>反义表达轻松欺骗关键词匹配</strong>：「我不懂幂等和权衡」里明明包含正向关键词，正则却分不出肯定和否定；而面试中说一句「我想先解释一下我的假设」，又因为命中「解释」被对话粘性排除词一脚踢回普通讲解模式。

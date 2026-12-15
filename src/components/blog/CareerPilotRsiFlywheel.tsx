@@ -7,10 +7,10 @@ export default function CareerPilotRsiFlywheel() {
   return (
     <div className="bp-article">
       <p>
-        在 <Link to="/blog/careerpilot-why-no-langchain-agent-harness">ADR 0005</Link> 里，我曾亲手把 CareerPilot 的在线策略自动激活开关硬编码写死成 <code>False</code>——因为没有因果对照、没有防作弊门禁、没有自动回滚的「在线自进化」，本质上就是让系统在生产环境里蒙眼改自己的参数。
+        在 <Link to="/blog/careerpilot-why-no-langchain-agent-harness">ADR 0005</Link> 里，我曾亲手把 InterviewBuddy 的在线策略自动激活开关硬编码写死成 <code>False</code>——因为没有因果对照、没有防作弊门禁、没有自动回滚的「在线自进化」，本质上就是让系统在生产环境里蒙眼改自己的参数。
       </p>
       <p>
-        但「禁止线上瞎改」不等于「只能靠人肉拍脑袋调优」。把 CareerPilot 部署到阿里云 ECS 之后，我花了两天搭起了一套完全离线门禁驱动的 <strong>RSI（Recursive Self-Improvement）自进化飞轮（PR #145–#154）</strong>：拉取脱敏生产遥测 → 单变量 Git 分支补丁 → 跨模型家族异构裁判真模型盲测门禁 → 24 小时 ECS Watchdog 自动回滚。12 月 5 日夜间串行跑完 3 轮单变量优化，累计离线门禁实花 <strong>¥0.35</strong>，就把线上 TTFT P95 砍掉了 96%、把 100% 失败的题库检索和代码工具误调全部清零。
+        但「禁止线上瞎改」不等于「只能靠人肉拍脑袋调优」。把 InterviewBuddy 部署到阿里云 ECS 之后，我花了两天搭起了一套完全离线门禁驱动的 <strong>RSI（Recursive Self-Improvement）自进化飞轮（PR #145–#154）</strong>：拉取脱敏生产遥测 → 单变量 Git 分支补丁 → 跨模型家族异构裁判真模型盲测门禁 → 24 小时 ECS Watchdog 自动回滚。12 月 5 日夜间串行跑完 3 轮单变量优化，累计离线门禁实花 <strong>¥0.35</strong>，就把线上 TTFT P95 砍掉了 96%、把 100% 失败的题库检索和代码工具误调全部清零。
       </p>
 
       <div className="bp-summary">
@@ -59,7 +59,7 @@ export default function CareerPilotRsiFlywheel() {
           让 Agent 参与优化自己，最危险的陷阱有三个：<strong>自己给自己打分（同家族偏见）</strong>、<strong>一次改五处无法归因</strong>、<strong>对着训练/坏例集过拟合泄题</strong>。因此我把整个 RSI 飞轮设计成一条强制隔离、步步有硬闸的确定性流水线：
         </p>
         <BpFlow
-          label="CareerPilot RSI 自进化闭环（PR #145–#154）"
+          label="InterviewBuddy RSI 自进化闭环（PR #145–#154）"
           steps={[
             '1. 拉取脱敏 ECS 遥测',
             '2. 冷却期感知 Triage 排优',

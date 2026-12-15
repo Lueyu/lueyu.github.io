@@ -8,7 +8,7 @@ export default function CareerPilotWhyNoLangchain() {
         讲 AI Agent 项目时，最容易把人讲困的开场白大概长这样：「我用 LangChain 接了大模型，加了 RAG 检索知识库，做了多轮对话和工具调用。」这句话听完，同行听不到任何判断过程——你为什么非得用 Agent 而不是普通问答？哪些决定敢交给模型，哪些必须拿确定性代码锁死？选型时放弃了什么、付出了什么代价？
       </p>
       <p>
-        这篇记的是 CareerPilot（本地优先的 AI 面试诊断、源码级项目复盘与闭环学习系统）在架构层的几次关键转身：为什么我从头到尾没有引入 LangChain、LlamaIndex、Dify 或任何 LLM 厂商 SDK；为什么在写到 4 万行后端 Python 时，停下来把 134 个平铺文件重构成四层无环的 Agent Harness；以及为了守住「不编造、可审计、可降级」的红线，我到底放弃了哪些看似好听的能力。
+        这篇记的是 InterviewBuddy（本地优先的 AI 面试诊断、源码级项目复盘与闭环学习系统）在架构层的几次关键转身：为什么我从头到尾没有引入 LangChain、LlamaIndex、Dify 或任何 LLM 厂商 SDK；为什么在写到 4 万行后端 Python 时，停下来把 134 个平铺文件重构成四层无环的 Agent Harness；以及为了守住「不编造、可审计、可降级」的红线，我到底放弃了哪些看似好听的能力。
       </p>
 
       <div className="bp-summary">
@@ -31,7 +31,7 @@ export default function CareerPilotWhyNoLangchain() {
 
       <BpSection number="01" title="背景：为什么面试准备不能只是套壳问答">
         <p>
-          先用两句话交代功能层：CareerPilot 帮求职者带着自己的目标岗位、题库面经和代码仓库，在本地完成诊断考试、源码级项目追问、薄弱点讲解和间隔复测。听起来，找个通用对话模型贴几份 Prompt 似乎也能干。
+          先用两句话交代功能层：InterviewBuddy 帮求职者带着自己的目标岗位、题库面经和代码仓库，在本地完成诊断考试、源码级项目追问、薄弱点讲解和间隔复测。听起来，找个通用对话模型贴几份 Prompt 似乎也能干。
         </p>
         <p>
           真实痛点出在「连续准备」和「诚实归因」两件事上。普通问答机器人每次打开都是失忆的：它分不清某段话是你自己独立答出来的，还是刚看过的参考解析；它会在你问「我项目里锁怎么防并发」时凭印象编造函数名；你考完 10 道题，它给不出跨题一致的 0–4 档证据，也没法在下周避开同源原题给你发独立新题复测。
@@ -48,7 +48,7 @@ export default function CareerPilotWhyNoLangchain() {
 
       <BpSection number="02" title="设计层：哪些交给大模型，哪些必须写死规则">
         <p>
-          把 Agent 做散的最快方法，就是把所有判断都写进一句「请你作为一个资深面试官全权负责」。我在 CareerPilot 里画了一条不可逾越的分界线：<strong>模型只负责非结构化语义理解、受控生成和逐项锚点判档；凡涉及权限、计费、总分折算、状态转移和能力归因的环节，全部由确定性 Python 代码掌控。</strong>
+          把 Agent 做散的最快方法，就是把所有判断都写进一句「请你作为一个资深面试官全权负责」。我在 InterviewBuddy 里画了一条不可逾越的分界线：<strong>模型只负责非结构化语义理解、受控生成和逐项锚点判档；凡涉及权限、计费、总分折算、状态转移和能力归因的环节，全部由确定性 Python 代码掌控。</strong>
         </p>
         <div className="bp-layers">
           <div className="bp-layer">
@@ -85,10 +85,10 @@ export default function CareerPilotWhyNoLangchain() {
 
       <BpSection number="03" title="技术对比：为什么不用 LangChain、LlamaIndex 或 Dify">
         <p>
-          选型没有绝对优劣，只有「在当时项目约束下，哪种抽象帮了你，哪种抽象在和你对着干」。CareerPilot 的约束是：单人全栈维护、Local-First 单机 PG16 底座、需要精细控制多厂商流式协议（含推理模型 <code>reasoning_content</code>、<code>prompt_cache_key</code>、流式 <code>tool_calls</code>）、还要把出站 IP 钉死和预留账本直接嵌在发包前。
+          选型没有绝对优劣，只有「在当时项目约束下，哪种抽象帮了你，哪种抽象在和你对着干」。InterviewBuddy 的约束是：单人全栈维护、Local-First 单机 PG16 底座、需要精细控制多厂商流式协议（含推理模型 <code>reasoning_content</code>、<code>prompt_cache_key</code>、流式 <code>tool_calls</code>）、还要把出站 IP 钉死和预留账本直接嵌在发包前。
         </p>
         <BpTable
-          headers={['方案', '最适配的场景', '为什么在 CareerPilot 里放弃', '对应留下的取舍']}
+          headers={['方案', '最适配的场景', '为什么在 InterviewBuddy 里放弃', '对应留下的取舍']}
           rows={[
             [
               'LangChain / LangGraph',
@@ -99,7 +99,7 @@ export default function CareerPilotWhyNoLangchain() {
             [
               'LlamaIndex',
               '以文档摄取与检索为核心的纯知识库问答应用',
-              '抽象重心在 Index/QueryEngine，无法自然承载 CareerPilot 的考试冻结快照、PG Outbox、预留计费与双角色鉴权',
+              '抽象重心在 Index/QueryEngine，无法自然承载 InterviewBuddy 的考试冻结快照、PG Outbox、预留计费与双角色鉴权',
               '直接在 PG16 + pgvector 上写读写分离父子索引与 Okapi BM25，检索和业务表同库强一致',
             ],
             [

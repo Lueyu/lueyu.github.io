@@ -5,7 +5,7 @@ const IMG = '/images/blog/careerpilot-streaming'
 export default function CareerPilotStreamingPolish() {
   return (
     <div className="bp-article">
-      <p>CareerPilot 是我在维护的一个 AI 面试教练：它读你的真实作答，按失分项讲知识点，用独立新题验证你有没有真的学会。对话是它的主战场——学习者问一句，助教回答一段。这一轮我盯的是这段回答本身：<strong>从提问到第一个字出现，用户要等多久；字出现之后，又是怎么“吐”出来的。</strong></p>
+      <p>InterviewBuddy 是我在维护的一个 AI 面试教练：它读你的真实作答，按失分项讲知识点，用独立新题验证你有没有真的学会。对话是它的主战场——学习者问一句，助教回答一段。这一轮我盯的是这段回答本身：<strong>从提问到第一个字出现，用户要等多久；字出现之后，又是怎么“吐”出来的。</strong></p>
       <div className="bp-summary">
         <strong>成果速览</strong>
         <ul>
@@ -105,13 +105,13 @@ if reasoning:
         <BpFigure
           src={`${IMG}/generating.png`}
           caption="生成中：思考中…（1421 字 · 实时增长）面板 + 跳动圆点 + 内容流式 + 打字机光标，标题行显示「生成中」高亮。"
-          alt="CareerPilot 学习聊天生成中界面：思考面板、流式正文与打字机光标"
+          alt="InterviewBuddy 学习聊天生成中界面：思考面板、流式正文与打字机光标"
         />
         <p>思考过程本身也做了“清晰化”处理：一个新的 <code>ThinkingPanel</code> 组件，自动滚底、显示字数与已用时长的实时计数、摘要可点击折叠；正文一旦开始出现，思考面板自动收起，避免抢占注意力：</p>
         <BpFigure
           src={`${IMG}/completed.png`}
           caption="完成态：思考面板自动折叠，正文以完整 Markdown（含代码块高亮）渲染，标题行「已保存」。"
-          alt="CareerPilot 学习聊天完成态：完整 Markdown 渲染与思考面板收起"
+          alt="InterviewBuddy 学习聊天完成态：完整 Markdown 渲染与思考面板收起"
         />
         <h3>断线重连：别让一次抖动毁掉整段流</h3>
         <p>原来 SSE 一旦断开就直接退化为 1 秒轮询。现在先指数退避重连两次（400ms → 800ms），两次都失败才降级轮询——本地开发时 Vite 热更新、代理抖动都不再打断流式体验。</p>
@@ -124,7 +124,7 @@ if reasoning:
         <BpFigure
           src={`${IMG}/note-succeeded.png`}
           caption="整理笔记完成态：按钮复原，「笔记已收录这条回复 · 打开笔记 · 对照原聊」出现。"
-          alt="CareerPilot 整理笔记成功后的消息桥"
+          alt="InterviewBuddy 整理笔记成功后的消息桥"
           narrow
         />
         <h3>坑二：笔记生成高频“未返回完整内容”</h3>
