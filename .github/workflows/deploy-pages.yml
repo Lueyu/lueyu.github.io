@@ -1,4 +1,4 @@
-name: Deploy GitHub Pages
+name: Deploy Dual Sites (GitHub Pages + Aliyun OSS)
 
 on:
   push:
@@ -36,12 +36,20 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload artifact
+      - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
+      - name: Upload OSS dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: dist
+          retention-days: 1
+
   deploy:
+    name: Deploy GitHub Pages (lueyu.github.io)
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -51,3 +59,35 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  deploy-oss:
+    name: Deploy Aliyun OSS (lueyu.me)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: dist
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: deploy/package-lock.json
+
+      - name: Install OSS deploy dependencies
+        run: npm --prefix deploy ci
+
+      - name: Sync dist to Aliyun HK OSS
+        env:
+          ALI_ACCESS_KEY_ID: ${{ secrets.ALI_ACCESS_KEY_ID }}
+          ALI_ACCESS_KEY_SECRET: ${{ secrets.ALI_ACCESS_KEY_SECRET }}
+          ALI_REGION: oss-cn-hongkong
+          ALI_BUCKET: lueyu-me-hk
+        run: node deploy/sync-oss.mjs

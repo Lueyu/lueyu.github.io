@@ -1,0 +1,17 @@
+{
+  "name": "lueyu-site-oss-deploy",
+  "private": true,
+  "description": "Aliyun HK OSS static sync, domain CNAME bind, and ACME DNS-01 HTTPS scripts for lueyu.me",
+  "type": "module",
+  "scripts": {
+    "sync": "node sync-oss.mjs",
+    "bind": "node bind-domain.mjs",
+    "https": "node setup-https.mjs",
+    "https:renew": "node setup-https.mjs --if-expiring=30"
+  },
+  "dependencies": {
+    "@alicloud/alidns20150109": "^4.6.1",
+    "acme-client": "^5.4.0",
+    "ali-oss": "^6.23.0"
+  }
+}

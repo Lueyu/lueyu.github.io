@@ -17,7 +17,7 @@ const MAX_TOKENS = Number(process.env.MAX_TOKENS ?? 500);
 const AGENT_MAX_TOKENS = Number(process.env.AGENT_MAX_TOKENS ?? 1400);
 const SMALLTALK_MAX_TOKENS = 260;
 const MAX_TOOL_ARGS_CHARS = 4500;
-const ALLOWED_ORIGIN_RE = /^https?:\/\/(lueyu\.github\.io|localhost:\d+|127\.0\.0\.1:\d+)$/;
+const ALLOWED_ORIGIN_RE = /^https?:\/\/(lueyu\.github\.io|(www\.)?lueyu\.me|localhost:\d+|127\.0\.0\.1:\d+)$/;
 
 const MAX_HISTORY = 20;
 const MAX_CONTENT_CHARS = 2000;

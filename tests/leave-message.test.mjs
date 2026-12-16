@@ -166,3 +166,27 @@ test("leaveMessage maps message-specific HTTP errors accurately instead of chat 
     globalThis.fetch = origFetch;
   }
 });
+
+test("fc corsHeaders allows lueyu.github.io, lueyu.me, www.lueyu.me and rejects lookalike origins", () => {
+  const { corsHeaders } = reqFromTests("../fc/lib/config.js");
+
+  for (const origin of [
+    "https://lueyu.github.io",
+    "https://lueyu.me",
+    "https://www.lueyu.me",
+    "http://localhost:5173",
+  ]) {
+    const headers = corsHeaders({ headers: { origin, host: "example.fcapp.run" } });
+    assert.equal(headers["Access-Control-Allow-Origin"], origin, `should allow ${origin}`);
+  }
+
+  for (const origin of [
+    "https://evil-lueyu.me",
+    "https://lueyu.me.evil.com",
+    "https://sub.lueyu.me",
+    "https://lueyuXme",
+  ]) {
+    const headers = corsHeaders({ headers: { origin, host: "example.fcapp.run" } });
+    assert.equal(headers["Access-Control-Allow-Origin"], undefined, `should reject ${origin}`);
+  }
+});

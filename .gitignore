@@ -43,3 +43,9 @@ worker/wrangler.toml.bak
 /.eval-dist
 .eval-secrets.local.env
 docs/eval/runs/*/screenshots/
+
+# Aliyun OSS deploy dependencies & local credentials/certs
+/deploy/node_modules
+/deploy/.ali-env
+/deploy/.acme-account-key.pem
+/deploy/certs/

@@ -88,22 +88,42 @@ deployment; `.env` is gitignored.
 
 ## Deployment
 
-Site (GitHub Pages user site):
+### Dual-site static hosting (GitHub Pages + Aliyun HK OSS)
+
+Pushing to `master` (or manually triggering `.github/workflows/deploy-pages.yml`)
+builds `dist/` once and publishes in parallel to both independent domains:
+
+- **Domestic primary**: `https://lueyu.me` (and `https://www.lueyu.me`) — Aliyun
+  Hong Kong OSS (`lueyu-me-hk`, `oss-cn-hongkong`, static website with
+  `SupportSubDir=true` + ACME DNS-01 SAN TLS).
+- **Overseas / GitHub Pages**: `https://lueyu.github.io` — GitHub Pages (no
+  Custom Domain redirect, stays independently reachable).
+
+Required GitHub Actions secrets for the OSS sync and monthly TLS renewal
+(`.github/workflows/renew-oss-cert.yml`): `ALI_ACCESS_KEY_ID`,
+`ALI_ACCESS_KEY_SECRET`.
+
+Local one-off / manual commands (reads env vars or gitignored `deploy/.ali-env`):
 
 ```bash
-npm run deploy
+npm run deploy:oss          # build dist/ + sync to lueyu-me-hk OSS
+npm --prefix deploy run bind        # one-time OSS CNAME verify + Alidns CNAME
+npm --prefix deploy run https       # issue/bind Let's Encrypt SAN cert
+npm --prefix deploy run https:renew # renew only if < 30 days left
 ```
 
-Backend function (Aliyun FC console):
+### Backend function (Aliyun FC `lueyu-agent`, `cn-beijing`)
+
+CORS allowlist in `fc/lib/config.js` permits both `lueyu.github.io` and
+`(www.)?lueyu.me`. Repack with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\pack-fc.ps1
 ```
 
-Then in the FC console upload the generated `fc-code.zip` to the `lueyu-agent`
-function. The zip contains only `index.js`: `fc/snapshot/` is deliberately
-excluded (private third-party material), so the deployed agent degrades
-gracefully for `aidr` until sanitized material is packed.
+Then deploy the generated `fc-code.zip` to the `lueyu-agent` function (via
+`aliyun-openapi` MCP or FC console). `fc/snapshot/` is deliberately excluded
+(private third-party material).
 Required environment variables: `DEEPSEEK_API_KEY`, `ADMIN_TOKEN`,
 `OSS_BUCKET`, `OSS_REGION`, `OSS_ACCESS_KEY_ID`, `OSS_ACCESS_KEY_SECRET`.
 Optional: `GITHUB_TOKEN`, `GITHUB_REPOS`, `CHAT_DAILY_LIMIT`,
