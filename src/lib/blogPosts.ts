@@ -1,6 +1,7 @@
 export type BlogBadgeKind = 'pinned' | 'featured' | 'new'
 
 export type BlogVisualKind =
+  | 'context-cache'
   | 'rag-v3'
   | 'aidr-eval'
   | 'postmortem'
@@ -51,6 +52,29 @@ export interface BlogPostMeta {
 }
 
 export const BLOG_POSTS: BlogPostMeta[] = [
+  {
+    slug: 'interviewbuddy-context-cache-and-async-compaction',
+    title: '从 6.4× 成本倒挂与 18 秒首字卡顿，到 85% 缓存命中与 100% 长对话约束达成：Agent 上下文与异步压缩重构实录',
+    subtitle: '为什么越压缩反而越贵越慢、滑动窗口如何逐轮击穿前缀缓存，以及三道关实测、DEV 网格校准与 4 区缓存优先架构',
+    topic: 'INTERVIEWBUDDY · 上下文与前缀缓存',
+    date: '2026-12-17',
+    dateLabel: '2026.12.17',
+    readingTime: '约 13 分钟',
+    description:
+      '穿透旧版会话压缩在 20–30 轮流式压测中暴露的 6.4×–7.3× 成本倒挂、18.6 秒同步首字尖峰与第 13 轮滑窗缓存悬崖，重建 L1 字节契约 + L2 四选手盲测 + L3 国际公开基准（PrefEval ICLR 2025 & MultiChallenge）三道关评测体系；在隔离 DEV 集网格校准 6,000 历史 Token 水位、留 8 条原文与 8,000 字 ReAct 批量屏蔽线，零新表落地缓存优先四区布局、回答流后异步单次合并压缩（显式建模负向禁令与已废弃反转决策）与分支安全检查点树，在盲测 20/30 轮达成 100% 约束全通过、热缓存命中 82.9%–85.6%、边界阻塞 +0ms、成本直降 77.7%，PrefEval 隐式偏好反超纯追加 +30 个百分点。',
+    tags: ['INTERVIEWBUDDY', 'CONTEXT', 'PREFIX-CACHE', 'COMPACTION', 'EVALUATION', 'MEMORY'],
+    repo: 'https://github.com/Lueyu/InterviewBuddy',
+    projectSlug: 'agent-interview',
+    footerNote: '全部盲测、跨厂商验证与国际公开基准数据均来自真实 PostgreSQL 16 与真实公网流式 API 实测（每臂 Token 0 独立 Nonce、跨家族异构裁判、0 降级），含 PostgreSQL JSONB 键序重排等三大生产真坑复盘。',
+    featured: true,
+    isNew: true,
+    heroMetrics: [
+      { value: '100%', label: 'BLIND 20/30轮达成', tone: 'green' },
+      { value: '85.6%', label: '热前缀缓存命中', tone: 'blue' },
+      { value: '+0ms', label: '边界同步阻塞尖峰', tone: 'coral' },
+    ],
+    visualKind: 'context-cache',
+  },
   {
     slug: 'interviewbuddy-rag-v3-ablation-and-production-architecture',
     title: '从“弱向量拖垮 BM25、精排慢到 10.4 秒”到 0.54 秒 / 97.5% 召回：一套 RAG 引擎的消融重构与生产级收口',

@@ -90,6 +90,25 @@ function RagV3HeroSchematic() {
 
 function CardSchematic({ kind }: { kind: BlogVisualKind }) {
   switch (kind) {
+    case 'context-cache':
+      return (
+        <>
+          {/* 4-Zone Prefix KV-Cache Tape + Post-Turn Async Loop */}
+          <rect x="16" y="28" width="44" height="34" rx="6" className="bv-box bv-accent-stroke" />
+          <rect x="64" y="28" width="42" height="34" rx="6" className="bv-box bv-green-stroke" />
+          <rect x="110" y="28" width="46" height="34" rx="6" className="bv-box" />
+          <rect x="160" y="28" width="44" height="34" rx="6" className="bv-box-accent" />
+          <text x="38" y="49" textAnchor="middle" className="bv-label bv-label-strong">Z0</text>
+          <text x="85" y="49" textAnchor="middle" className="bv-label bv-label-strong">Z1</text>
+          <text x="133" y="49" textAnchor="middle" className="bv-label">Z2</text>
+          <text x="182" y="49" textAnchor="middle" className="bv-label">Z3</text>
+          <path d="M182 62V84H85V66" className="bv-line-accent" strokeDasharray="3 2" />
+          <path d="M81 70L85 64L89 70" className="bv-line-accent" />
+          <rect x="108" y="75" width="54" height="16" rx="5" className="bv-box bv-green-stroke" />
+          <text x="135" y="86" textAnchor="middle" className="bv-label">ASYNC</text>
+          <text x="110" y="116" textAnchor="middle" className="bv-label">85.6% · +0ms</text>
+        </>
+      )
     case 'rag-v3':
       return (
         <>
