@@ -45,9 +45,8 @@
   --gold-soft: rgba(200, 150, 44, 0.16);
   --gold-border: rgba(200, 150, 44, 0.36);
 
-  /* Responsive layout rails (decouple wide grids from capped chat/prose corridors) */
-  --rail-chat: 960px;
-  --chat-corridor: 880px;
+  /* Responsive layout rails (single crisp vertical rail per route, capped for ultrawide) */
+  --rail-chat: 940px;
   --rail-content: 1080px;
   --rail-blog-prose: 920px;
   --rail-project: 980px;
@@ -57,8 +56,7 @@
 
 @media (min-width: 1280px) {
   :root {
-    --rail-chat: 1040px;
-    --chat-corridor: 900px;
+    --rail-chat: 1000px;
     --rail-content: 1240px;
     --rail-blog-prose: 980px;
     --rail-project: 1060px;
@@ -69,8 +67,7 @@
 
 @media (min-width: 1600px) {
   :root {
-    --rail-chat: 1120px;
-    --chat-corridor: 940px;
+    --rail-chat: 1060px;
     --rail-content: 1320px;
     --rail-blog-prose: 1040px;
     --rail-project: 1140px;
@@ -81,8 +78,7 @@
 
 @media (min-width: 2160px) {
   :root {
-    --rail-chat: 1160px;
-    --chat-corridor: 960px;
+    --rail-chat: 1080px;
     --rail-content: 1380px;
     --rail-blog-prose: 1080px;
     --rail-project: 1200px;

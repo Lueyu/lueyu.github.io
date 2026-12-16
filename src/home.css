@@ -11,21 +11,6 @@
   padding: 108px 28px 80px;
 }
 
-/* Keep conversational bubbles & metadata inside an ergonomic corridor on ultrawide displays,
-   while embedded rich cards (.project-lead-card, .project-grid-2up, .list-card) breathe across --rail-chat. */
-.home-hero-block,
-.bubble-row,
-.turn-meta-bar,
-.chat-turn > .chat-reveal > .reaction-row,
-.social-pill-row,
-.locale-slot-wrap,
-.inline-agent-wrap,
-.modern-home-footer {
-  width: 100%;
-  max-width: var(--chat-corridor);
-  margin-inline: auto;
-}
-
 .locale-slot-wrap {
   display: flex;
   justify-content: flex-start;
@@ -63,7 +48,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 6px 4px 18px;
+  padding: 6px 0 18px;
 }
 
 .hero-copy h1 {
@@ -382,7 +367,7 @@ html:not(.night) .chat-bubble-accent {
   justify-content: space-between;
   gap: 12px;
   margin-top: 10px;
-  padding: 0 4px;
+  padding: 0;
 }
 
 .turn-more-link {
