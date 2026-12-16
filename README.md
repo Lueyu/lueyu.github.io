@@ -94,13 +94,14 @@ Pushing to `master` (or manually triggering `.github/workflows/deploy-pages.yml`
 builds `dist/` once and publishes in parallel to both independent domains:
 
 - **Domestic primary**: `https://lueyu.me` (and `https://www.lueyu.me`) — Aliyun
-  Hong Kong OSS (`lueyu-me-hk`, `oss-cn-hongkong`, static website with
-  `SupportSubDir=true` + ACME DNS-01 SAN TLS).
+  ESA (Edge Security Acceleration, `SiteId: 194696918276240`, HTTP/2 + HTTP/3 +
+  Brotli + 301 Force HTTPS + ESA-managed auto-renewing ECDSA Let's Encrypt TLS)
+  in front of Aliyun Hong Kong OSS (`lueyu-me-hk`, `oss-cn-hongkong`,
+  `SupportSubDir=true`, HTTP origin).
 - **Overseas / GitHub Pages**: `https://lueyu.github.io` — GitHub Pages (no
   Custom Domain redirect, stays independently reachable).
 
-Required GitHub Actions secrets for the OSS sync and monthly TLS renewal
-(`.github/workflows/renew-oss-cert.yml`): `ALI_ACCESS_KEY_ID`,
+Required GitHub Actions secrets for the OSS sync: `ALI_ACCESS_KEY_ID`,
 `ALI_ACCESS_KEY_SECRET`.
 
 Local one-off / manual commands (reads env vars or gitignored `deploy/.ali-env`):
