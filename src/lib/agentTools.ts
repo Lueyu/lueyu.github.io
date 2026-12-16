@@ -1,7 +1,5 @@
 import { callServerTool, type ToolResult } from "./agent";
-import { buildPresetToolResult, resolvePresetVisualCard } from "./agentPresets";
 import { getProfile, HOME_SECTIONS, PROJECT_SLUGS, type HomeSectionId } from "./siteProfile";
-import { RESUME_EXPERIENCE, RESUME_HONORS, RESUME_META, RESUME_PROJECTS, RESUME_SKILLS, RESUME_SUMMARY } from "./resume";
 import { parseVisualCard, validateVisualCardGuardrail, visualCardSummary } from "./visualCards";
 
 const HOME_SECTION_IDS: readonly string[] = HOME_SECTIONS.map((section) => section.id);
@@ -176,7 +174,15 @@ async function setTheme(mode: unknown): Promise<ToolResult> {
     : { ok: false, summary: "主题切换没有生效" };
 }
 
-function readResume(section: unknown): ToolResult {
+async function readResume(section: unknown): Promise<ToolResult> {
+  const {
+    RESUME_EXPERIENCE,
+    RESUME_HONORS,
+    RESUME_META,
+    RESUME_PROJECTS,
+    RESUME_SKILLS,
+    RESUME_SUMMARY,
+  } = await import("./resume");
   const all = {
     meta: RESUME_META,
     summary: RESUME_SUMMARY,
@@ -215,8 +221,10 @@ export async function executeTool(name: string, argsJson: string, signal?: Abort
     }
     case "read_resume":
       return readResume(args.section);
-    case "get_preset_asset":
+    case "get_preset_asset": {
+      const { buildPresetToolResult } = await import("./agentPresets");
       return buildPresetToolResult(args.asset_id);
+    }
     case "open_section":
       return openSection(typeof args.section === "string" ? args.section : "");
     case "open_project":
@@ -228,11 +236,15 @@ export async function executeTool(name: string, argsJson: string, signal?: Abort
     case "open_wechat":
       return openWechatModal();
     case "show_visual_card": {
-      const presetCard = resolvePresetVisualCard(args.preset, {
-        title: typeof args.title === "string" ? args.title : undefined,
-        kicker: typeof args.kicker === "string" ? args.kicker : undefined,
-        footnote: typeof args.footnote === "string" ? args.footnote : undefined,
-      });
+      let presetCard = null;
+      if (typeof args.preset === "string" && args.preset.trim()) {
+        const { resolvePresetVisualCard } = await import("./agentPresets");
+        presetCard = resolvePresetVisualCard(args.preset, {
+          title: typeof args.title === "string" ? args.title : undefined,
+          kicker: typeof args.kicker === "string" ? args.kicker : undefined,
+          footnote: typeof args.footnote === "string" ? args.footnote : undefined,
+        });
+      }
       const card = presetCard ?? parseVisualCard(args);
       if (!card) return { ok: false, summary: "视觉卡片参数不完整" };
       const guard = validateVisualCardGuardrail(card);

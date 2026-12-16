@@ -1,0 +1,64 @@
+/* Fullscreen image lightbox. Loaded lazily alongside Lightbox.tsx. */
+
+.px-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(13, 21, 30, 0.92);
+  backdrop-filter: blur(8px);
+  cursor: zoom-out;
+}
+
+.px-lightbox-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: min(1240px, 92vw);
+}
+
+.px-lightbox-inner img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 84vh;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 236, 222, 0.2);
+  background: #18202c;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+}
+
+.px-lightbox-inner p {
+  margin: 0;
+  color: #f3ecde;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.px-lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 236, 222, 0.25);
+  background: rgba(24, 32, 44, 0.9);
+  color: #f3ecde;
+  cursor: pointer;
+  font-size: 24px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.px-lightbox-close:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fffdf9;
+}

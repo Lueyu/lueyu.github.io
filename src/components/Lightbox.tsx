@@ -1,4 +1,5 @@
 import { useEffect } from "react"
+import "../lightbox.css"
 
 interface LightboxProps {
   src: string

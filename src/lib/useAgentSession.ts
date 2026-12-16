@@ -12,12 +12,28 @@ import {
 } from "./agent";
 import { runAgentTurn, type AgentPhase, type TurnTelemetry } from "./agentRuntime";
 import { formatToolCall, registerFormLauncher, toolKind } from "./agentTools";
-import { resolvePresetVisualCard } from "./agentPresets";
 import { formatFriendlyToolTitle } from "./chatRichText";
 import { findHackPromptByText, rollNextHackPrompt } from "./hackPrompts";
 import { getLocale, type Locale } from "./locale";
 import { resolvePageContext } from "./pageContext";
 import { parseVisualCard, type VisualCardSpec } from "./visualCards";
+
+type PresetCardResolver = typeof import("./agentPresets").resolvePresetVisualCard;
+let cachedPresetResolver: PresetCardResolver | null = null;
+let presetLoadInFlight = false;
+
+function ensurePresetsLoaded() {
+  if (cachedPresetResolver || presetLoadInFlight) return;
+  presetLoadInFlight = true;
+  void import("./agentPresets")
+    .then((mod) => {
+      cachedPresetResolver = mod.resolvePresetVisualCard;
+      update({ wire: state.wire });
+    })
+    .catch(() => {
+      presetLoadInFlight = false;
+    });
+}
 
 export interface AgentNote {
   id: string;
@@ -178,9 +194,13 @@ export function deriveAgentItems(wire: WireMessage[], isRunning: boolean): Agent
         if (call.name === "get_preset_asset" && state !== "fail") {
           try {
             const parsedArgs = JSON.parse(call.arguments || "{}") as Record<string, unknown>;
-            const card = resolvePresetVisualCard(parsedArgs.asset_id);
-            if (card) {
-              items.push({ key: `c${index}-${call.id}`, kind: "card", card });
+            if (!cachedPresetResolver) {
+              ensurePresetsLoaded();
+            } else {
+              const card = cachedPresetResolver(parsedArgs.asset_id);
+              if (card) {
+                items.push({ key: `c${index}-${call.id}`, kind: "card", card });
+              }
             }
           } catch {
             // Ignore malformed args
@@ -189,12 +209,20 @@ export function deriveAgentItems(wire: WireMessage[], isRunning: boolean): Agent
           let card: VisualCardSpec | null = null;
           try {
             const parsedArgs = JSON.parse(call.arguments || "{}") as Record<string, unknown>;
-            card =
-              resolvePresetVisualCard(parsedArgs.preset, {
-                title: typeof parsedArgs.title === "string" ? parsedArgs.title : undefined,
-                kicker: typeof parsedArgs.kicker === "string" ? parsedArgs.kicker : undefined,
-                footnote: typeof parsedArgs.footnote === "string" ? parsedArgs.footnote : undefined,
-              }) ?? parseVisualCard(parsedArgs);
+            if (typeof parsedArgs.preset === "string" && parsedArgs.preset.trim()) {
+              if (!cachedPresetResolver) {
+                ensurePresetsLoaded();
+              } else {
+                card = cachedPresetResolver(parsedArgs.preset, {
+                  title: typeof parsedArgs.title === "string" ? parsedArgs.title : undefined,
+                  kicker: typeof parsedArgs.kicker === "string" ? parsedArgs.kicker : undefined,
+                  footnote: typeof parsedArgs.footnote === "string" ? parsedArgs.footnote : undefined,
+                });
+              }
+            }
+            if (!card) {
+              card = parseVisualCard(parsedArgs);
+            }
           } catch {
             card = parseVisualCard(call.arguments);
           }
@@ -366,6 +394,7 @@ function shiftIndexMap<T>(map: Map<number, T>, droppedCount: number) {
 export async function askAgent(question: string, options?: { hackBadge?: string }): Promise<void> {
   const trimmed = question.trim();
   if (!trimmed || state.isSending) return;
+  ensurePresetsLoaded();
 
   const base = state.wire;
   const controller = new AbortController();

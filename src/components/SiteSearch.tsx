@@ -18,7 +18,7 @@ function isEditable(target: EventTarget | null): boolean {
   ))
 }
 
-export default function SiteSearch() {
+export default function SiteSearch({ autoOpenOnMount = false }: { autoOpenOnMount?: boolean }) {
   const navigate = useNavigate()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -66,11 +66,14 @@ export default function SiteSearch() {
     }
     window.addEventListener('lueyu:open-search', openSearch)
     window.addEventListener('keydown', onKeyDown)
+    if (autoOpenOnMount) {
+      openSearch()
+    }
     return () => {
       window.removeEventListener('lueyu:open-search', openSearch)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [])
+  }, [autoOpenOnMount])
 
   useEffect(() => {
     if (!isOpen) return

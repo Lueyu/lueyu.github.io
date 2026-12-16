@@ -1,4 +1,4 @@
-const CACHE_VERSION = "lueyu-site-v10";
+const CACHE_VERSION = "lueyu-site-v11";
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
@@ -26,7 +26,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirstDocument(request, PAGE_CACHE));
     return;
   }
-  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/fonts/")) {
+  if (
+    url.pathname.startsWith("/assets/") ||
+    url.pathname.startsWith("/fonts/") ||
+    url.pathname.startsWith("/images/")
+  ) {
     event.respondWith(cacheFirst(request, ASSET_CACHE));
   }
 });

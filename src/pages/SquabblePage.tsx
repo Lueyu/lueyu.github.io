@@ -38,28 +38,28 @@ const screenshots = [
   {
     num: '01',
     route: 'squabble.app/dashboard',
-    image: '/images/squabble/dashboard.png',
+    image: '/images/squabble/dashboard.webp',
     title: '持仓总览',
     description: '美/港/A 股持仓、现金、盈亏与净值曲线一屏掌握，内置多币种折算。',
   },
   {
     num: '02',
     route: 'squabble.app/today',
-    image: '/images/squabble/daily-analysis.png',
+    image: '/images/squabble/daily-analysis.webp',
     title: '今日研究与讨论',
     description: '研究团队每日讨论：公开步骤与工具结果可展开，按日期与来源归档。',
   },
   {
     num: '03',
     route: 'squabble.app/reports',
-    image: '/images/squabble/deep-report.png',
+    image: '/images/squabble/deep-report.webp',
     title: '14 节深度研报',
     description: '多空辩论、批评者审视与风控硬门沉淀为 14 节报告，输掉的论点原文保留。',
   },
   {
     num: '04',
     route: 'squabble.app/paper',
-    image: '/images/squabble/paper-trading.png',
+    image: '/images/squabble/paper-trading.webp',
     title: 'AI 模拟盘',
     description: '策略经人工确认后自动模拟成交，支持 MCP 代理下单与多渠道通知。',
   },
@@ -180,7 +180,7 @@ export default function SquabblePage() {
                   aria-label={`放大查看 ${screen.title} 截图`}
                   title="点击放大"
                 >
-                  <img src={screen.image} alt={`${screen.title}工作台截图`} loading="lazy" />
+                  <img src={screen.image} alt={`${screen.title}工作台截图`} loading="lazy"  decoding="async" />
                 </button>
                 <figcaption className="ed-shot-cap">
                   <div className="ed-shot-cap-top">

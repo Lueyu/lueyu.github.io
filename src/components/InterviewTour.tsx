@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { TOUR_STOPS } from "../lib/tourStops"
+import "../interview-tour.css"
 
 interface InterviewTourProps {
   onClose: () => void

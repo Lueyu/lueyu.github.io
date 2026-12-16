@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import {
   askAgent,
   clearAgentHistory,
@@ -21,8 +21,9 @@ import { useLocale } from "../lib/locale";
 import { getSiteCopy } from "../lib/siteCopy";
 import { getRouteAgentProfile, type ContextualChip } from "../lib/pageContext";
 import { groupAgentPanelItems } from "../lib/chatRichText";
-import AgentVisualCard from "./AgentVisualCard";
 import { FriendlyToolTrace, RichMessageText, ToolTraceGroup, TurnTelemetryMeta } from "./ChatMessageBody";
+
+const AgentVisualCard = lazy(() => import("./AgentVisualCard"));
 
 export default function InlineAgentThread() {
   const session = useAgentSession();
@@ -132,13 +133,15 @@ export default function InlineAgentThread() {
             if (item.kind === "card") {
               return (
                 <div className="bubble-live-pop" key={item.key}>
-                  <AgentVisualCard
-                    card={item.card}
-                    onHackAgain={() => rollHackIntoComposer(locale)}
-                    onCustomHack={enterCustomHackMode}
-                    onInspectGuardrails={() => inspectGuardrailsSource(locale)}
-                    isSending={session.isSending}
-                  />
+                  <Suspense fallback={null}>
+                    <AgentVisualCard
+                      card={item.card}
+                      onHackAgain={() => rollHackIntoComposer(locale)}
+                      onCustomHack={enterCustomHackMode}
+                      onInspectGuardrails={() => inspectGuardrailsSource(locale)}
+                      isSending={session.isSending}
+                    />
+                  </Suspense>
                 </div>
               );
             }

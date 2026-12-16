@@ -1,11 +1,16 @@
 import '../aidr-architecture.css'
 import { useNight } from './ThemeToggle'
-import desktopDark from '../assets/aidr-architecture/desktop-dark.svg?raw'
-import desktopLight from '../assets/aidr-architecture/desktop-light.svg?raw'
-import mobileDark from '../assets/aidr-architecture/mobile-dark.svg?raw'
-import mobileLight from '../assets/aidr-architecture/mobile-light.svg?raw'
+import { useLazyRawSvg, useMediaQuery, type SvgVariantKey, type SvgVariantLoaders } from './ResponsiveSvgFigure'
 
-const description = 'AIDR 架构：Agent 的真实工具调用进入 AIDR Core，自动推导保护组；保护组交给可插拔备份引擎，原子恢复 Agent 与数据。行为轨迹同时进入观测与风险分级链路。'
+const description =
+  'AIDR 架构：Agent 的真实工具调用进入 AIDR Core，自动推导保护组；保护组交给可插拔备份引擎，原子恢复 Agent 与数据。行为轨迹同时进入观测与风险分级链路。'
+
+const AIDR_LOADERS: SvgVariantLoaders = {
+  desktopDark: () => import('../assets/aidr-architecture/desktop-dark.svg?raw'),
+  desktopLight: () => import('../assets/aidr-architecture/desktop-light.svg?raw'),
+  mobileDark: () => import('../assets/aidr-architecture/mobile-dark.svg?raw'),
+  mobileLight: () => import('../assets/aidr-architecture/mobile-light.svg?raw'),
+}
 
 function Flow({ mobile }: { mobile: boolean }) {
   return (
@@ -31,15 +36,34 @@ function Flow({ mobile }: { mobile: boolean }) {
 
 export default function AidrPixelMap() {
   const isNight = useNight()
+  const isMobile = useMediaQuery('(max-width: 1099px) and (pointer: coarse) and (any-hover: none)')
+  const variantKey: SvgVariantKey = isMobile
+    ? isNight
+      ? 'mobileDark'
+      : 'mobileLight'
+    : isNight
+      ? 'desktopDark'
+      : 'desktopLight'
+
+  const activeSvg = useLazyRawSvg(`aidr-arch:${variantKey}`, AIDR_LOADERS[variantKey])
 
   return (
     <section className="ad-architecture" tabIndex={0} aria-label="AIDR 原理架构图">
       <div className="ad-architecture-figure" role="img" aria-label={description}>
-        {/* Inline the trusted Figma SVGs so their text uses this site's Pixelify and Noto fonts. */}
-        <div className="ad-architecture-desktop" aria-hidden="true" dangerouslySetInnerHTML={{ __html: isNight ? desktopDark : desktopLight }} />
-        <div className="ad-architecture-mobile" aria-hidden="true" dangerouslySetInnerHTML={{ __html: isNight ? mobileDark : mobileLight }} />
-        <Flow mobile={false} />
-        <Flow mobile />
+        {activeSvg ? (
+          <div
+            className={isMobile ? 'ad-architecture-mobile' : 'ad-architecture-desktop'}
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: activeSvg }}
+          />
+        ) : (
+          <div
+            className={isMobile ? 'ad-architecture-mobile' : 'ad-architecture-desktop'}
+            style={{ aspectRatio: isMobile ? '440 / 1800' : '1600 / 900' }}
+            aria-hidden="true"
+          />
+        )}
+        <Flow mobile={isMobile} />
       </div>
     </section>
   )

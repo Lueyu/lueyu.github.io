@@ -21,7 +21,7 @@ export default function RebuildingSquabbleDaily() {
 = 当前持仓数量 × 当日历史价格 × 当日汇率`}</BpCode>
         <p>所以实现把三条曲线明确分开：当前资产估值、历史价格参考、实际记录的账户曲线。缺少价格或汇率时保留缺口与数据覆盖范围，不做回填。加载上缓存优先：先渲染已保存的持仓，行情与历史数据在后台补齐，慢请求不阻塞首屏。</p>
         <BpFigure
-          src={`${IMG}/home.png`}
+          src={`${IMG}/home.webp`}
           caption="首页按账户组织：总览净值曲线、实盘持仓与各模拟账户；估值、历史参考与实际记录三条曲线语义分离，缺口保留不回填。"
           alt="Squabble 首页截图：全部账户净值曲线、实盘持仓与三个模拟账户卡片"
         />
@@ -42,7 +42,7 @@ export default function RebuildingSquabbleDaily() {
       <BpSection number="03" title="研究室：版本化技能与过程可见性">
         <p>研究室是一个稳定的聊天工作区：会话与策略库在侧栏，中间是连续对话，原来散落在页面上的能力入口收进输入框的 slash 菜单。</p>
         <BpFigure
-          src={`${IMG}/research-slash.png`}
+          src={`${IMG}/research-slash.webp`}
           caption="能力入口收进 slash 菜单：/strategy 策略访谈与九个金融研究技能，每个技能带固定版本进入请求。"
           alt="Squabble 研究室 slash 菜单截图：策略访谈、财报解读、同业对比、估值区间、挑战假设、资料精读、公告解读、个股复盘、账户复盘、行业研究"
         />
@@ -59,7 +59,7 @@ export default function RebuildingSquabbleDaily() {
       <BpSection number="05" title="数据中心：来源关系与删除语义">
         <p>资料在数据中心里是一等公民：原件、提取文本、版本、更新时间与同步结果各自独立，支持页面、网站、文本、HTML、JSON、RSS、PPTX 和图片。存储直接用 PostgreSQL——这一轮没有引入向量数据库，先把保存、检索和来源关系做扎实。诚实边界同样明确：图片当前没有 OCR，就不会把“上传成功”显示成“已经读懂图片”；保存了一个网址，也不能证明正文采集已接通。金融数据源与资料放在同一个工作区，各来源展示实际支持的能力，日终数据保留自己的时间语义。</p>
         <BpFigure
-          src={`${IMG}/data-library.png`}
+          src={`${IMG}/data-library.webp`}
           caption="资料在数据中心是一等公民：原件、版本、来源与提取状态独立管理，来源关系沿报告与记忆继续传递。"
           alt="Squabble 数据中心资料库截图：资料列表与版本、原始网址、提取状态详情"
         />

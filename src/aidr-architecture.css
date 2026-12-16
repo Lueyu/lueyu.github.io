@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/pixelify-sans-latin.woff2') format('woff2');
+}
+
 .ad-architecture {
   --arch-green: #376821;
   --arch-red: #b63d30;
@@ -38,16 +46,12 @@
   pointer-events: none;
 }
 
-.ad-architecture-motion:last-child { display: none; }
-
 /* Browser zoom changes viewport width, not the available input devices.
    Only small touch-only devices use the portrait diagram. */
 @media (max-width: 1099px) and (pointer: coarse) and (any-hover: none) {
   .ad-architecture-figure { width: min(100%, 520px); }
   .ad-architecture-desktop { display: none; }
   .ad-architecture-mobile { display: block; }
-  .ad-architecture-motion:nth-last-child(2) { display: none; }
-  .ad-architecture-motion:last-child { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) {

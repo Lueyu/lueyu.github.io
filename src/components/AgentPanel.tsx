@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { useLocation } from "react-router";
 import {
   askAgent,
@@ -23,9 +23,10 @@ import { useLocale } from "../lib/locale";
 import { getSiteCopy } from "../lib/siteCopy";
 import { getRouteAgentProfile, type ContextualChip } from "../lib/pageContext";
 import { groupAgentPanelItems } from "../lib/chatRichText";
-import AgentVisualCard from "./AgentVisualCard";
 import { FriendlyToolTrace, RichMessageText, ToolTraceGroup, TurnTelemetryMeta } from "./ChatMessageBody";
 import "../agent-drawer.css";
+
+const AgentVisualCard = lazy(() => import("./AgentVisualCard"));
 
 export default function AgentPanel() {
   const session = useAgentSession();
@@ -153,7 +154,7 @@ export default function AgentPanel() {
       >
         <header className="agent-drawer-head">
           <div className="agent-drawer-identity">
-            <img src="/images/avatar.png" alt="Lueyu Agent" width={32} height={32} />
+            <img src="/images/avatar.webp" alt="Lueyu Agent" width={32} height={32} decoding="async" />
             <div>
               <strong>Lueyu&apos;s Agent</strong>
               <span>
@@ -244,14 +245,15 @@ export default function AgentPanel() {
             }
             if (item.kind === "card") {
               return (
-                <AgentVisualCard
-                  card={item.card}
-                  key={item.key}
-                  onHackAgain={() => rollHackIntoComposer(locale)}
-                  onCustomHack={enterCustomHackMode}
-                  onInspectGuardrails={() => inspectGuardrailsSource(locale)}
-                  isSending={session.isSending}
-                />
+                <Suspense fallback={null} key={item.key}>
+                  <AgentVisualCard
+                    card={item.card}
+                    onHackAgain={() => rollHackIntoComposer(locale)}
+                    onCustomHack={enterCustomHackMode}
+                    onInspectGuardrails={() => inspectGuardrailsSource(locale)}
+                    isSending={session.isSending}
+                  />
+                </Suspense>
               );
             }
             const shownText = renderAgentBubbleText(item, session.typing);

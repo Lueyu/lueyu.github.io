@@ -171,7 +171,7 @@ export default function CareerPilotRsiFlywheel() {
           这三轮夜间结果随后自动同步到了本站的 <Link to="/evolution">/evolution 自进化日志</Link>（下方为 2026 年 12 月 5 日上线后的实机截图）：
         </p>
         <BpFigure
-          src={`${IMG}/live-evolution.png`}
+          src={`${IMG}/live-evolution.webp`}
           alt="个人站 /evolution 页面实机截图，展示 3 轮 RSI KEEP 指标对比与 ¥0.35 门禁花费"
           caption="2026.12.05 实机截图：个人站 /evolution 页面记录的三轮夜间 RSI 真模型门禁结果与前后指标对比。"
         />

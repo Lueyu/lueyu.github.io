@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { BLOG_POSTS, getBlogPost } from '../lib/blogPosts'
 import { useLocale } from '../lib/locale'
@@ -8,57 +9,49 @@ import {
   DetailTopMeta,
 } from '../components/DetailPrimitives'
 import BlogBadges from '../components/BlogBadges'
-import SquabbleDebateToSilence from '../components/blog/SquabbleDebateToSilence'
-import RebuildingSquabbleDaily from '../components/blog/RebuildingSquabbleDaily'
-import ZeroBackdoorsAidrK8s from '../components/blog/ZeroBackdoorsAidrK8s'
-import CareerPilotStreamingPolish from '../components/blog/CareerPilotStreamingPolish'
-import CareerPilotAutoRouting from '../components/blog/CareerPilotAutoRouting'
-import CareerPilotAgentWorkspace from '../components/blog/CareerPilotAgentWorkspace'
-import CareerPilotProductRedesign from '../components/blog/CareerPilotProductRedesign'
-import CareerPilotWhyNoLangchain from '../components/blog/CareerPilotWhyNoLangchain'
-import CareerPilotHybridRagV2 from '../components/blog/CareerPilotHybridRagV2'
-import CareerPilotBoundedReactHitl from '../components/blog/CareerPilotBoundedReactHitl'
-import CareerPilotHybridRoutingWorkflow from '../components/blog/CareerPilotHybridRoutingWorkflow'
-import CareerPilotThreeTierMemory from '../components/blog/CareerPilotThreeTierMemory'
-import CareerPilotLlmJudgeCalibration from '../components/blog/CareerPilotLlmJudgeCalibration'
-import CareerPilotTokenEconomics from '../components/blog/CareerPilotTokenEconomics'
-import CareerPilotOtelObservability from '../components/blog/CareerPilotOtelObservability'
-import CareerPilotReliabilitySecurity from '../components/blog/CareerPilotReliabilitySecurity'
-import CareerPilotRsiFlywheel from '../components/blog/CareerPilotRsiFlywheel'
-import CareerPilotChat19Postmortem from '../components/blog/CareerPilotChat19Postmortem'
-import InterviewBuddyRagV3 from '../components/blog/InterviewBuddyRagV3'
-import AidrTraceDatasetEval from '../components/blog/AidrTraceDatasetEval'
-import SquabbleFinancialRag from '../components/blog/SquabbleFinancialRag'
 import '../editorial-detail.css'
 
-const POST_BODIES: Record<string, React.ComponentType> = {
-  'interviewbuddy-rag-v3-ablation-and-production-architecture': InterviewBuddyRagV3,
-  'aidr-trace-dataset-11-rules-and-small-model-eval': AidrTraceDatasetEval,
-  'careerpilot-chat19-harness-postmortem': CareerPilotChat19Postmortem,
-  'careerpilot-otel-genai-observability-and-dev-lens': CareerPilotOtelObservability,
-  'careerpilot-token-economics-prefix-cache-ttft': CareerPilotTokenEconomics,
-  'careerpilot-three-tier-memory-and-long-context': CareerPilotThreeTierMemory,
-  'careerpilot-hybrid-routing-and-semantic-workflow': CareerPilotHybridRoutingWorkflow,
-  'careerpilot-bounded-react-hitl-trajectory': CareerPilotBoundedReactHitl,
-  'careerpilot-rsi-self-improvement-flywheel': CareerPilotRsiFlywheel,
-  'careerpilot-why-no-langchain-agent-harness': CareerPilotWhyNoLangchain,
-  'careerpilot-industrial-hybrid-rag-v2': CareerPilotHybridRagV2,
-  'careerpilot-reliability-outbox-and-security-defense': CareerPilotReliabilitySecurity,
-  'careerpilot-llm-as-a-judge-calibration': CareerPilotLlmJudgeCalibration,
-  'careerpilot-product-redesign': CareerPilotProductRedesign,
-  'careerpilot-agent-workspace': CareerPilotAgentWorkspace,
-  'careerpilot-auto-routing': CareerPilotAutoRouting,
-  'squabble-financial-rag': SquabbleFinancialRag,
-  'careerpilot-streaming-polish': CareerPilotStreamingPolish,
-  'squabble-from-debate-to-silence': SquabbleDebateToSilence,
-  'rebuilding-squabble-for-daily-use': RebuildingSquabbleDaily,
-  'zero-backdoors-aidr-on-kubernetes': ZeroBackdoorsAidrK8s,
+const POST_BODIES: Record<string, LazyExoticComponent<ComponentType>> = {
+  'interviewbuddy-rag-v3-ablation-and-production-architecture': lazy(() => import('../components/blog/InterviewBuddyRagV3')),
+  'aidr-trace-dataset-11-rules-and-small-model-eval': lazy(() => import('../components/blog/AidrTraceDatasetEval')),
+  'careerpilot-chat19-harness-postmortem': lazy(() => import('../components/blog/CareerPilotChat19Postmortem')),
+  'careerpilot-otel-genai-observability-and-dev-lens': lazy(() => import('../components/blog/CareerPilotOtelObservability')),
+  'careerpilot-token-economics-prefix-cache-ttft': lazy(() => import('../components/blog/CareerPilotTokenEconomics')),
+  'careerpilot-three-tier-memory-and-long-context': lazy(() => import('../components/blog/CareerPilotThreeTierMemory')),
+  'careerpilot-hybrid-routing-and-semantic-workflow': lazy(() => import('../components/blog/CareerPilotHybridRoutingWorkflow')),
+  'careerpilot-bounded-react-hitl-trajectory': lazy(() => import('../components/blog/CareerPilotBoundedReactHitl')),
+  'careerpilot-rsi-self-improvement-flywheel': lazy(() => import('../components/blog/CareerPilotRsiFlywheel')),
+  'careerpilot-why-no-langchain-agent-harness': lazy(() => import('../components/blog/CareerPilotWhyNoLangchain')),
+  'careerpilot-industrial-hybrid-rag-v2': lazy(() => import('../components/blog/CareerPilotHybridRagV2')),
+  'careerpilot-reliability-outbox-and-security-defense': lazy(() => import('../components/blog/CareerPilotReliabilitySecurity')),
+  'careerpilot-llm-as-a-judge-calibration': lazy(() => import('../components/blog/CareerPilotLlmJudgeCalibration')),
+  'careerpilot-product-redesign': lazy(() => import('../components/blog/CareerPilotProductRedesign')),
+  'careerpilot-agent-workspace': lazy(() => import('../components/blog/CareerPilotAgentWorkspace')),
+  'careerpilot-auto-routing': lazy(() => import('../components/blog/CareerPilotAutoRouting')),
+  'squabble-financial-rag': lazy(() => import('../components/blog/SquabbleFinancialRag')),
+  'careerpilot-streaming-polish': lazy(() => import('../components/blog/CareerPilotStreamingPolish')),
+  'squabble-from-debate-to-silence': lazy(() => import('../components/blog/SquabbleDebateToSilence')),
+  'rebuilding-squabble-for-daily-use': lazy(() => import('../components/blog/RebuildingSquabbleDaily')),
+  'zero-backdoors-aidr-on-kubernetes': lazy(() => import('../components/blog/ZeroBackdoorsAidrK8s')),
 }
 
 const PROJECT_LABELS: Record<string, string> = {
   'agent-interview': 'InterviewBuddy',
   aidr: 'AIDR',
   squabble: 'Squabble',
+}
+
+function BlogBodySkeleton() {
+  return (
+    <div className="bp-body-skeleton" aria-busy="true" aria-label="正在加载文章正文">
+      <div className="bp-skel-line is-wide" />
+      <div className="bp-skel-line" />
+      <div className="bp-skel-line is-short" />
+      <div className="bp-skel-block" />
+      <div className="bp-skel-line" />
+      <div className="bp-skel-line is-short" />
+    </div>
+  )
 }
 
 export default function BlogPostPage() {
@@ -141,7 +134,9 @@ export default function BlogPostPage() {
           <p>{post.description}</p>
         </section>
 
-        <Body />
+        <Suspense fallback={<BlogBodySkeleton />}>
+          <Body />
+        </Suspense>
 
         <section className="ed-stack-section" aria-label="文章标签与边界说明">
           <div className="ed-pills">

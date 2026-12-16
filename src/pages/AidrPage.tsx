@@ -34,12 +34,12 @@ const pipelineSteps: PipelineStep[] = [
 ]
 
 const shots = [
-  ['/images/aidr/02-discovery.png', '发现面 · Discovery', '13 个 Agent 自动发现、资产元数据与 OTel 工作台'],
-  ['/images/aidr/03-protection-groups.png', '保护组 · Protection Groups', '按爆炸半径自动收敛的三个保护组与备份策略'],
-  ['/images/aidr/04-analysis.png', '行为分析 · Analysis', '122 条真实轨迹、2113 个 Span 与风险等级判定'],
-  ['/images/aidr/05-restore.png', '原子恢复 · Restore', '恢复点时间线、一致性快照与爆炸半径确认'],
-  ['/images/aidr/07-detection-policy.png', '检测策略 · Policy', '可插拔规则链把工具调用实时映射为风险等级'],
-  ['/images/aidr/06-system.png', '系统面板 · System', '五个核心领域服务的健康度、部署环境与资源用量'],
+  ['/images/aidr/02-discovery.webp', '发现面 · Discovery', '13 个 Agent 自动发现、资产元数据与 OTel 工作台'],
+  ['/images/aidr/03-protection-groups.webp', '保护组 · Protection Groups', '按爆炸半径自动收敛的三个保护组与备份策略'],
+  ['/images/aidr/04-analysis.webp', '行为分析 · Analysis', '122 条真实轨迹、2113 个 Span 与风险等级判定'],
+  ['/images/aidr/05-restore.webp', '原子恢复 · Restore', '恢复点时间线、一致性快照与爆炸半径确认'],
+  ['/images/aidr/07-detection-policy.webp', '检测策略 · Policy', '可插拔规则链把工具调用实时映射为风险等级'],
+  ['/images/aidr/06-system.webp', '系统面板 · System', '五个核心领域服务的健康度、部署环境与资源用量'],
 ]
 
 const riskSteps = [
@@ -195,7 +195,7 @@ export default function AidrPage() {
                   aria-label={`放大查看 ${title} 截图`}
                   title="点击放大"
                 >
-                  <img src={src} alt={`${title}界面截图`} loading="lazy" />
+                  <img src={src} alt={`${title}界面截图`} loading="lazy"  decoding="async" />
                 </button>
                 <figcaption className="ed-shot-cap">
                   <strong>{title}</strong>

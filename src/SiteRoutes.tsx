@@ -1,18 +1,57 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, useNavigate } from 'react-router'
 import App from './App'
-import AgentPanel from './components/AgentPanel'
-import PageLens from './components/PageLens'
 import RouteErrorBoundary, { clearChunkReloadFlag } from './components/RouteErrorBoundary'
-import InterviewTour from './components/InterviewTour'
 import SiteHeader from './components/SiteHeader'
-import SiteSearch from './components/SiteSearch'
 import { registerRouter } from './lib/agentTools'
+import { useAgentSession } from './lib/useAgentSession'
+
+const AgentPanel = lazy(() => import('./components/AgentPanel'))
+const PageLens = lazy(() => import('./components/PageLens'))
+const InterviewTour = lazy(() => import('./components/InterviewTour'))
+const SiteSearch = lazy(() => import('./components/SiteSearch'))
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(
+      target.closest(
+        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]',
+      ),
+    )
+  )
+}
 
 function RouteFrame() {
   const { pathname, hash, key } = useLocation()
+  const session = useAgentSession()
   const [showTour, setShowTour] = useState(false)
+  const [agentMounted, setAgentMounted] = useState(() => session.drawerOpen)
+  const [searchMounted, setSearchMounted] = useState(false)
   const routerNavigate = useNavigate()
+
+  useEffect(() => {
+    if (session.drawerOpen) setAgentMounted(true)
+  }, [session.drawerOpen])
+
+  useEffect(() => {
+    if (searchMounted) return
+    const triggerSearch = () => setSearchMounted(true)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat || isEditableTarget(event.target)) return
+      const slash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+      const commandK = event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+      if (!slash && !commandK) return
+      event.preventDefault()
+      setSearchMounted(true)
+    }
+    window.addEventListener('lueyu:open-search', triggerSearch)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('lueyu:open-search', triggerSearch)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [searchMounted])
 
   useLayoutEffect(() => {
     clearChunkReloadFlag()
@@ -39,16 +78,30 @@ function RouteFrame() {
     <>
       <SiteHeader />
       <Outlet />
-      <SiteSearch />
-      <AgentPanel />
-      {pathname !== '/' && <PageLens />}
+      {searchMounted && (
+        <Suspense fallback={null}>
+          <SiteSearch autoOpenOnMount />
+        </Suspense>
+      )}
+      {agentMounted && (
+        <Suspense fallback={null}>
+          <AgentPanel />
+        </Suspense>
+      )}
+      {pathname !== '/' && (
+        <Suspense fallback={null}>
+          <PageLens />
+        </Suspense>
+      )}
       {showTour && (
-        <InterviewTour
-          onClose={() => setShowTour(false)}
-          navigate={async (to) => {
-            await routerNavigate(to)
-          }}
-        />
+        <Suspense fallback={null}>
+          <InterviewTour
+            onClose={() => setShowTour(false)}
+            navigate={async (to) => {
+              await routerNavigate(to)
+            }}
+          />
+        </Suspense>
       )}
     </>
   )

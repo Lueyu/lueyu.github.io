@@ -166,10 +166,12 @@ export default function App() {
               >
                 <img
                   className="hero-sticker-img"
-                  src="/images/hero-sticker.png"
+                  src="/images/hero-sticker.webp"
                   alt={copy.hero.stickerAlt}
                   width={144}
                   height={144}
+                  fetchPriority="high"
+                  decoding="async"
                 />
               </button>
             </header>

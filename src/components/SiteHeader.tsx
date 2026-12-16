@@ -55,7 +55,7 @@ export default function SiteHeader() {
             aria-label={copy.nav.homeAria}
             title={copy.nav.homeAria}
           >
-            <img src="/images/avatar.png" alt="Lueyu" width={30} height={30} />
+            <img src="/images/avatar.webp" alt="Lueyu" width={30} height={30} decoding="async" />
           </Link>
           <Link
             className="pill-nav-link"

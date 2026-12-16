@@ -103,13 +103,13 @@ if reasoning:
           <li><strong>打字机光标</strong>：流式中的文本末尾加一个 CSS 动画的光标，用户一眼就知道“还在吐字”。</li>
         </ul>
         <BpFigure
-          src={`${IMG}/generating.png`}
+          src={`${IMG}/generating.webp`}
           caption="生成中：思考中…（1421 字 · 实时增长）面板 + 跳动圆点 + 内容流式 + 打字机光标，标题行显示「生成中」高亮。"
           alt="InterviewBuddy 学习聊天生成中界面：思考面板、流式正文与打字机光标"
         />
         <p>思考过程本身也做了“清晰化”处理：一个新的 <code>ThinkingPanel</code> 组件，自动滚底、显示字数与已用时长的实时计数、摘要可点击折叠；正文一旦开始出现，思考面板自动收起，避免抢占注意力：</p>
         <BpFigure
-          src={`${IMG}/completed.png`}
+          src={`${IMG}/completed.webp`}
           caption="完成态：思考面板自动折叠，正文以完整 Markdown（含代码块高亮）渲染，标题行「已保存」。"
           alt="InterviewBuddy 学习聊天完成态：完整 Markdown 渲染与思考面板收起"
         />
@@ -122,7 +122,7 @@ if reasoning:
         <p>学习聊天里每个回答下面有“整理这条回复”——把对话沉淀成笔记。用户点了之后 30–60 秒没有任何反馈，看起来像卡死。真相：笔记生成是后台任务（入队只要 0.16 秒，生成要 30–60 秒），但主界面只在“整理成卡片”那条路径上有状态提示，普通整理路径点击后什么都不显示。</p>
         <p>修复：点击后按钮立即变「整理中…」；输入区上方出现状态行——进行中显示跳动点 +「正在整理笔记…（已冻结 N 条消息）」；失败显示「整理失败」+ 具体原因 + 重试按钮；成功出现「笔记已收录这条回复 / 打开笔记」。</p>
         <BpFigure
-          src={`${IMG}/note-succeeded.png`}
+          src={`${IMG}/note-succeeded.webp`}
           caption="整理笔记完成态：按钮复原，「笔记已收录这条回复 · 打开笔记 · 对照原聊」出现。"
           alt="InterviewBuddy 整理笔记成功后的消息桥"
           narrow

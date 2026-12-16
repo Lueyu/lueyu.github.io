@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AgentError, requestLensExplain } from "../lib/agent";
 import { useLocale } from "../lib/locale";
+import "../page-lens.css";
 
 interface LensPopoverState {
   x: number;

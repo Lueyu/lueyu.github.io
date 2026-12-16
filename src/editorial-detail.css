@@ -2043,6 +2043,39 @@ html.night,
   z-index: 260 !important;
 }
 
+.bp-body-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 0 24px;
+}
+
+.bp-skel-line,
+.bp-skel-block {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.bp-skel-line {
+  height: 16px;
+  width: 92%;
+}
+
+.bp-skel-line.is-wide {
+  width: 100%;
+  height: 24px;
+}
+
+.bp-skel-line.is-short {
+  width: 68%;
+}
+
+.bp-skel-block {
+  height: 180px;
+  width: 100%;
+  margin: 8px 0;
+}
+
 /* Fluid wide-screen editorial reading typography */
 @media (min-width: 1280px) {
   .bp-article {

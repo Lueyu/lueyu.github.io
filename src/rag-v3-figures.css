@@ -86,6 +86,17 @@
   height: auto;
 }
 
+.rag3-svg-placeholder {
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink, #1c2026) 4%, transparent) 25%,
+    color-mix(in srgb, var(--ink, #1c2026) 8%, transparent) 50%,
+    color-mix(in srgb, var(--ink, #1c2026) 4%, transparent) 75%
+  );
+  background-size: 200% 100%;
+}
+
 .rag3-svg-mobile {
   display: none;
   max-width: 480px;

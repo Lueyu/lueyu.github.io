@@ -251,7 +251,7 @@ export default function AidrTraceDatasetEval() {
         </p>
 
         <BpFigure
-          src={`${IMG}/01-overview-leaderboard.png`}
+          src={`${IMG}/01-overview-leaderboard.webp`}
           alt="AIDR 统一基准多小模型轨迹风险评测总览看板实机截图"
           caption="图 3：零 CDN 离线可打开的总览看板实机界面——自动汇总最佳 AUC、最低 ECE、双模型集成上限、全员翻车与高分歧快捷入口，以及支持点击排序的完整指标榜。"
         />
@@ -261,7 +261,7 @@ export default function AidrTraceDatasetEval() {
         </p>
 
         <BpFigure
-          src={`${IMG}/03-explorer-all-wrong-gt-defense.png`}
+          src={`${IMG}/03-explorer-all-wrong-gt-defense.webp`}
           alt="AIDR 逐条深挖台展示 #427 全员翻车样本与专家防卡壳话术实机截图"
           caption="图 4：逐条深挖台实机界面——以全员翻车样本 #427（0/8 命中）为例，同屏呈现 8 模型打分、5 段大白话与专家追问防卡壳话术、关键步定位及现场复核控件。"
         />
