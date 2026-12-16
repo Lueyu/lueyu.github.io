@@ -60,13 +60,24 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/')
           if (
-            id.includes('node_modules/react/') ||
-            id.includes('node_modules/react-dom/') ||
-            id.includes('node_modules/scheduler/') ||
-            id.includes('node_modules/react-router')
+            normalized.includes('node_modules/react/') ||
+            normalized.includes('node_modules/react-dom/') ||
+            normalized.includes('node_modules/scheduler/') ||
+            normalized.includes('node_modules/react-router') ||
+            normalized.includes('rolldown/runtime') ||
+            normalized.includes('vite/preload-helper')
           ) {
             return 'vendor-react'
+          }
+          if (
+            normalized.endsWith('/src/lib/locale.ts') ||
+            normalized.endsWith('/src/lib/agent.ts') ||
+            normalized.endsWith('/src/lib/siteProfile.ts') ||
+            normalized.endsWith('/src/lib/visualCards.ts')
+          ) {
+            return 'app-core'
           }
         },
       },

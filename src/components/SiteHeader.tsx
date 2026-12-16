@@ -5,6 +5,7 @@ import { setTheme } from '../lib/theme'
 import { toggleLocale, useLocale } from '../lib/locale'
 import { setDrawerOpen, useAgentSession } from '../lib/useAgentSession'
 import { getSiteCopy } from '../lib/siteCopy'
+import { prefetchRoute } from '../lib/routePrefetch'
 import '../navigation.css'
 
 export default function SiteHeader() {
@@ -60,6 +61,8 @@ export default function SiteHeader() {
           <Link
             className="pill-nav-link"
             to="/projects"
+            onPointerEnter={() => prefetchRoute('/projects')}
+            onFocus={() => prefetchRoute('/projects')}
             aria-current={location.pathname.startsWith('/projects') ? 'location' : undefined}
           >
             {copy.nav.projects}
@@ -67,6 +70,8 @@ export default function SiteHeader() {
           <Link
             className="pill-nav-link"
             to="/evolution"
+            onPointerEnter={() => prefetchRoute('/evolution')}
+            onFocus={() => prefetchRoute('/evolution')}
             aria-current={location.pathname.startsWith('/evolution') ? 'page' : undefined}
           >
             {copy.nav.evolution}
@@ -74,6 +79,8 @@ export default function SiteHeader() {
           <Link
             className="pill-nav-link"
             to="/blog"
+            onPointerEnter={() => prefetchRoute('/blog')}
+            onFocus={() => prefetchRoute('/blog')}
             aria-current={location.pathname.startsWith('/blog') ? 'page' : undefined}
           >
             {copy.nav.blog}
@@ -81,6 +88,8 @@ export default function SiteHeader() {
           <Link
             className="pill-nav-link"
             to="/resume"
+            onPointerEnter={() => prefetchRoute('/resume')}
+            onFocus={() => prefetchRoute('/resume')}
             aria-current={location.pathname === '/resume' ? 'page' : undefined}
           >
             {copy.nav.resume}

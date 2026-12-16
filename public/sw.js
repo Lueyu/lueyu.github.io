@@ -1,6 +1,7 @@
-const CACHE_VERSION = "lueyu-site-v11";
+const CACHE_VERSION = "lueyu-site-v12";
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
+const DOCUMENT_NETWORK_TIMEOUT_MS = 900;
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -35,22 +36,56 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-// 文档（index.html）走 network-first：部署后访客总是先拿到最新 HTML，
-// 避免"旧 index 引用已被删除的哈希 chunk"导致动态导入 404。
-// 缓存只作为离线兜底。
+// 文档（index.html）走带短超时的 network-first：
+// 正常快速网络（<900ms）直接返回最新 HTML；若跨境源站抖动且本地已有缓存，
+// 超时即先用缓存秒开，同时后台继续把最新 HTML 写入缓存供下次访问使用。
 async function networkFirstDocument(request, cacheName) {
   const cache = await caches.open(cacheName);
-  try {
-    const response = await fetch(request);
+  const cached = await cache.match(request);
+
+  const networkPromise = fetch(request).then((response) => {
     if (response.ok) cache.put(request, response.clone());
     return response;
-  } catch {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    const fallback = await cache.match("/");
-    if (fallback) return fallback;
-    return new Response("offline", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  });
+
+  if (!cached) {
+    try {
+      return await networkPromise;
+    } catch {
+      const fallback = await cache.match("/");
+      if (fallback) return fallback;
+      return new Response("offline", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
   }
+
+  // Prevent unhandled rejection if network fails after we already served cache.
+  networkPromise.catch(() => {});
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(cached);
+      }
+    }, DOCUMENT_NETWORK_TIMEOUT_MS);
+
+    networkPromise
+      .then((response) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(response);
+        }
+      })
+      .catch(() => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(cached);
+        }
+      });
+  });
 }
 
 async function cacheFirst(request, cacheName) {

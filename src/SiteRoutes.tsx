@@ -4,6 +4,7 @@ import App from './App'
 import RouteErrorBoundary, { clearChunkReloadFlag } from './components/RouteErrorBoundary'
 import SiteHeader from './components/SiteHeader'
 import { registerRouter } from './lib/agentTools'
+import { routeLoaders, scheduleIdleRoutePrefetch } from './lib/routePrefetch'
 import { useAgentSession } from './lib/useAgentSession'
 
 const AgentPanel = lazy(() => import('./components/AgentPanel'))
@@ -69,6 +70,10 @@ function RouteFrame() {
   }, [pathname, hash, key, routerNavigate])
 
   useEffect(() => {
+    scheduleIdleRoutePrefetch()
+  }, [])
+
+  useEffect(() => {
     const onStartTour = () => setShowTour(true)
     window.addEventListener('lueyu-agent:start-tour', onStartTour)
     return () => window.removeEventListener('lueyu-agent:start-tour', onStartTour)
@@ -114,21 +119,21 @@ const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
     children: [
       { path: '/', Component: App },
-      { path: '/evolution', lazy: async () => ({ Component: (await import('./pages/EvolutionPage')).default }) },
-      { path: '/blog', lazy: async () => ({ Component: (await import('./pages/BlogPage')).default }) },
-      { path: '/blog/:slug', lazy: async () => ({ Component: (await import('./pages/BlogPostPage')).default }) },
-      { path: '/resume', lazy: async () => ({ Component: (await import('./pages/ResumePage')).default }) },
-      { path: '/projects', lazy: async () => ({ Component: (await import('./pages/ProjectsPage')).default }) },
+      { path: '/evolution', lazy: async () => ({ Component: (await routeLoaders['/evolution']()).default }) },
+      { path: '/blog', lazy: async () => ({ Component: (await routeLoaders['/blog']()).default }) },
+      { path: '/blog/:slug', lazy: async () => ({ Component: (await routeLoaders['/blog/:slug']()).default }) },
+      { path: '/resume', lazy: async () => ({ Component: (await routeLoaders['/resume']()).default }) },
+      { path: '/projects', lazy: async () => ({ Component: (await routeLoaders['/projects']()).default }) },
       {
         path: '/projects/aidr',
         lazy: async () => ({
-          Component: (await import('./pages/AidrPage')).default,
+          Component: (await routeLoaders['/projects/aidr']()).default,
         }),
       },
       {
         path: '/projects/squabble',
         lazy: async () => ({
-          Component: (await import('./pages/SquabblePage')).default,
+          Component: (await routeLoaders['/projects/squabble']()).default,
         }),
       },
       {
@@ -146,13 +151,13 @@ const router = createBrowserRouter([
       {
         path: '/projects/:projectId',
         lazy: async () => ({
-          Component: (await import('./pages/ProjectDetailPage')).default,
+          Component: (await routeLoaders['/projects/:projectId']()).default,
         }),
       },
       {
         path: '*',
         lazy: async () => ({
-          Component: (await import('./pages/NotFoundPage')).default,
+          Component: (await routeLoaders['*']()).default,
         }),
       },
     ],
