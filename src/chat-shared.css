@@ -1,0 +1,324 @@
+/* Shared chat message, rich text, trace pill, typing indicator, and message form styles
+   used by both InlineAgentThread (homepage) and lazy-loaded AgentPanel (drawer). */
+
+.modern-typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 2px;
+}
+
+.streaming-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: -0.14em;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: streaming-caret-blink 900ms steps(2, start) infinite;
+}
+
+@keyframes streaming-caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.modern-typing-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--muted);
+  animation: modern-dot-bounce 1.2s infinite ease-in-out;
+}
+
+.modern-typing-dots i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.modern-typing-dots i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes modern-dot-bounce {
+  0%, 80%, 100% {
+    transform: scale(0.72);
+    opacity: 0.45;
+  }
+  40% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+}
+
+.modern-msg-card {
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--border-hover);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modern-msg-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.modern-msg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.modern-msg-field input,
+.modern-msg-field textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-soft);
+  background: var(--paper);
+  color: var(--ink);
+  font: 13.5px/1.5 var(--sans);
+  resize: vertical;
+  transition: border-color 160ms ease;
+}
+
+.modern-msg-field input:focus,
+.modern-msg-field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.modern-msg-error {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--accent);
+}
+
+.modern-msg-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.modern-msg-cancel {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.modern-msg-submit {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-bubble-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modern-msg-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.drawer-agent-col,
+.inline-agent-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.drawer-agent-col .drawer-bubble,
+.inline-agent-col .chat-bubble {
+  max-width: 100%;
+}
+
+.chat-inline-bold {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.chat-inline-code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-nested);
+  border: 1px solid var(--border-soft);
+  font-family: var(--mono);
+  font-size: 0.86em;
+  color: var(--accent);
+}
+
+.chat-telemetry-meta {
+  padding-left: 6px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--subtle);
+  user-select: none;
+}
+
+.trace-pill-wrap,
+.trace-group-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.trace-pill-wrap.is-nested {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.trace-wrap-inline {
+  margin-bottom: 6px;
+}
+
+.trace-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding-left: 10px;
+  margin-left: 4px;
+  border-left: 2px solid var(--border-soft);
+}
+
+.drawer-trace.is-interactive,
+.inline-tool-trace.is-interactive {
+  margin-bottom: 0;
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.drawer-trace.is-nested-step,
+.inline-tool-trace.is-nested-step {
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+}
+
+.drawer-trace.is-partial .drawer-trace-dot,
+.inline-tool-trace.is-partial .inline-tool-mark {
+  color: var(--accent);
+}
+
+.drawer-trace-dot,
+.inline-tool-mark {
+  flex-shrink: 0;
+  line-height: 1.45;
+  font-weight: 700;
+}
+
+.drawer-trace.is-interactive:hover,
+.inline-tool-trace.is-interactive:hover {
+  border-color: var(--border-hover);
+  color: var(--ink);
+}
+
+.trace-friendly-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.trace-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+.trace-duration {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--subtle);
+}
+
+.trace-chevron {
+  font-size: 10px;
+  color: var(--subtle);
+  margin-left: 2px;
+}
+
+.trace-detail-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1px solid var(--border-soft);
+  font-size: 11px;
+  color: var(--muted);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.trace-detail-box code {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+.drawer-note-bubble {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chat-retry-btn {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-hover);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.chat-retry-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.agent-drawer-send.is-stop,
+.home-composer-send.is-stop {
+  background: var(--surface-nested) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--border-hover) !important;
+  font-size: 12px;
+}
+
+.agent-drawer-send.is-stop:hover,
+.home-composer-send.is-stop:hover {
+  border-color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+}

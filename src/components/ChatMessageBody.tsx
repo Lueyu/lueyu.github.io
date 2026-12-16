@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import { formatDurationMs, parseInlineRichText, type TraceItemLike } from "../lib/chatRichText";
 import type { TurnTelemetry } from "../lib/agentRuntime";
+import "../chat-shared.css";
 
 export function RichMessageText({ text }: { text: string }) {
   const lines = text.split("\n");
