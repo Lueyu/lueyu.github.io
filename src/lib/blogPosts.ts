@@ -1,6 +1,7 @@
 export type BlogBadgeKind = 'pinned' | 'featured' | 'new'
 
 export type BlogVisualKind =
+  | 'transparent-timeline'
   | 'context-cache'
   | 'rag-v3'
   | 'aidr-eval'
@@ -52,6 +53,29 @@ export interface BlogPostMeta {
 }
 
 export const BLOG_POSTS: BlogPostMeta[] = [
+  {
+    slug: 'interviewbuddy-transparent-timeline-and-parallel-react',
+    title: '把“黑盒短答”改造成透明思考时间线：默认深度思考、两波并行只读 ReAct 与可拖拽工作台重构实录',
+    subtitle: '为什么后端明明能检索会调工具，体感却像哑巴黑盒——3 处字段错配排查、三方案诚实代价对账与真实流式 API 对照实测',
+    topic: 'INTERVIEWBUDDY · 透明交互与并行 ReAct',
+    date: '2026-12-18',
+    dateLabel: '2026.12.18',
+    readingTime: '约 11 分钟',
+    description:
+      '拆解伴学 Agent“回答过短且看不见思考与工具详情”背后的 4 层短答枷锁、7 处过程断层与 3 个隐蔽字段错配（毫秒字段错位、错误态红错绿显、轨迹步骤恒空）；在 2C2G 单机约束下横评三套架构方案，放弃 5× 复杂度的全量事件溯源 DAG，零新表落地 24 KiB UTF-8 脱敏过程时间线收集器、两波安全并行只读 ReAct（兼顾并发收益与同域源码未授权短路）、主对话默认思考 × 内部改写锁快解耦、输入栏一键「快速直答」及左侧会话栏实时「工作中」指示与 196–420px 自由拖拽调宽。真实公网流式模型实测首字感知提速 5.7×（7,000ms → 1,219ms）、深度解答增长 +62.8%（3,147 → 5,124 字），显式一句话指令仍精准收敛至 62 字 / 2.28s（64.2% 热前缀缓存命中），快速直答 829ms 端到端直达。',
+    tags: ['INTERVIEWBUDDY', 'REACT', 'STREAMING', 'THINKING', 'UX', 'OBSERVABILITY'],
+    repo: 'https://github.com/Lueyu/InterviewBuddy',
+    projectSlug: 'agent-interview',
+    footerNote: '全部对照延迟、Token 消耗与 24 KiB 体积水位数据均来自隔离 PostgreSQL 16 + 真实公网流式模型 + 真机双端双主题浏览器实测（0 Mock、0 降级），如实披露深度思考 3.1× 总耗时与输出 Token 代价。',
+    featured: true,
+    isNew: true,
+    heroMetrics: [
+      { value: '5.7×', label: '首字思考感知提速', tone: 'green' },
+      { value: '+62.8%', label: '深度解答篇幅提升', tone: 'blue' },
+      { value: '≤24 KB', label: '全员持久化时间线封顶', tone: 'coral' },
+    ],
+    visualKind: 'transparent-timeline',
+  },
   {
     slug: 'interviewbuddy-context-cache-and-async-compaction',
     title: '从 6.4× 成本倒挂与 18 秒首字卡顿，到 85% 缓存命中与 100% 长对话约束达成：Agent 上下文与异步压缩重构实录',

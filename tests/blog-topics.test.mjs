@@ -59,7 +59,7 @@ test('blog topic grouping and counts accurately partition all posts', () => {
   assert.deepEqual(
     Array.from(counts, (c) => [c.group, c.count]),
     [
-      ['InterviewBuddy', 17],
+      ['InterviewBuddy', 18],
       ['Squabble', 3],
       ['AIDR', 2],
     ],

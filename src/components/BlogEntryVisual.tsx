@@ -90,6 +90,22 @@ function RagV3HeroSchematic() {
 
 function CardSchematic({ kind }: { kind: BlogVisualKind }) {
   switch (kind) {
+    case 'transparent-timeline':
+      return (
+        <>
+          {/* Interleaved Thought Stream + 2-Wave Parallel Tool Cards */}
+          <rect x="18" y="20" width="184" height="20" rx="5" className="bv-box bv-accent-stroke" />
+          <line x1="28" y1="30" x2="112" y2="30" className="bv-line-accent" />
+          <text x="172" y="33" textAnchor="middle" className="bv-label bv-label-strong">1.2s</text>
+          <path d="M56 40V52M164 40V52" className="bv-line" strokeDasharray="2 2" />
+          <rect x="18" y="52" width="84" height="30" rx="6" className="bv-box bv-green-stroke" />
+          <rect x="118" y="52" width="84" height="30" rx="6" className="bv-box bv-green-stroke" />
+          <text x="60" y="71" textAnchor="middle" className="bv-label bv-label-strong">W1 · 47ms</text>
+          <text x="160" y="71" textAnchor="middle" className="bv-label bv-label-strong">W2 · 78ms</text>
+          <rect x="18" y="92" width="184" height="14" rx="4" className="bv-box-accent" />
+          <text x="110" y="102" textAnchor="middle" className="bv-label">5.7× · ≤24KB</text>
+        </>
+      )
     case 'context-cache':
       return (
         <>
