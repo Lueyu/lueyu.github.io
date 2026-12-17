@@ -45,6 +45,7 @@ export default defineConfig({
           'blog/careerpilot-chat19-harness-postmortem',
           'blog/interviewbuddy-rag-v3-ablation-and-production-architecture',
           'blog/interviewbuddy-context-cache-and-async-compaction',
+          'blog/interviewbuddy-transparent-timeline-and-parallel-react',
           'blog/aidr-trace-dataset-11-rules-and-small-model-eval',
         ]) {
           const route = join(output, path)
