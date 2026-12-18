@@ -55,7 +55,7 @@
 
 /* Keep ResponsiveSvgFigure breakout collision-free with sticky left TOC & zero horizontal scroll */
 @media (min-width: 1120px) {
-  .br-reader-shell:not(.has-no-toc) .rag3-figure.rag3-breakout {
+  .br-reader-shell:not(.has-no-toc):has(.br-toc-rail) .rag3-figure.rag3-breakout {
     width: 100%;
     max-width: 100%;
     margin-left: 0;
@@ -65,22 +65,17 @@
   .br-reader-shell.has-no-toc .rag3-figure.rag3-breakout,
   .br-reader-shell:not(:has(.br-toc-rail)) .rag3-figure.rag3-breakout {
     width: min(1040px, calc(100vw - 64px));
+    max-width: none;
     margin-left: 50%;
     transform: translateX(-50%);
   }
 }
 
 @media (min-width: 1600px) {
-  .br-reader-shell:not(.has-no-toc) .rag3-figure.rag3-breakout {
-    width: 100%;
-    max-width: 100%;
-    margin-left: 0;
-    transform: none;
-  }
-
   .br-reader-shell.has-no-toc .rag3-figure.rag3-breakout,
   .br-reader-shell:not(:has(.br-toc-rail)) .rag3-figure.rag3-breakout {
     width: min(1160px, calc(100vw - 96px));
+    max-width: none;
   }
 }
 
@@ -739,6 +734,10 @@
   gap: 10px;
 }
 
+.bp-takeaways-grid[data-cols='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .bp-takeaways-grid[data-cols='3'] {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -919,14 +918,15 @@
   box-shadow: var(--shadow-card);
 }
 
-.bp-boundary-title {
-  margin: 0 0 12px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  line-height: 1.45 !important;
-  color: var(--ink) !important;
+.bp-article .bp-boundary .bp-boundary-title,
+.bp-boundary .bp-boundary-title {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
 }
 
 .bp-boundary-body {
@@ -1230,9 +1230,11 @@
 /* ---------- Responsive Breakpoints (< 1120px & Mobile 390px) ---------- */
 @media (max-width: 1119px) {
   .br-reader-shell,
-  .br-reader-shell.has-no-toc {
-    grid-template-columns: minmax(0, 760px);
-    gap: 0;
+  .br-reader-shell.has-no-toc,
+  .br-reader-shell:not(:has(.br-toc-rail)) {
+    display: block;
+    max-width: 760px;
+    margin: 0 auto;
   }
 
   .br-toc-rail {
@@ -1312,11 +1314,7 @@
 
 @media (max-width: 680px) {
   .ed-page.ed-page-blog {
-    padding: 64px 16px 68px;
-  }
-
-  .br-mobile-toc-bar {
-    top: 58px;
+    padding: 76px 16px 68px;
   }
 
   .br-context-strip {
@@ -1388,5 +1386,15 @@
 
   .br-lab-zone {
     text-align: left;
+  }
+}
+
+@media (max-width: 600px) {
+  .ed-page.ed-page-blog {
+    padding-top: 64px;
+  }
+
+  .br-mobile-toc-bar {
+    top: 58px;
   }
 }

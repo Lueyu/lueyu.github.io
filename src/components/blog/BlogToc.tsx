@@ -72,16 +72,18 @@ export default function BlogToc({
   const [progress, setProgress] = useState<number>(0)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
-  const signatureRef = useRef<string>('')
+  const signatureRef = useRef<string | null>(null)
   const sectionsRef = useRef<TocSectionItem[]>([])
+  const visibleIdsRef = useRef<Set<string>>(new Set())
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null)
   const onSectionsChangeRef = useRef(onSectionsChange)
   onSectionsChangeRef.current = onSectionsChange
 
   useEffect(() => {
     setDrawerOpen(false)
-    signatureRef.current = ''
+    signatureRef.current = null
     sectionsRef.current = []
+    visibleIdsRef.current.clear()
     setSections([])
     setActiveId('')
   }, [post.slug, containerSelector])
@@ -129,27 +131,36 @@ export default function BlogToc({
     }
   }, [post.slug, containerSelector])
 
-  const resolveFallbackActiveId = useCallback((items: readonly TocSectionItem[]): string => {
-    if (typeof document === 'undefined' || items.length === 0) return ''
-    if (
-      typeof window !== 'undefined' &&
-      document.documentElement.scrollHeight > window.innerHeight &&
-      document.documentElement.scrollHeight - (window.scrollY + window.innerHeight) <= 8
-    ) {
-      return items[items.length - 1].id
-    }
-    let candidate = items[0].id
-    for (const item of items) {
-      const el = document.getElementById(item.id)
-      if (!el) continue
-      if (el.getBoundingClientRect().top <= 140) {
-        candidate = item.id
-      } else {
-        break
-      }
-    }
-    return candidate
+  const isAtPageBottom = useCallback((): boolean => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return false
+    const doc = document.documentElement
+    return doc.scrollHeight > window.innerHeight && doc.scrollHeight - (window.scrollY + window.innerHeight) <= 8
   }, [])
+
+  const resolveActiveId = useCallback(
+    (items: readonly TocSectionItem[]): string => {
+      if (typeof document === 'undefined' || items.length === 0) return ''
+      if (isAtPageBottom()) {
+        return items[items.length - 1].id
+      }
+      const matched = items.find((item) => visibleIdsRef.current.has(item.id))
+      if (matched) {
+        return matched.id
+      }
+      let candidate = items[0].id
+      for (const item of items) {
+        const el = document.getElementById(item.id)
+        if (!el) continue
+        if (el.getBoundingClientRect().top <= 120) {
+          candidate = item.id
+        } else {
+          break
+        }
+      }
+      return candidate
+    },
+    [isAtPageBottom],
+  )
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return
@@ -160,10 +171,10 @@ export default function BlogToc({
       const doc = document.documentElement
       const nextProgress = computeScrollProgress(window.scrollY, doc.scrollHeight, window.innerHeight)
       setProgress(nextProgress)
-      if (sectionsRef.current.length > 0) {
-        const fallback = resolveFallbackActiveId(sectionsRef.current)
-        if (fallback) {
-          setActiveId((prev) => (prev === fallback ? prev : fallback))
+      if (sectionsRef.current.length > 0 && (isAtPageBottom() || visibleIdsRef.current.size === 0)) {
+        const nextActive = resolveActiveId(sectionsRef.current)
+        if (nextActive) {
+          setActiveId((prev) => (prev === nextActive ? prev : nextActive))
         }
       }
     }
@@ -182,28 +193,25 @@ export default function BlogToc({
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
     }
-  }, [post.slug, resolveFallbackActiveId])
+  }, [post.slug, isAtPageBottom, resolveActiveId])
 
   useEffect(() => {
     if (typeof document === 'undefined' || typeof IntersectionObserver === 'undefined') return
     if (sections.length === 0) return
 
-    const visibleIds = new Set<string>()
+    visibleIdsRef.current.clear()
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const id = entry.target.getAttribute('id')
           if (!id) continue
-          if (entry.isIntersecting) visibleIds.add(id)
-          else visibleIds.delete(id)
+          if (entry.isIntersecting) visibleIdsRef.current.add(id)
+          else visibleIdsRef.current.delete(id)
         }
 
-        const matched = sections.find((item) => visibleIds.has(item.id))
-        if (matched) {
-          setActiveId(matched.id)
-        } else {
-          const fallback = resolveFallbackActiveId(sections)
-          if (fallback) setActiveId(fallback)
+        const nextActive = resolveActiveId(sections)
+        if (nextActive) {
+          setActiveId((prev) => (prev === nextActive ? prev : nextActive))
         }
       },
       {
@@ -217,8 +225,11 @@ export default function BlogToc({
       if (el) observer.observe(el)
     }
 
-    return () => observer.disconnect()
-  }, [sections, resolveFallbackActiveId])
+    return () => {
+      observer.disconnect()
+      visibleIdsRef.current.clear()
+    }
+  }, [sections, resolveActiveId])
 
   useEffect(() => {
     if (!drawerOpen) return

@@ -44,10 +44,8 @@ export default function ProjectContextStrip({ post, locale = 'zh-CN' }: ProjectC
         ? 'Project →'
         : '项目主页 →'
 
-  const supersededBy =
-    post.lineage?.status === 'evolved' && post.lineage.supersededBy
-      ? post.lineage.supersededBy
-      : undefined
+  const isEvolved = post.lineage?.status === 'evolved'
+  const supersededBy = isEvolved && post.lineage.supersededBy ? post.lineage.supersededBy : undefined
   const successor = supersededBy ? getBlogPost(supersededBy) : undefined
 
   return (
@@ -125,7 +123,7 @@ export default function ProjectContextStrip({ post, locale = 'zh-CN' }: ProjectC
         })}
       </div>
 
-      {supersededBy && (
+      {isEvolved && (
         <div className="br-evolution-banner" role="note">
           <p className="br-evolution-note">
             <strong>{isEn ? 'Historical Evolution' : '历史演进篇'}</strong>
@@ -135,13 +133,15 @@ export default function ProjectContextStrip({ post, locale = 'zh-CN' }: ProjectC
                 ? 'This design has been superseded in a newer architecture iteration and is kept for lineage reference.'
                 : '本方案已在后续架构迭代中升级，保留以供追踪演进脉络。')}
           </p>
-          <Link
-            className="br-evolution-link"
-            to={`/blog/${supersededBy}`}
-            title={successor?.title}
-          >
-            {isEn ? 'Read Latest Architecture →' : '直达最新主力架构 →'}
-          </Link>
+          {successor && (
+            <Link
+              className="br-evolution-link"
+              to={`/blog/${successor.slug}`}
+              title={successor.title}
+            >
+              {isEn ? 'Read Latest Architecture →' : '直达最新主力架构 →'}
+            </Link>
+          )}
         </div>
       )}
     </aside>

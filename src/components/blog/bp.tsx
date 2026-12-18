@@ -407,7 +407,10 @@ export function BpTakeaways({
         <span className="bp-takeaways-pill">核心结论 · 实测带走</span>
         {note && <span className="bp-takeaways-note">{note}</span>}
       </div>
-      <div className="bp-takeaways-grid" data-cols={items.length <= 3 ? '3' : '4'}>
+      <div
+        className="bp-takeaways-grid"
+        data-cols={items.length <= 2 ? '2' : items.length === 3 ? '3' : '4'}
+      >
         {items.map((item) => (
           <div className="bp-takeaway-item" key={`${item.value}-${item.label}`}>
             <strong className={`bp-takeaway-value is-${item.tone}`}>{item.value}</strong>
