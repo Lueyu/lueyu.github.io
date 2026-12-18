@@ -754,3 +754,110 @@ test('InterviewBuddyContextCache.tsx, KVCacheLab.tsx, and blog-reader.css satisf
     )
   }
 })
+
+test('BlogPostPage POST_BODIES has strict 1:1 coverage with BLOG_POSTS and mounts interviewbuddy-system-overview', () => {
+  const postPageSrc = readFileSync(new URL('../src/pages/BlogPostPage.tsx', import.meta.url), 'utf8')
+  const mapBlockMatch = postPageSrc.match(/const\s+POST_BODIES[\s\S]*?=\s*\{([\s\S]*?)\n\}/)
+  assert.ok(mapBlockMatch, 'Could not locate POST_BODIES map in BlogPostPage.tsx')
+
+  const bodyKeys = Array.from(mapBlockMatch[1].matchAll(/^\s*['"]([a-z0-9-]+)['"]\s*:/gm), (m) => m[1])
+  const postSlugs = blog.BLOG_POSTS.map((p) => p.slug)
+
+  assert.equal(new Set(bodyKeys).size, bodyKeys.length, 'Duplicate slug key detected in POST_BODIES')
+  assert.deepEqual(
+    [...bodyKeys].sort(),
+    [...postSlugs].sort(),
+    'POST_BODIES keys must have exact 1:1 coverage with BLOG_POSTS slugs',
+  )
+
+  // Verify BlogPostPage renders interviewbuddy-system-overview without duplicate .ed-tldr and with proper series neighbors
+  const modOverview = loadTs(
+    new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
+    createPageStubs({ slug: 'interviewbuddy-system-overview' }),
+  )
+  const treeOverview = modOverview.default()
+  assert.notEqual(treeOverview.type, 'RouterNavigate', 'interviewbuddy-system-overview must not redirect to /blog')
+  assert.equal(findNodes(treeOverview, (n) => hasClass(n, 'ed-tldr')).length, 0)
+  const seriesCards = findNodes(treeOverview, (n) => hasClass(n, 'br-series-card'))
+  assert.equal(seriesCards.length, 2)
+  assert.equal(seriesCards[0].props.to, '/projects/agent-interview')
+  assert.equal(seriesCards[1].props.to, '/blog/interviewbuddy-rag-v3-ablation-and-production-architecture')
+})
+
+test('InterviewBuddySystemOverview.tsx and 4-piece panorama SVG satisfy Blog v3 overview editorial, glossary, and link contracts', () => {
+  const overviewPath = new URL('../src/components/blog/InterviewBuddySystemOverview.tsx', import.meta.url)
+  const figurePath = new URL('../src/components/InterviewBuddyOverviewFigure.tsx', import.meta.url)
+  assert.ok(existsSync(overviewPath), 'Missing src/components/blog/InterviewBuddySystemOverview.tsx')
+  assert.ok(existsSync(figurePath), 'Missing src/components/InterviewBuddyOverviewFigure.tsx')
+
+  for (const variant of ['desktop-light.svg', 'desktop-dark.svg', 'mobile-light.svg', 'mobile-dark.svg']) {
+    const assetPath = new URL(`../src/assets/interviewbuddy-overview/${variant}`, import.meta.url)
+    assert.ok(existsSync(assetPath), `Missing panorama SVG asset: ${variant}`)
+  }
+
+  const src = readFileSync(overviewPath, 'utf8')
+  const forbiddenInternalCodes =
+    /\b(?:B2|B9|B10|K4-\d+|PR\s*#\d+|ADR\s*\d+)\b|routing-b10-live|b9-workflow-signals|\b(?:c10|e6|k5)-[a-z0-9-]+|\bf1-f4\b/i
+  const rawInternalEnums =
+    /\b(?:negative_taboo|superseded_decision|arch-eval|fin-rag|READ_ONLY|PROPOSAL_WRITE|correlation_id|reasoning_content)\b/
+  const sourceFileExtRegex = /\.(?:py|tsx?|jsx?|json|sql|ya?ml)\b/i
+
+  assert.doesNotMatch(src, /我/, 'InterviewBuddySystemOverview.tsx must contain zero first-person pronouns')
+  assert.doesNotMatch(src, /bp-summary/, 'InterviewBuddySystemOverview.tsx must never use legacy .bp-summary')
+  assert.doesNotMatch(src, sourceFileExtRegex, 'Source file extension leaked in InterviewBuddySystemOverview.tsx')
+  assert.doesNotMatch(src, forbiddenInternalCodes, 'Internal ticket/PR/ADR/receipt code leaked in InterviewBuddySystemOverview.tsx')
+  assert.doesNotMatch(src, rawInternalEnums, 'Raw internal enum string leaked in InterviewBuddySystemOverview.tsx')
+
+  assert.match(src, /<InterviewBuddyOverviewFigure\b/)
+  assert.match(src, /<BpTakeaways\b/)
+  assert.match(src, /<BpDeepDive\b/)
+  assert.match(src, /<BpBoundary\b/)
+  assert.match(src, /<BpFlow\b/)
+  assert.match(src, /<BpTable\b/)
+
+  // Verify every mounted <BpTerm id="..."> exists in BLOG_GLOSSARY
+  const mountedTermIds = Array.from(src.matchAll(/<BpTerm\s+[^>]*id=["']([^"']+)["']/g), (m) => m[1])
+  assert.ok(mountedTermIds.length >= 7, `Expected at least 7 mounted BpTerm entries, found ${mountedTermIds.length}`)
+  for (const termId of mountedTermIds) {
+    assert.ok(
+      glossary.getGlossaryEntry(termId),
+      `Mounted <BpTerm id="${termId}"> does not exist in BLOG_GLOSSARY`,
+    )
+  }
+
+  // Verify every internal <Link to="/blog/..."> points to a real slug in BLOG_POSTS and covers all 17 sibling InterviewBuddy posts
+  const allSlugs = new Set(blog.BLOG_POSTS.map((p) => p.slug))
+  const linkedBlogSlugs = Array.from(src.matchAll(/<Link\s+[^>]*to=["']\/blog\/([^"'#?]+)["']/g), (m) => m[1])
+  assert.ok(linkedBlogSlugs.length >= 17, `Expected reading map to link all 17 sibling posts, found ${linkedBlogSlugs.length}`)
+  for (const targetSlug of linkedBlogSlugs) {
+    assert.ok(allSlugs.has(targetSlug), `Broken internal blog link in InterviewBuddySystemOverview.tsx: /blog/${targetSlug}`)
+  }
+
+  const siblingIbSlugs = blog.BLOG_POSTS.filter(
+    (p) => blog.getBlogTopicGroup(p) === 'InterviewBuddy' && p.slug !== 'interviewbuddy-system-overview',
+  ).map((p) => p.slug)
+  const linkedSet = new Set(linkedBlogSlugs)
+  for (const expectedSlug of siblingIbSlugs) {
+    assert.ok(
+      linkedSet.has(expectedSlug),
+      `InterviewBuddy reading map is missing sibling post link: /blog/${expectedSlug}`,
+    )
+  }
+
+  // Render component tree to verify opening 2 paragraphs stay concise (<= 180 chars) and render cleanly
+  const overviewStubs = {
+    ...createPageStubs(),
+    '../InterviewBuddyOverviewFigure': { default: 'InterviewBuddyOverviewFigure' },
+    '../Lightbox': { default: 'Lightbox' },
+  }
+  const overviewMod = loadTs(overviewPath, overviewStubs)
+  const overviewTree = overviewMod.default()
+  const directChildren = Array.isArray(overviewTree.props?.children) ? overviewTree.props.children : []
+  assert.equal(directChildren[0]?.type, 'p', 'First child must be opening paragraph 1')
+  assert.equal(directChildren[1]?.type, 'p', 'Second child must be opening paragraph 2')
+  const openingText = `${extractText(directChildren[0])}${extractText(directChildren[1])}`.trim()
+  assert.ok(
+    openingText.length > 40 && openingText.length <= 180,
+    `Expected concise 2-paragraph opening <= 180 chars, got ${openingText.length}: ${openingText}`,
+  )
+})

@@ -23,6 +23,7 @@ import '../editorial-detail.css'
 import '../blog-reader.css'
 
 const POST_BODIES: Record<string, LazyExoticComponent<ComponentType>> = {
+  'interviewbuddy-system-overview': lazy(() => import('../components/blog/InterviewBuddySystemOverview')),
   'interviewbuddy-context-cache-and-async-compaction': lazy(() => import('../components/blog/InterviewBuddyContextCache')),
   'interviewbuddy-rag-v3-ablation-and-production-architecture': lazy(() => import('../components/blog/InterviewBuddyRagV3')),
   'aidr-trace-dataset-11-rules-and-small-model-eval': lazy(() => import('../components/blog/AidrTraceDatasetEval')),
