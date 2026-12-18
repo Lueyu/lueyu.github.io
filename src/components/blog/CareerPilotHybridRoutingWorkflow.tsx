@@ -1,223 +1,253 @@
 import { Link } from 'react-router'
-import { BpCode, BpFlow, BpQuote, BpSection, BpTable } from './bp'
+import HybridRoutingFigure from '../HybridRoutingFigure'
+import { BpBoundary, BpDeepDive, BpQuote, BpSection, BpTable, BpTakeaways, BpTerm } from './bp'
 
 export default function CareerPilotHybridRoutingWorkflow() {
   return (
     <div className="bp-article">
       <p>
-        做模拟面试工作流时，我踩过一个让我当场冒冷汗的「正则伪智能」坑。早期为了根据候选人回答动态决定「继续追问底层机制」还是「推进下一关」，我写了一组正则去扫回答里有没有「锁 / 幂等 / 事务 / 权衡 / 代价」这些词。结果一测对抗样本，候选人只要写一句：「我不懂幂等和事务，也不知道有什么权衡和代价」，正则精准命中机制词和权衡词——<strong>直接判定回答深刻、触发通关！</strong> 5 道对抗否定题里，旧代码居然放行了 4 道。
+        模拟面试里，候选人坦白“不太懂幂等和事务，也不清楚有什么权衡和代价”，旧版关键词正则却精准扫中这些高频词，直接判定深刻通关——5 道对抗否定题放行了 4 道。
       </p>
       <p>
-        另一边，聊天入口的意图路由也有一样的病：前后端各自维护一套正则，JS 和 Python 的 <code>\b</code> 对中文词边界语义还不一样；用户只要用自然口语问一句「帮我把这份 JD 和我项目对一对，看看差哪块」，旧路由的口语长尾召回率直接是 <code>0.0%</code>。这篇记录我如何把这两块里的伪智能正则连根拔起，落定「三级混合意图路由（B2 → B10）」和「结构化语义信号 + 确定性条件状态机（B3/B4 → B9）」，并在 108 + 28 道跨行业真模型盲测题上交出实测数据。
+        聊天入口同样脆弱：用户自然口语提问的召回率为 0.0%。下文复盘{' '}
+        <a href="https://interview-buddy.com/" target="_blank" rel="noopener noreferrer">
+          InterviewBuddy
+        </a>{' '}
+        如何以三级混合路由与语义信号解耦状态机根治伪智能。
       </p>
 
-      <div className="bp-summary">
-        <strong>去正则化后，在真实 <code>deepseek-v4-flash</code> 盲测集上量到了什么</strong>
-        <ul>
-          <li>
-            <strong>三级混合意图路由（B10，108 题跨行业盲测）</strong>：总体准确率 <strong><code>97.22%（105/108）</code></strong>，Macro-F1 从旧正则 <code>0.3206</code> 跳升至 <strong><code>0.9677</code>（+0.6471）</strong>；58 道口语长尾题从 <code>0.0%</code> 提到 <code>100.0%</code>；Tier-1 规则 P50 <code>0.02ms</code>，Tier-2 缓存命中 P50 <code>0.05ms</code>。
-          </li>
-          <li>
-            <strong>语义信号驱动条件状态机（B9，28 题跨行业 + 对抗否定盲测）</strong>：状态转移准确率从旧正则 <code>46.43%（13/28）</code> 提到 <strong><code>96.43%（27/28）</code>（+50.0pp）</strong>；非后端岗位强答从 <code>3/7</code> 升到 <code>7/7</code>；对抗否定陷阱从 <code>0/5</code>（4 例误通关）修到 <strong><code>5/5</code> 零误通关</strong>。
-          </li>
-          <li>
-            <strong>显式会话模式（B4）</strong>：用带数据库 <code>CHECK</code> 约束的 <code>StudySession.active_mode</code> 替代脆弱的排除词对话粘性，彻底根治候选人说「我解释一下思路」被误踢出面试态的事故。
-          </li>
-          <li>
-            <strong>诚实暴露的边界错例</strong>：路由仍有 3 道技术解释题被分到了 <code>why</code> 而非 <code>explain</code>（<code>B89 / B92 / B98</code>）；状态机仍有 1 道金融风控题 <code>fin_02_mech_only</code> 被提前放行。
-          </li>
-        </ul>
-      </div>
+      <BpTakeaways
+        note="DeepSeek Flash 关思考真机实测 · 108 题路由盲测 + 28 题跨行业与对抗状态机盲测"
+        items={[
+          { value: '97.22%', label: '108 题跨行业路由准确 · Macro-F1 0.9677', tone: 'green' },
+          { value: '100.0%', label: '58 题口语长尾意图召回 · 0%→100%', tone: 'blue' },
+          { value: '0 / 5', label: '对抗否定陷阱误通关 · 4/5→0/5', tone: 'coral' },
+          { value: '0.05 ms', label: '二级语义缓存热命中延迟', tone: 'blue' },
+        ]}
+        bullets={[
+          <>
+            <strong>把正则关回确定性快路径</strong>：双端共享哈希锁死的规则契约仅处理显式口令（0.02 ms / ¥0），自然口语交给轻量模型受约束分类与热缓存，58 题长尾召回从 0.0% 跃升至 100.0%。
+          </>,
+          <>
+            <strong>模型只判信号，代码掌管转移</strong>：大模型只读输出 5 维行业中立语义信号，追问上限、防死循环强制推进与显式模式切换全由确定性状态机收口，28 题状态转移准确 96.43%、对抗否定 0 误通关。
+          </>,
+          <>
+            <strong>诚实暴露全部边界错例与代价</strong>：完整保留 3 例技术解释动作歧义与 1 例金融风控提前放行的逐题归因，并量化 1.2–2.0 秒冷调用延迟税与离线降级审计约束。
+          </>,
+        ]}
+      />
 
-      <BpSection number="01" title="背景：为什么正则一碰跨行业与口语就全线崩盘">
+      <BpSection number="01" title="事故根因：为什么关键词正则一碰跨行业和否定表达就全线崩盘？">
         <p>
-          先交代功能层：InterviewBuddy 的聊天框是统一入口，既要分清用户此刻是想自由提问、查题库、开模拟面试还是深挖项目；进入模拟面试后，又要像真实面试官一样——候选人没听懂题意就澄清，卡壳就给脚手架提示，只背概念没讲机制就定向追问，答透了或追满轮次再推进下一关。
+          InterviewBuddy 的聊天框是统一工作台入口，单次请求首先要准确分清用户意图——是自由提问、查题库、开一场模拟面试，还是围绕简历项目深挖。一旦进入模拟面试，系统又必须像真实面试官一样把握节奏：候选人没听清题意先澄清，思路卡壳给脚手架提示，只背概念没讲底层原理就定向追问，答透核心权衡或追满轮次再推进下一关。
         </p>
         <p>
-          早期为了省模型调用，这两块都靠关键词正则硬撑，结果撞上三面墙：
+          早期为省下模型延迟与调用费，入口意图路由与面试追问判断都靠关键词正则硬撑，结果一进跨行业与真实口语场景便接连撞上三面物理墙：
         </p>
         <ol>
           <li>
-            <strong>前后端词边界分叉</strong>：前端 TypeScript 和后端 Python 各自抄了一套路由正则，但 Python <code>re</code> 的 <code>\b</code> 把汉字算 word char，JavaScript 的 <code>\b</code> 只认 ASCII，导致同一句中英混排在前端高亮的意图和后端实际走的分支完全不同。
+            <strong>前后端词边界分叉，同一句话两端判出不同意图</strong>：前端 TypeScript 与后端 Python 各自维护了一份路由正则。然而 Python 正则引擎把汉字也当作“单词字符”，JavaScript 的词边界符却只认英文字母与数字——导致同一句中英混排提问，前端界面高亮预览的意图和后端实际派发的执行分支彻底分叉。
           </li>
           <li>
-            <strong>垂直黑话锁死跨行业能力</strong>：把 InterviewBuddy 推广给算法、前端、产品、金融风控求职者时，后端黑话正则彻底失明——一道金融 VaR 建模答得再透彻，因为没出现「分布式锁/幂等」，状态机死活卡在追问态。
+            <strong>垂直黑话锁死跨行业泛化能力</strong>：旧版状态机规则堆满“分布式锁 / 幂等 / 事务”等后端术语。把系统开放给算法、前端、产品与金融风控求职者后，正则瞬间失明——即便候选人把金融 VaR 风险建模讲得滴水不漏，只要没撞上后端关键词，状态机依然死活卡在追问环节无法推进。
           </li>
           <li>
-            <strong>反义表达轻松欺骗关键词匹配</strong>：「我不懂幂等和权衡」里明明包含正向关键词，正则却分不出肯定和否定；而面试中说一句「我想先解释一下我的假设」，又因为命中「解释」被对话粘性排除词一脚踢回普通讲解模式。
+            <strong>否定失明与脆弱的排除词踢出</strong>：词频扫描分不清肯定与否定，候选人坦白“不太懂幂等和权衡”，正向关键词照样触发满分通关，5 道对抗否定题放行了 4 道；另一端，面试途中只因说一句“先解释一下答题思路”，便命中对话粘性的“解释”排除词，被一脚踢回自由问答模式。而自然口语提问（例如“把这份岗位要求和简历里的项目对一对，看看还差哪块”）的旧路由召回率更是直接跌到 <code>0.0%</code>。
           </li>
         </ol>
         <p>
-          因此这轮升级的成功标准定得很死：<strong>全行业泛化</strong>（覆盖后端、算法、前端、产品、金融）、<strong>零对抗误通关</strong>、<strong>显式口令保持毫秒级延迟</strong>，以及最关键的一条——<strong>绝对不让 LLM 直接篡改工作流状态</strong>。
+          这轮重构因此立下四条不可妥协的红线：<strong>全行业中立泛化</strong>（覆盖后端、算法、前端、产品与金融）、<strong>对抗否定零误通关</strong>、<strong>显式口令保持亚毫秒级零延迟</strong>，以及最关键的一条——<strong>绝不让大模型直接篡改工作流状态</strong>。
         </p>
       </BpSection>
 
-      <BpSection number="02" title="设计层：三级混合路由 + 「LLM 判信号，确定性代码管转移」">
+      <BpSection number="02" title="核心架构：三级混合路由 +「模型判信号，代码管转移」">
         <p>
-          如果为了消灭正则，把所有路由和状态跳转全塞进一个大 Prompt 让 LLM 自由决定，马上会掉进另一个坑：延迟暴涨、状态死循环、越步跳过必答环节、数据库乐观锁无从校验。我采用的架构是<strong>把「语义感知」和「状态裁决」彻底拆成两层</strong>：
+          消灭伪智能正则，绝不意味着走向另一个极端——把意图分发与关卡跳转一股脑塞进大提示词交给大模型自由裁决。那样做每轮都要额外支付一笔模型费用与{' '}
+          <BpTerm id="ttft">首字延迟（TTFT）</BpTerm>，更致命的是模型可能越步跳过必答环节、在追问中反复兜圈，令数据库{' '}
+          <BpTerm id="optimistic-lock">乐观锁</BpTerm>与终局复盘报告的证据链彻底失控。
         </p>
-        <BpFlow
-          label="三级混合意图路由（B2 → B10）"
-          steps={[
-            '双端共享 intent_routing_v1.json',
-            'Tier-1 确定性规则 (0.02ms)',
-            'Tier-2 Flash Strict Schema + LRU/TTL 缓存',
-            '离线诚实回退 ONNX 原型',
-            'Tier-3 <0.55 低置信澄清反问',
-          ]}
-        />
-        <div className="bp-layers">
-          <div className="bp-layer">
-            <span className="bp-layer-name">
-              模型负责：结构化语义信号 <small>全行业中立 · 只读判别</small>
-            </span>
-            <p>调用 <code>complete_structured</code> 输出 <code>MockAnswerSemanticSignals</code>：</p>
-            <p><code>is_clarifying_question</code> / <code>is_stuck_or_asking_hint</code></p>
-            <p><code>core_mechanism_depth</code>（none / surface / deep）</p>
-            <p><code>tradeoff_awareness</code>（none / mentioned / quantified）</p>
-            <p><code>missing_angle_hint</code>（具体缺失视角）</p>
-          </div>
-          <div className="bp-layer bp-layer-channel">
-            <span className="bp-layer-name">
-              Python 负责：确定性状态机 <small>有界回环 · 乐观锁护栏</small>
-            </span>
-            <p>澄清保持 <code>&lt;= 1</code> 次，脚手架提示 <code>&lt;= 1</code> 次，定向追问 <code>&lt;= 2</code> 次</p>
-            <p>达上限强制 <code>CAP -&gt; ADVANCE</code>，严防死循环卡关</p>
-            <p>强答直达 <code>READY_NEXT_STAGE</code>，跨关满足证据条件触发 <code>converge</code></p>
-            <p>模式切换只认显式 <code>PATCH /active_mode</code> 或全句锚定退出口令</p>
-          </div>
-        </div>
         <p>
-          前后端路由一致性问题，我用了一份双端共享的 <code>intent_routing_v1.json</code> 解决：单测直接校验前后端文件 SHA-256 字节一致，所有英文词边界全部改写为引擎无关的 ASCII 环视 <code>(?&lt;![A-Za-z0-9_])...(?![A-Za-z0-9_])</code>，彻底抹平 JS 与 Python 正则引擎差异。
+          最终落定的架构将<strong>“语义感知”与“状态裁决”物理拆分为两层</strong>：前半程由三级混合路由把显式口令与长尾口语分层消化，后半程由轻量模型只读输出结构化语义信号，由确定性状态机掌管全部转移边界。
         </p>
-      </BpSection>
 
-      <BpSection number="03" title="技术对比：纯正则 vs 全量 LLM vs 三级混合与信号解耦">
+        <HybridRoutingFigure caption="三级混合意图路由与语义信号解耦条件状态机架构图：模型只读输出 5 维行业中立语义信号，确定性状态机按有界回环与乐观锁裁决转移（桌面横版 / 手机竖版自动适配，支持放大查看）。" />
+
         <p>
-          这两块的设计都可以归结为同一个经典 Agent 权衡——延迟、成本、泛化性与确定性怎么兼得：
+          为什么必须在纯正则、全量模型控制、伪向量原型与三级解耦方案之间做清晰取舍？四条路线的正面对比一目了然：
         </p>
+
         <BpTable
-          headers={['方案', '准确率与泛化', '延迟与成本', '可控性与审计', '取舍结论']}
+          headers={['方案路线', '准确率与跨行业泛化', '延迟与调用成本', '可控性与审计边界', '工程取舍']}
           rows={[
             [
               '纯关键词正则',
-              '口语长尾 0%、跨行业失效、对抗否定 4/5 误通关',
+              '口语长尾 0%、跨行业失明、对抗否定 4/5 误通关',
               '0.02 ms / ¥0',
-              '完全确定，但规则越叠越脆',
-              '仅保留作 Tier-1 高置信显式口令快路径（如 /mock、显式命令）',
+              '执行确定，但规则越叠越脆且前后端易漂移',
+              '降格为一级显式口令快路径（如 /mock、/plan 与锚定退出口令）',
             ],
             [
               '全量 LLM 端到端控状态',
-              '语义理解强',
-              '每轮必付模型延迟与费用',
-              '可能越步、绕圈、破坏乐观锁与终局报告证据绑定',
-              '放弃：不可控的状态跃迁会直接击穿面试评估的公平性',
+              '跨行业语义理解强',
+              '每轮必付模型延迟与账单',
+              '可能越步、死循环，破坏乐观锁与终局报告证据绑定',
+              '放弃：不可控状态跃迁直接击穿面试评估公平性',
             ],
             [
-              'v1 假原型向量路由（embed_text_256）',
-              '依赖自指词表，未在真模型测过',
+              '初代自指词表伪向量原型',
+              '依赖自指词表，未经真模型盲测验证',
               '离线极快，但实为自欺欺人',
-              '面试追问即露馅',
-              'B10 彻底删除 embed_text_256（全仓零残留）',
+              '面对真实口语与跨岗位问答即刻露馅',
+              '全仓彻底删除清零，严禁假原型冒充语义检索',
             ],
             [
-              '三级混合路由 + 语义信号驱动确定性状态机',
+              '三级混合路由 + 语义信号解耦状态机',
               '路由 97.22% / 状态转移 96.43% / 对抗否定 5/5 零误通',
-              '显式 0.02ms，重复语义缓存 0.05ms，冷调 Flash 1.2–2.0s',
-              '每次路由写 DecisionRecord；状态转移 100% 由纯 Python 规则与乐观锁收口',
-              '最终方案：用小模型关思考（thinking=disabled）换取跨行业真语义 + 零越界状态机',
+              '显式 0.02 ms，热缓存 0.05 ms，冷调轻量模型 1.2–2.0 s',
+              '每次路由写结构化审计；状态转移 100% 由确定性代码与乐观锁收口',
+              '最终方案：轻量模型关思考换取真语义理解 + 零越界状态机',
             ],
           ]}
         />
-      </BpSection>
 
-      <BpSection number="04" title="工程层：防阻塞审计落库、缓存控制与双角色脱敏">
         <p>
-          把设计落地到生产代码（<code>ai/harness/routing/router.py</code> 与 <code>ai/harness/workflow/semantic_signals.py</code>），有四个工程细节直接决定了稳定性和体验：
+          在模拟面试主循环里，感知层与裁决层的职责边界严格正交——模型只负责看懂“候选人到底答到了哪一层”，代码则负责决定“系统下一步该怎么走”：
         </p>
-        <BpCode label="router.py & session_mode.py 核心工程约束">{`# 1. Tier-2 路由调用强约束：必须关思考 + 有界 TTL/LRU RouteDecisionCache
-route_result = await adapter.complete_structured(
-    messages=route_prompt,
-    schema=RouteClassificationSchema,
-    thinking="disabled",      # 严防推理模型吐几千字思考链把路由拖到 20 秒
-    timeout_s=2.8,
-    max_tokens=120,
-)
-# 离线无网或上游熔断时：回退 BAAI/bge-small-zh-v1.5 ONNX 原型
-# 并诚实落盘 route_mode="offline_onnx_fallback"（绝不伪装成 live_llm）
 
-# 2. 审计记录无阻塞落库：将工作区行锁从 FOR UPDATE 降为 FOR NO KEY UPDATE
-# 避免写 DecisionRecord 时与同会话并发读/写入锁互相卡死
+        <div className="bp-layers">
+          <div className="bp-layer">
+            <span className="bp-layer-name">
+              感知层 · 轻量模型只读判别 <small>全行业中立 · Strict Schema 约束</small>
+            </span>
+            <p>
+              调用关闭深度思考的轻量模型，经 <BpTerm id="strict-schema">Strict Schema</BpTerm> 约束仅吐出 5 维只读信号，绝不返回“是否通关”指令：
+            </p>
+            <p>
+              <strong>题意澄清与卡壳识别</strong>：区分追问题意与思路卡壳，后者触发脚手架提示而非直接判零
+            </p>
+            <p>
+              <strong>核心机制深度</strong>：按「无 / 浅层 / 深入」三档评估原理解释深度，零行业黑话绑定
+            </p>
+            <p>
+              <strong>权衡取舍意识</strong>：按「未提及 / 仅提及 / 已量化」三档判别代价分析，天然免疫否定句欺骗
+            </p>
+            <p>
+              <strong>具体缺失视角</strong>：一句自然语言点出遗漏维度，直接驱动下一轮定向追问
+            </p>
+          </div>
+          <div className="bp-layer bp-layer-channel">
+            <span className="bp-layer-name">
+              裁决层 · 确定性条件状态机 <small>有界回环 · 乐观锁护栏</small>
+            </span>
+            <p>
+              <strong>严格有界回环</strong>：澄清保持 ≤ 1 次，脚手架提示 ≤ 1 次，定向追问 ≤ 2 次
+            </p>
+            <p>
+              <strong>防死循环强制推进</strong>：任一追问档位触达上限自动收口进入下一阶段，杜绝无限卡关
+            </p>
+            <p>
+              <strong>证据驱动跨关收敛</strong>：强答直达下一关，跨关证据齐全才绑定终局评估报告并完结
+            </p>
+            <p>
+              <strong>数据库级显式会话模式</strong>：会话模式由数据库合法值约束锁死为「自由问答 / 专项练习 / 模拟面试 / 项目深挖」，切换只认显式模式变更接口或全句锚定退出口令
+            </p>
+          </div>
+        </div>
 
-# 3. 会话模式数据库级不变量（migrations/20261202_b4_session_active_mode.sql）
-ALTER TABLE study_sessions
-  ADD COLUMN active_mode VARCHAR(24) NOT NULL DEFAULT 'free'
-  CHECK (active_mode IN ('free', 'interview', 'mock', 'project'));`}</BpCode>
         <p>
-          前端呈现上同样遵循双角色隔离（H9）：普通求职者在 <code>ConditionalWorkflowBanner.tsx</code> 只看到自然的面试官引导文案（例如「可以再补充一下故障恢复时的边界条件」），绝不暴露 <code>CAP-&gt;ADVANCE</code> 或 <code>core_mechanism_depth: surface</code> 这类内部枚举码；而持开发者令牌的账号则在深色 <code>Developer Lens</code> 里能完整查看语义信号 JSON、路由命中层级、缓存是否命中与转移原因。
-        </p>
-      </BpSection>
-
-      <BpSection number="05" title="结果：108 题路由盲测 + 28 题对抗状态机盲测与真实错例">
-        <p>
-          12 月 6 日，我在真实 <code>deepseek-v4-flash</code>（关闭思考）上跑完了两套 SHA-256 锁定的跨行业盲测集（回执分别位于 <code>docs/benchmarks/routing-b10-live-20261207.json</code> 与 <code>b9-workflow-signals-20261207.json</code>）：
-        </p>
-        <BpTable
-          headers={['评测项目', '旧版正则基线', '新版（真模型实测）', '关键延迟 / 分布']}
-          rows={[
-            ['B10 路由总准确率（108 题）', '26.85%（29 / 108）', '97.22%（105 / 108）', 'Tier-1 22 例 / Tier-2 72 例 / 澄清门 14 例'],
-            ['B10 路由 Macro-F1', '0.3206', '0.9677（+0.6471）', 'Tier-1 P50 0.02ms，Tier-2 冷调 1,210ms'],
-            ['B10 口语长尾子集（58 题）', '0.00%（0 / 58）', '100.00%（58 / 58）', '缓存二次命中 72/72，P50 0.05ms'],
-            ['B9 状态转移总准确率（28 题）', '46.43%（13 / 28）', '96.43%（27 / 28）', 'LLM 结构化 27 例 + 结构兜底 1 例，P50 2,043ms'],
-            ['B9 非后端岗位强答（7 题）', '42.86%（3 / 7）', '100.00%（7 / 7）', '覆盖算法、产品、金融、前端'],
-            ['B9 对抗否定陷阱（5 题）', '0.00%（4 / 5 误通关）', '100.00%（0 误通关）', '彻底识破「我不懂幂等和权衡」类陷阱'],
-          ]}
-        />
-        <p>
-          同样，把没满分的 <strong>4 个真实错例</strong> 摊开看，比报总分更有信息量：
+          落到生产运行时，还有三处看似不起眼却直接决定稳定性的工程护栏：
         </p>
         <ul>
           <li>
-            <strong>路由 3 例细粒度动作偏差（<code>B89 / B92 / B98</code>）</strong>：三题全落在 <code>technical_negative</code>（比如「长上下文外推时 RoPE 线性插值与 YaRN 缩放各自适用什么条件？」「What causes layout thrashing...?」）。角色（<code>coach</code>）和工作流（<code>none</code>）全判对了，只是把动作从金标 <code>explain</code> 判成了 <code>why</code>——说明「原理对比」和「原因剖析」的标签边界本身在语义上高度重叠，后续可以合并这两个细粒度动作标签。
+            <strong>三级路由延迟护栏与诚实降级审计</strong>：二级语义分类强制关闭深度思考、锁死 2.8 秒超时与 120 Token 输出上限，防止推理链把一次简单路由拖到 20 秒，并前置有界 TTL/LRU 语义缓存让重复语义 0.05 ms 返回；置信度低于 0.55 时进入三级澄清门，直接弹出选项卡片向用户确认而不硬猜。断网或上游熔断时回退至开源中文向量原型（本地轻量化推理或远端向量服务），并如实写明真实降级来源——线上曾在{' '}
+            <Link to="/blog/careerpilot-chat19-harness-postmortem">一次全链路生产排查</Link>
+            中抓出“已禁用本地向量模型，降级审计却仍硬编码写着本地离线降级”的标签失真问题，随即按真实执行通道彻底拆清，杜绝观测谎报。
           </li>
           <li>
-            <strong>状态机唯一错例（<code>fin_02_mech_only</code>）</strong>：一道金融风险 VaR 题，候选人讲清了历史模拟与蒙特卡洛机制但未展开模型风险与回测验证。Flash 已经准确写出了 <code>missing_angle_hint: &quot;历史模拟法与蒙特卡洛的模型风险、参数假设及回测/压力测试验证&quot;</code>，却同时把 <code>tradeoff_awareness</code> 标成了 <code>mentioned</code>，导致确定性状态机放行到 <code>READY_NEXT_STAGE</code>。这也指明了改法：当 <code>missing_angle_hint</code> 明确指出核心权衡缺口时，状态机应要求 <code>tradeoff_awareness == &quot;quantified&quot;</code> 才直接放行。
+            <strong>防阻塞审计落库</strong>：每次路由决策均持久化结构化审计记录供离线复盘；为避免写审计与同会话并发读写互卡，将工作区行锁从强排他锁降级为不阻塞外键引用的弱更新锁，彻底消除高并发下的行锁竞争。
+          </li>
+          <li>
+            <strong>前后端双角色界面脱敏</strong>：普通求职者在对话条幅中只看到自然的面试官引导（例如“可以再补充一下故障恢复时的边界条件”），绝不暴露内部状态码或枚举字面量；持开发者令牌的账号则在调试透视台里完整查看命中层级、缓存状态、五维语义信号与转移依据。
           </li>
         </ul>
       </BpSection>
 
-      <BpSection number="06" title="顺带抓到的标签失真：禁用本地 ONNX 却还标着 onnx_prototype_fallback">
+      <BpSection number="03" title="先建诚实尺子与真实盲测结果（含 4 例边界坏例解剖）">
         <p>
-          这套路由上线到 ECS 后，我在 <Link to="/blog/careerpilot-chat19-harness-postmortem">/chat/19 生产排查</Link> 中抓到一个很有意思的观测 Bug：线上 <code>.env</code> 明明配了 <code>RAG_DISABLE_LOCAL_ONNX=1</code> 并改走远端 HTTP Embedding，结果数据库 <code>DecisionRecord</code> 里降级路径还是硬编码写着 <code>route_mode: &quot;offline_onnx_fallback&quot;</code>。原因就是写回退分支时把日志标签写死了。后来立刻按真实 Provider 拆清了 <code>http_prototype_fallback</code> 与 <code>offline_onnx_fallback</code>，确保观测数据和真实运行路径一一对应。
+          重构动工前先废除自指词表跑分，搭建了两套经 SHA-256 指纹锁定的跨行业真模型盲测集：一套 <strong>108 题多行业意图路由盲测集</strong>（含 58 道自然口语长尾题），一套 <strong>28 题跨行业与对抗否定状态机盲测集</strong>（覆盖后端、算法、前端、产品与金融风控，专门埋入 5 道包含正向关键词的否定陷阱题）。除总准确率外，路由评测强制考核{' '}
+          <BpTerm id="macro-f1">Macro-F1</BpTerm>，防止仅靠高频大类掩盖长尾意图失明。
         </p>
+        <p>
+          以下全部数据均在真实 DeepSeek Flash 轻量档（关闭深度思考、零降级伪装）上一次跑出：
+        </p>
+
+        <BpTable
+          headers={['真实盲测项目', '旧版关键词正则基线', '新版架构（真模型实测）', '关键延迟与命中分布']}
+          rows={[
+            ['路由总准确率（108 题跨行业）', '26.85%（29 / 108）', '97.22%（105 / 108）', '一级快路径 22 例 / 二级模型 72 例 / 三级澄清门 14 例'],
+            ['路由 Macro-F1', '0.3206', '0.9677（+0.6471）', '一级规则 P50 0.02 ms，二级冷调 P50 1,210 ms'],
+            ['口语长尾子集（58 题）', '0.00%（0 / 58）', '100.00%（58 / 58）', '语义缓存二次命中 72/72，热命中 P50 0.05 ms'],
+            ['状态转移总准确率（28 题）', '46.43%（13 / 28）', '96.43%（27 / 28）', '模型信号 27 例 + 安全兜底 1 例，P50 2,043 ms'],
+            ['非后端岗位强答（7 题）', '42.86%（3 / 7）', '100.00%（7 / 7）', '算法、前端、产品、金融风控全数一次通过'],
+            ['对抗否定陷阱（5 题）', '0.00%（4 / 5 误通关）', '100.00%（0 / 5 误通关）', '彻底识破“不太懂幂等和权衡”类否定伪装'],
+          ]}
+        />
+
+        <BpQuote>
+          把总分拆到最难的子集更能看清架构成色：58 道口语长尾题从 <code>0.0%</code> 直接拉满到 <code>100.0%</code>，非后端岗位强答从 <code>3/7</code> 升至 <code>7/7</code>，5 道专门钓鱼的对抗否定题实现零误通关；同时把全卷唯一未满分的 <strong>4 例真实边界错例</strong> 摊开复盘，比报总分更有工程价值。
+        </BpQuote>
+
+        <BpDeepDive
+          title="展开技术细节与坏例解剖 · 双端词边界一致契约与 4 例真实边界错例归因"
+          subtitle="如何根治 JS / Python 正则词边界漂移，以及 108 + 28 题盲测中 4 例边界误判的逐题拆解"
+        >
+          <h4>1. 双端共享规则契约：SHA-256 校验 + 引擎无关 ASCII 词边界环视</h4>
+          <p>
+            为根绝前后端正则各抄一份不出两周必然漂移的顽疾，一级快路径的全部显式口令与退出口令被收口进同一份声明式规则契约，并在自动化单测里直接对前后端副本做 SHA-256 字节级哈希校验——只要任意一端单独改动哪怕一个字符，构建流水线当场红灯。
+          </p>
+          <p>
+            针对 JavaScript 与 Python 对内置词边界符处理中文字符语义相反的底层差异，契约内禁用引擎相关词边界语法，统一改写为引擎无关的 ASCII 负向环视约束（要求命中英文词或斜杠口令前后不得紧邻 ASCII 字母、数字或下划线），彻底抹平中英混排语句在双端的匹配分叉。
+          </p>
+
+          <h4>2. 路由 3 例细粒度动作偏差（概念解释 vs 原理追问）</h4>
+          <p>
+            108 题路由盲测中未命中的 3 题全部集中在技术原理辨析类提问——例如询问“长上下文外推时 RoPE 线性插值与 YaRN 缩放各自适用什么条件”，以及前端渲染优化中的“什么原因会引发浏览器布局抖动”。
+          </p>
+          <p>
+            逐题核对审计记录发现，系统对<strong>响应角色</strong>（面试教练）和<strong>是否启动重型工作流</strong>（不启动）的判断全部正确，唯一偏差出现在最细一级的动作细分标签上：人工标注标为「概念解释」，模型归入了「原理追问」。这揭示的是标签体系本身的语义重叠——“对比适用边界”与“剖析根因机制”在真实答疑中高度重合，并非路由错派发。
+          </p>
+
+          <h4>3. 状态机唯一错例（金融风控 VaR 题提前放行）</h4>
+          <p>
+            28 题状态机盲测中唯一的错例来自一道金融风控 VaR 建模题：候选人准确讲清了历史模拟法与蒙特卡洛模拟的核心机制，但未展开模型风险、参数假设与回测压力测试验证。
+          </p>
+          <p>
+            拆看感知层返回的 5 维信号，问题根因一目了然：模型在「具体缺失视角」里已经精准指出“历史模拟法与蒙特卡洛的模型风险、参数假设及回测与压力测试验证”，却同时把「权衡取舍意识」标成了“仅提及”，致使确定性状态机放行到下一关。这也直接指明了零副作用的加固规则——当「具体缺失视角」明确点出核心权衡或验证缺口时，状态机应将直接放行门槛从“仅提及”抬高至“已量化”，否则自动补发一轮定向追问。
+          </p>
+        </BpDeepDive>
       </BpSection>
 
-      <BpSection number="07" title="代价清单与复核条件">
-        <div className="bp-boundary">
-          <p>
-            <strong>1. 冷请求增加了 1.2s–2.0s 判别开销：</strong> Tier-2 路由冷调 P50 约 <code>1.21s</code>、模拟面试语义信号提取 P50 约 <code>2.04s</code>（P95 <code>3.01s</code>）。这是用真实语义理解替代零延迟伪正则必须付的延迟税——前者靠显式 Tier-1 快路径和 LRU/TTL 缓存摊薄，后者只在用户真正提交面试作答后触发一次，不在闲聊路径运行。
-          </p>
-          <p>
-            <strong>2. 路由与状态机评测仍偏中小样本：</strong> 路由 108 题、状态机 28 题已覆盖跨行业和对抗样本，但随着真实用户口语语料积累，仍需按月把线上 <code>DecisionRecord</code> 中的低置信样本抽回盲测集做回归。
-          </p>
-          <p>
-            <strong>3. 复核条件：</strong> 当 <code>explain</code> 与 <code>why</code> 在下游 Prompt 模板里不再有实质差异时，合并路由动作枚举以消除 <code>B89/B92/B98</code> 类标签歧义。
-          </p>
-        </div>
-      </BpSection>
+      <BpSection number="04" title="工程边界与代价清单">
+        <p>
+          任何用真模型语义替代零延迟正则的重构，都必然附带新的延迟税与运维边界。以下是当前方案刻意做出的三项放弃，以及将来推翻重做的量化触发条件：
+        </p>
 
-      <BpSection number="08" title="反思：把正则关回它该待的地方，把模型关回它擅长的事">
-        <p>
-          <strong>正则只配做高置信确定性快路径，不配假装理解语义。</strong> 任何靠词频猜回答深度的正则，遇到跨行业和否定句都会当场露馅。
-        </p>
-        <p>
-          <strong>让模型输出「信号」，而不是直接输出「状态跳转指令」。</strong> 这样既拿到了大模型的跨领域理解力，又保住了状态机有界回环、乐观锁和可测试性。
-        </p>
-        <p>
-          <strong>跨端共享规则必须用同一份 JSON + 引擎无关语法 + SHA-256 锁死。</strong> 只要前后端各写一份正则，不出两周必然漂移。
-        </p>
+        <BpBoundary title="代价清单 · 刻意放弃了什么，以及何时推翻重做">
+          <ul>
+            <li>
+              <strong>放弃零延迟纯规则，接受冷请求 1.2–2.0 秒语义判别税</strong>：二级语义路由冷调 P50 约 <code>1.21 s</code>，模拟面试五维信号提取 P50 约 <code>2.04 s</code>（P95 约 <code>3.01 s</code>）。前者由一级显式口令（0.02 ms）与语义缓存（0.05 ms）摊薄，后者只在候选人正式提交作答后触发一次，绝不拖慢日常自由对话。<strong>复核条件</strong>：当 1.5B 级端侧模型在跨行业与对抗否定盲测集上能以 ≤ 150 ms 延迟稳定达到 ≥ 95% 准确率时，可将二级分类迁回本地以消减网络冷调税。
+            </li>
+            <li>
+              <strong>放弃端到端强化学习路由与放任模型自由控状态</strong>：刻意不训练重型黑盒路由器，也不放权让大模型直接决定跳过或结束关卡，优先守住有界回环、数据库乐观锁与逐轮可审计性。<strong>复核条件</strong>：仅当产品定位从结构化考核工作流转为完全开放式无评分自由漫谈时，才考虑撤除确定性状态机护栏。
+            </li>
+            <li>
+              <strong>放弃对显式口令每轮调云端，并正视当前中小样本评测边界</strong>：显式命令与高频语义坚持零额外模型付费；同时 108 + 28 题盲测虽已覆盖多行业与对抗否定，仍需随真实线上语料持续扩充。<strong>复核条件</strong>：按月从生产路由审计中抽样低置信口语回灌盲测集回归；当「概念解释」与「原理追问」在下游提示词中不再产生实质差异时，合并这两档细粒度动作枚举以彻底消除边界歧义。
+            </li>
+          </ul>
+        </BpBoundary>
+
         <p className="bp-em">
-          好的 Agent 编排不是把逻辑全交给大模型，而是让模型做它最擅长的语义判断，让确定性代码守住系统绝不能错的边界。
+          正则只配守住高置信确定性快路径，不配假装理解语义；真正可靠的 Agent 编排不是把控制流全交给大模型，而是让模型只读判别它最擅长的跨领域语义信号，让确定性代码牢牢守住绝不能错的状态边界。
         </p>
       </BpSection>
     </div>

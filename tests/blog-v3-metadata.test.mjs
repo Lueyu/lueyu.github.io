@@ -861,3 +861,72 @@ test('InterviewBuddySystemOverview.tsx and 4-piece panorama SVG satisfy Blog v3 
     `Expected concise 2-paragraph opening <= 180 chars, got ${openingText.length}: ${openingText}`,
   )
 })
+
+test('CareerPilotHybridRoutingWorkflow.tsx and 4-piece architecture SVG satisfy Blog v3 editorial, glossary, and asset contracts', () => {
+  const postPath = new URL('../src/components/blog/CareerPilotHybridRoutingWorkflow.tsx', import.meta.url)
+  const figurePath = new URL('../src/components/HybridRoutingFigure.tsx', import.meta.url)
+  assert.ok(existsSync(postPath), 'Missing src/components/blog/CareerPilotHybridRoutingWorkflow.tsx')
+  assert.ok(existsSync(figurePath), 'Missing src/components/HybridRoutingFigure.tsx')
+
+  for (const variant of ['desktop-light.svg', 'desktop-dark.svg', 'mobile-light.svg', 'mobile-dark.svg']) {
+    const assetPath = new URL(`../src/assets/hybrid-routing/${variant}`, import.meta.url)
+    assert.ok(existsSync(assetPath), `Missing hybrid-routing SVG asset: ${variant}`)
+  }
+
+  const src = readFileSync(postPath, 'utf8')
+  const forbiddenInternalIds =
+    /\b(?:B2|B3|B4|B9|B10|B89|B92|B98|H9|PR\s*#\d+|ADR\s*\d+)\b|PR\s*#|ADR\s|fin_02_mech_only|routing-b10-live|b9-workflow-signals|StudySession|embed_text_256|complete_structured|MockAnswerSemanticSignals|is_clarifying_question|is_stuck_or_asking_hint|core_mechanism_depth|tradeoff_awareness|missing_angle_hint|active_mode|route_mode|offline_onnx_fallback|http_prototype_fallback|RAG_DISABLE_LOCAL_ONNX|DecisionRecord|RouteClassificationSchema|RouteDecisionCache|READY_NEXT_STAGE|CAP\s*->\s*ADVANCE/i
+  const sourceFileExtRegex = /\.(?:py|tsx?|jsx?|json|sql|ya?ml|env)\b/i
+
+  assert.doesNotMatch(src, /我/, 'CareerPilotHybridRoutingWorkflow.tsx must contain zero first-person pronouns')
+  assert.doesNotMatch(src, /bp-summary/, 'CareerPilotHybridRoutingWorkflow.tsx must remove legacy .bp-summary double summary')
+  assert.doesNotMatch(src, sourceFileExtRegex, 'Source file extension leaked in CareerPilotHybridRoutingWorkflow.tsx')
+  assert.doesNotMatch(src, forbiddenInternalIds, 'Internal ticket/code/symbol leaked in CareerPilotHybridRoutingWorkflow.tsx')
+
+  assert.match(src, /<HybridRoutingFigure\b/)
+  assert.match(src, /<BpTakeaways\b/)
+  assert.match(src, /<BpDeepDive\b/)
+  assert.match(src, /<BpBoundary\b/)
+  assert.match(src, /<BpTable\b/)
+
+  // Verify every mounted <BpTerm id="..."> exists in BLOG_GLOSSARY
+  const mountedTermIds = Array.from(src.matchAll(/<BpTerm\s+[^>]*id=["']([^"']+)["']/g), (m) => m[1])
+  assert.ok(mountedTermIds.length >= 4, `Expected at least 4 mounted BpTerm entries, found ${mountedTermIds.length}`)
+  for (const termId of mountedTermIds) {
+    assert.ok(
+      glossary.getGlossaryEntry(termId),
+      `Mounted <BpTerm id="${termId}"> does not exist in BLOG_GLOSSARY`,
+    )
+  }
+  for (const requiredId of ['strict-schema', 'macro-f1', 'optimistic-lock', 'ttft']) {
+    assert.ok(
+      mountedTermIds.includes(requiredId),
+      `Missing required <BpTerm id="${requiredId}" /> in CareerPilotHybridRoutingWorkflow.tsx`,
+    )
+  }
+
+  // Verify metadata keyTakeaways in blogPosts.ts stay aligned with <BpTakeaways>
+  const meta = blog.getBlogPost('careerpilot-hybrid-routing-and-semantic-workflow')
+  assert.ok(meta, 'Missing careerpilot-hybrid-routing-and-semantic-workflow in BLOG_POSTS')
+  assert.deepEqual(
+    Array.from(meta.keyTakeaways, (item) => item.value),
+    ['97.22%', '100.0%', '0 / 5', '0.05 ms'],
+  )
+
+  // Render component tree to verify concise 2-paragraph opening <= 180 chars
+  const postStubs = {
+    ...createPageStubs(),
+    '../HybridRoutingFigure': { default: 'HybridRoutingFigure' },
+    '../Lightbox': { default: 'Lightbox' },
+  }
+  const postMod = loadTs(postPath, postStubs)
+  const postTree = postMod.default()
+  const directChildren = Array.isArray(postTree.props?.children) ? postTree.props.children : []
+  assert.equal(directChildren[0]?.type, 'p', 'First child must be opening paragraph 1')
+  assert.equal(directChildren[1]?.type, 'p', 'Second child must be opening paragraph 2')
+  const openingText = `${extractText(directChildren[0])}${extractText(directChildren[1])}`.trim()
+  assert.ok(
+    openingText.length > 40 && openingText.length <= 180,
+    `Expected concise 2-paragraph opening <= 180 chars, got ${openingText.length}: ${openingText}`,
+  )
+})
