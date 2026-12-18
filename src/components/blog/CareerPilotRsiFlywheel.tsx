@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { BpCode, BpFigure, BpFlow, BpQuote, BpSection, BpTable } from './bp'
+import IbRsiFlywheelFigure from '../IbRsiFlywheelFigure'
+import { BpBoundary, BpDeepDive, BpFigure, BpFlow, BpQuote, BpSection, BpTable, BpTakeaways, BpTerm } from './bp'
 
 const IMG = '/images/blog/careerpilot-rsi-self-improvement-flywheel'
 
@@ -7,202 +8,228 @@ export default function CareerPilotRsiFlywheel() {
   return (
     <div className="bp-article">
       <p>
-        在 <Link to="/blog/careerpilot-why-no-langchain-agent-harness">ADR 0005</Link> 里，我曾亲手把 InterviewBuddy 的在线策略自动激活开关硬编码写死成 <code>False</code>——因为没有因果对照、没有防作弊门禁、没有自动回滚的「在线自进化」，本质上就是让系统在生产环境里蒙眼改自己的参数。
+        没有因果对照与自动回滚的“在线自进化”，本质上是在生产环境蒙眼改参数。InterviewBuddy 物理锁死了在线自动激活开关，转而搭建离线门禁驱动的 RSI 自进化飞轮。
       </p>
       <p>
-        但「禁止线上瞎改」不等于「只能靠人肉拍脑袋调优」。把 InterviewBuddy 部署到阿里云 ECS 之后，我花了两天搭起了一套完全离线门禁驱动的 <strong>RSI（Recursive Self-Improvement）自进化飞轮（PR #145–#154）</strong>：拉取脱敏生产遥测 → 单变量 Git 分支补丁 → 跨模型家族异构裁判真模型盲测门禁 → 24 小时 ECS Watchdog 自动回滚。12 月 5 日夜间串行跑完 3 轮单变量优化，累计离线门禁实花 <strong>¥0.35</strong>，就把线上 TTFT P95 砍掉了 96%、把 100% 失败的题库检索和代码工具误调全部清零。
+        三轮单变量夜间优化累计实花 ¥0.35，在 <BpTerm id="heterogeneous-judge">跨家族异构裁判</BpTerm>
+        盲测护航下，将线上 <BpTerm id="ttft">首字延迟（TTFT）</BpTerm>P95 压降 96%，并清零检索超时与工具误调。
       </p>
 
-      <div className="bp-summary">
-        <strong>12 月 5 日夜间 3 轮单变量 RSI 批次（累计实花 ¥0.35 / ¥200 日预算）实测结论</strong>
-        <ul>
-          <li>
-            <strong>Cycle 1 · <code>routing</code>（PR #150，¥0.0875）</strong>：修复 <code>study_flash_thinking=&quot;&quot;</code> 让 Flash 默认吐上万字隐藏思考链的问题；TTFT ≤ 2s 达标率 <code>0% → 100%</code>，P50 <strong><code>35.0s → 1.13s（-96.8%）</code></strong>，P95 <strong><code>35.1s → 1.39s（-96.0%）</code></strong>，异构裁判质量分 <code>0.25 → 0.58</code>，单回合成本 <code>-27.2%</code>。
-          </li>
-          <li>
-            <strong>Cycle 2 · <code>rag</code>（PR #152，¥0.0394）</strong>：根治 243 道题热路径串行 ONNX 嵌入导致的 8 秒超时回滚死循环 + 单条记忆误跑 1 秒重排；<code>search_bank</code> 8s 成功率 <strong><code>0% → 100%</code></strong>（P50 <code>918ms</code>），<code>memory_context</code> P95 <strong><code>3,962ms → 198ms（-95.0%）</code></strong>。
-          </li>
-          <li>
-            <strong>Cycle 3 · <code>react</code>（PR #151，¥0.0640）</strong>：无项目会话同时裁剪 <code>search_code</code> Schema 与系统提示文案；无项目误调从 <strong><code>10 次 → 0 次</code></strong>（零误调率 <code>16.7% → 100.0%</code>），每轮省 <code>372</code> input tokens，工具效率分 <code>0.25 → 0.82</code>。
-          </li>
-          <li>
-            <strong>全链路风控</strong>：强制跨家族异构裁判（被测 <code>deepseek-v4-flash</code>，裁判 <code>qwen4-max</code>，<code>same_family_judge = false</code>）+ SHA-256 锁定盲测集 + 5-gram 防泄漏检测 + 线上每 2 分钟 Watchdog 守护自动回滚。
-          </li>
-        </ul>
-      </div>
+      <BpTakeaways
+        note="阿里云 ECS 14 天真实遥测驱动 · 3 轮单变量夜间实测（总花 ¥0.35 / ¥200 日硬顶）"
+        items={[
+          { value: '¥0.35', label: '三轮全真异构门禁总花费', tone: 'green' },
+          { value: '-96.0%', label: '线上快档首字 P95 (35.1s → 1.39s)', tone: 'blue' },
+          { value: '0% → 100%', label: '题库 8 秒检索成功率恢复', tone: 'green' },
+          { value: '10 → 0 次', label: '无项目会话代码工具误调清零', tone: 'coral' },
+        ]}
+        bullets={[
+          <>
+            <strong>第 1 轮 · 路由域（¥0.0875）</strong>：显式关闭快速档隐藏长思考链，TTFT ≤ 2 秒达标率从 <strong>0% 升至 100%</strong>，P50 从 <strong>35.0 s 降至 1.13 s（-96.8%）</strong>、P95 从 <strong>35.1 s 降至 1.39 s（-96.0%）</strong>，异构裁判质量分从 <code>0.25</code> 升至 <code>0.58</code>，单轮成本 <code>-27.2%</code>。
+          </>,
+          <>
+            <strong>第 2 轮 · 检索域（¥0.0394）</strong>：根治 243 道题热路径串行本地嵌入导致的 8 秒超时回滚死循环与单条记忆多余重排，题库 8 秒检索成功率 <strong>0% → 100%（P50 918 ms）</strong>，记忆上下文 P95 从 <strong>3,962 ms 压至 198 ms（-95.0%）</strong>。
+          </>,
+          <>
+            <strong>第 3 轮 · 工具循环域（¥0.0640）</strong>：无项目会话同步裁剪源码工具契约与系统提示引导文案，代码工具误调从 <strong>10 次降至 0 次</strong>（零误调率 <code>16.7% → 100.0%</code>），每轮净省 <code>372</code> 输入 Token，工具效率分从 <code>0.25</code> 跃至 <code>0.82</code>。
+          </>,
+        ]}
+      />
 
-      <BpSection number="01" title="背景：ECS 上线 14 天后，真实遥测暴露的三个惨烈数字">
+      <BpSection number="01" title="背景：阿里云 ECS 上线 14 天后，真实遥测暴露的三项刺眼告警">
         <p>
-          先看功能层：RSI 平台解决的问题很朴素——系统上线后，每天都有真实对话和用户反馈，怎样用尽量少的人力，把线上反复出现的慢请求、工具报错和回答缺陷，安全、可复现地修掉，并确认修完没有把别的地方改坏。
+          早期架构评审已将 <Link to="/blog/careerpilot-why-no-langchain-agent-harness">在线策略自动激活开关</Link> 硬编码锁死为关闭状态——在缺乏因果对照与回滚兜底的生产环境里放任系统在线修改参数，只会放大偶发漂移。但“禁止线上瞎改”并不等于“只能靠人肉拍脑袋调优”：每天累积的真实会话与可观测数据，正是最好的改进坐标。
         </p>
         <p>
-          拉回 ECS 14 天脱敏遥测一看，三个生产指标红得刺眼：
+          拉回阿里云 ECS 连续 14 天的脱敏 <BpTerm id="otel">OpenTelemetry（OTel）</BpTerm> 遥测日志后，三项生产指标同时亮红：
         </p>
         <ol>
           <li>
-            <strong>首字延迟失控</strong>：线上 TTFT P50 <code>3.59s</code>、P95 高达 <code>25.0s</code>（在特定 Flash 问答样本上直接飙到 <code>35s</code>），明明选的是快速档，却慢得像深度推理。
+            <strong>快速档首字延迟严重失控</strong>：线上 TTFT 中位数 P50 为 <code>3.59 s</code>、P95 飙升至 <code>25.0 s</code>；在特定快速档问答样本上甚至拖到 <code>35 s</code>，明明选择了快模型档位，体验却慢过深度推理。
           </li>
           <li>
-            <strong><code>tool.search_bank</code> 100% 触发 8 秒超时</strong>：只要 Agent 调题库检索，几乎全线超时报错，RAG 非空率为 0%。
+            <strong>题库检索 100% 触发 8 秒超时</strong>：只要 Agent 在会话中调用题库检索，请求几乎全线超时报错，有效非空检索率跌至 <code>0%</code>。
           </li>
           <li>
-            <strong><code>tool.search_code</code> 100% 报 <code>project_not_bound</code></strong>：用户压根没绑定任何代码仓库，Agent 却一次次固执地去调代码搜索工具，白烧 Token 还报错。
+            <strong>未绑定仓库会话 100% 误调源码检索</strong>：用户压根未关联任何本地或远端代码仓库，模型仍一次次固执调用源码搜索工具，既白烧输入 Token 又反复抛出未绑定报错。
           </li>
         </ol>
         <p>
-          更隐蔽的是，上线之初 <code>rsi_eval_jobs</code> 7/7 全部默默失败没出分——一查日志，原来是四层重构时 <code>online_judge.py</code> 留了一条旧导入 <code>from app.ai.llm</code>（应为 <code>from app.ai.llm.adapter</code>），生产环境一跑就 <code>ImportError</code>。我先在 PR #149 修掉这个底座 Bug，才正式开跑夜间飞轮。
+          排查中还先挖出一个更隐蔽的观测盲区：上线初期全部 <strong>7 / 7 个在线评测任务静默失败、颗粒无收</strong>。翻查服务端日志才发现，四层无环重构时在线裁判模块遗留了一条旧导入路径，生产进程一启动即抛出导入异常。先彻底修平这个评测底座故障并恢复全量遥测信号，夜间自进化飞轮才真正具备启动前提。
         </p>
       </BpSection>
 
-      <BpSection number="02" title="设计层：把「线上瞎进化」改造成「离线单变量 PR + 异构裁判门禁」">
+      <BpSection number="02" title="飞轮设计：离线单变量补丁、反作弊硬门禁与 24 小时看门狗">
         <p>
-          让 Agent 参与优化自己，最危险的陷阱有三个：<strong>自己给自己打分（同家族偏见）</strong>、<strong>一次改五处无法归因</strong>、<strong>对着训练/坏例集过拟合泄题</strong>。因此我把整个 RSI 飞轮设计成一条强制隔离、步步有硬闸的确定性流水线：
+          让自动化流程参与优化系统自身，最致命的三大陷阱全部指向{' '}
+          <BpTerm id="spec-gaming">指标投机</BpTerm>：<strong>同模型自夸刷分</strong>、<strong>一次改动五处导致无法归因</strong>，以及<strong>对着坏例集过拟合泄题</strong>。为此，整套 RSI（Recursive Self-Improvement）飞轮被设计为一条严格隔离、步步设硬闸的确定性闭环：
         </p>
+
+        <IbRsiFlywheelFigure caption="图 1：InterviewBuddy 离线单变量自进化、跨家族异构盲测门禁与 24 小时看门狗自动回滚飞轮图（自动适配浅/深主题与手机竖屏，点击可放大查看）。" />
+
         <BpFlow
-          label="InterviewBuddy RSI 自进化闭环（PR #145–#154）"
+          label="离线门禁驱动的 RSI 自进化闭环"
           steps={[
-            '1. 拉取脱敏 ECS 遥测',
-            '2. 冷却期感知 Triage 排优',
+            '1. 拉取脱敏 ECS 生产遥测',
+            '2. 冷却期感知排优归因',
             '3. 独立 Git 分支单变量补丁',
-            '4. 异构裁判真模型盲测门禁',
-            '5. 全量 CI + 双账本落盘',
-            '6. 24h Watchdog 自动回滚守护',
+            '4. 跨家族异构裁判真模型盲测',
+            '5. 全量 CI + 双账本花费落盘',
+            '6. 24 小时看门狗每 2 分钟巡检回滚',
           ]}
         />
+
         <div className="bp-layers">
           <div className="bp-layer">
             <span className="bp-layer-name">
-              允许 Agent 提议与验证 <small>单变量隔离 · 预算硬顶</small>
+              单变量隔离与预算硬顶 <small>一次只验证一个假设</small>
             </span>
-            <p>按域拆成串行单变量分支（<code>routing</code> / <code>rag</code> / <code>react</code>），每轮只动一个假设</p>
-            <p>区分 Tier-1（提示词微调）与 Tier-2（路由/检索/门控代码），全走标准 PR 评审</p>
-            <p>每轮真模型门禁花费实时记入 <code>gate_spend.jsonl</code>，硬锁日预算上限</p>
+            <p>按业务域拆分为串行独立分支（路由 / 检索 / 工具循环），每轮只变更单一根因假设，确保收益与退化 100% 可归因。</p>
+            <p>区分一类改动（提示词微调）与二类改动（路由、检索与门控代码），全数进入标准代码评审与 CI 回归流水线。</p>
+            <p>每轮真模型门禁花费实时记入独立花费账本，物理硬锁 <strong>¥200 日预算上限</strong>，杜绝失控账单。</p>
           </div>
           <div className="bp-layer bp-layer-channel">
             <span className="bp-layer-name">
-              确定性反作弊硬门禁 <small>异构裁判 · 防泄题 · 自动回滚</small>
+              确定性反作弊与自动回滚 <small>异构裁判 · 防泄题 · 看门狗守护</small>
             </span>
-            <p><code>same_family_judge = false</code>：被测 DeepSeek，裁判必须用 Qwen（<code>qwen4-max</code>）</p>
-            <p><code>real_llm_only = true</code> + SHA-256 锁定盲测集 + 5-gram 防泄题重叠率校验</p>
-            <p>上线后 ECS 每 2 分钟跑 <code>InterviewBuddy-RSI-Watchdog</code>，TTFT 三闸门或裁判红线触发即自动还原目录</p>
+            <p>强制关闭同家族自评：被测模型为 <code>deepseek-v4-flash</code>，裁判锁定异源模型 <code>qwen4-max</code>，消除同源风格偏见。</p>
+            <p>硬性要求纯真模型零降级执行，叠加 SHA-256 锁定盲测集与 <strong>5-gram 重叠率防泄题校验</strong>，彻底堵死对着盲测题背答案。</p>
+            <p>发布上线后，ECS 每 <strong>2 分钟</strong>自动巡检一次 TTFT 三闸门与在线裁判红线，一旦越线立即自动还原备份目录。</p>
           </div>
         </div>
       </BpSection>
 
       <BpSection number="03" title="技术对比：在线热更新自演化 vs 离线单变量 RSI 飞轮">
         <BpTable
-          headers={['演进模式', '核心机制', '为什么采纳 / 放弃', '已知代价']}
+          headers={['演进路线', '核心机制', '采纳或放弃依据', '已知工程代价']}
           rows={[
             [
-              '在线策略自动激活（ADR 0005 熔断项）',
-              '线上直接根据近期交互投影自动切换 Prompt 或路由权重',
-              '放弃并硬编码熔断：单用户/小样本无因果效力，漂移污染无法审计，出事难回溯',
-              '无法做到秒级无人值守在线自适应',
+              '在线策略自动激活（已物理熔断）',
+              '线上直接依据近期少量交互指标自动切换提示词或路由权重',
+              '彻底放弃并代码锁死：小样本无统计因果效力，策略漂移难审计，一旦翻车难以追溯根因',
+              '放弃秒级无人值守在线自适应',
             ],
             [
-              '同模型自评离线调优',
-              '用被测模型（或同家族模型）给自己改完的 Prompt 打分',
-              '放弃：同家族模型对自己的表达风格有强烈偏好偏见，容易互相吹捧刷高假分',
-              '接入异构裁判需额外配置第二家模型凭据与单价',
+              '同模型家族离线自评',
+              '用被测模型或同家族大模型为自己修改后的提示词打分',
+              '放弃：同家族模型对自身表达习惯存在显著偏好，极易互相抬分制造假提升',
+              '接入跨家族异构裁判需额外维护第二家模型凭据与计费通道',
             ],
             [
-              '单变量 Git PR + 跨家族盲测门禁 + Watchdog',
-              '脱敏遥测归因 → 独立分支只改一处 → 跨家族真模型盲测 → 24h 线上守护自动回滚',
-              '最终方案：每轮改动可归因、可 git revert、成本可控（3 轮共 ¥0.35）',
-              '串行迭代周期在分钟到小时级，不适合毫秒级在线策略探索',
+              '离线单变量分支 + 跨家族盲测门禁 + 看门狗',
+              '脱敏遥测定位 → 单变量独立分支 → 跨家族真模型盲测 → 24 小时看门狗自动回滚',
+              '最终方案：每轮改动因果清晰、支持一键回退、真模型门禁极低成本（三轮总计 ¥0.35）',
+              '串行迭代节奏在分钟至小时级，不适用于毫秒级在线策略试探',
             ],
           ]}
         />
       </BpSection>
 
-      <BpSection number="04" title="工程层：三轮单变量补丁到底挖出了什么真根因">
+      <BpSection number="04" title="根因拆解：三轮单变量补丁如何推翻“想当然”">
         <p>
-          复盘这三轮夜间优化，每一轮都在实测中推翻了原本的想当然：
+          复盘这三轮夜间单变量排查，每一轮真机实测都直接推翻了最初的经验猜测：
         </p>
-        <ul>
+        <ol>
           <li>
-            <strong>Cycle 1（<code>routing</code>）</strong>：为什么 <code>deepseek-v4-flash</code> 会慢到 35 秒？查配置才发现 <code>study_flash_thinking</code> 默认是空字符串 <code>&quot;&quot;</code>，中转网关把未显式关闭的 Flash 档当成开启深度思考，每轮先吐上万字隐藏 <code>reasoning_content</code> 再出正文。把 Flash 档默认设为 <code>disabled</code>（保留 <code>strong</code> 档深度推理，且支持 <code>.env</code> 秒级切回 <code>enabled</code>）后，首字延迟直接从 35 秒掉到 1.13 秒。
+            <strong>第 1 轮 · 路由域（¥0.0875）——“留空默认项”把快模型悄悄变成了长思考模式</strong>：追查快速档为何拖到 35 秒，才发现快速档思考模式配置默认留空；上游中转网关把未显式关闭的快速档当作深度推理处理，每轮先在后台默默生成上万字隐藏思考链，才开始吐出第一个可见正文字符。将快速档默认显式设为关闭（同时保留强模型档深度推理，并支持环境变量秒级切回）后，首字延迟瞬间从 <code>35.0 s</code> 跌落至 <code>1.13 s</code>。
           </li>
           <li>
-            <strong>Cycle 2（<code>rag</code>）</strong>：为什么 <code>search_bank</code> 100% 触发 8 秒超时？243 道内置题从未预热向量索引，第一次检索在热路径里循环调 243 次本地 ONNX 嵌入，跑满 8 秒超时触发整个事务回滚，下一次请求再从第 1 道题重算——<strong>一个经典的「超时回滚死循环」</strong>；外加 1 条活跃记忆也在走 1 秒重的嵌入+重排路径。改为单次批量向量化 + 启动后 3 秒后台非阻塞预热（243 题 ~6.9s 入库）+ 小记忆快路径后，超时归零。
+            <strong>第 2 轮 · 检索域（¥0.0394）——243 道题触发“热路径超时回滚死循环”</strong>：题库检索 100% 触发 8 秒超时的真凶并非数据库慢，而是 243 道内置题从未预热向量索引——每次首次检索都在请求热路径里串行跑 243 次本地 ONNX 向量化，跑满 8 秒超时后触发整个数据库事务回滚，下一条请求到来时又从第 1 道题重新开算，形成死循环；叠加单条活跃记忆也会误走长达 1 秒的重型嵌入加精排路径。改为单次批量向量化、服务启动 3 秒后后台非阻塞预热（243 题约 <code>6.9 s</code> 完成入库），并对单条记忆旁路跳过重排后，8 秒超时彻底清零。
           </li>
           <li>
-            <strong>Cycle 3（<code>react</code>）</strong>：为什么无项目会话疯狂误调 <code>search_code</code>？起初只从 <code>tools</code> Schema 里移除了 <code>search_code</code>，结果模型看到系统提示词里还写着引导文案，依然幻觉调用。<strong>真模型实测证明必须同时裁剪 Schema 和系统提示词</strong>，才能把 10 次误调降到 0 次。
+            <strong>第 3 轮 · 工具循环域（¥0.0640）——只删工具定义不删提示文案，模型仍幻觉硬调</strong>：起初仅在未绑定仓库的会话里把源码搜索移出工具列表，但系统提示词里仍保留了对应的引导语，结果真模型在 <BpTerm id="react">ReAct 循环</BpTerm> 中继续幻觉触发该工具。同步裁剪工具定义与系统提示词引导语后，误调从 10 次直接归零，并顺带每轮省下 <code>372</code> 个输入 Token。
           </li>
-        </ul>
-        <BpCode label="夜间批次前置踩坑：PyPI 依赖漂移与未备案直连">{`# PR #149 在开跑前顺手踩平的两个工程暗礁：
-1. PyPI 新发布 opentelemetry-api==1.46.0 破坏了 fastapi==0.165.1 的 _logs.get_logger 签名，
-   导致全仓 CI 突然红掉 -> 在 server/requirements.txt 锁定 opentelemetry-api>=1.44.0,<1.46.0 恢复 2,240+ 用例全绿。
-2. 阿里云 ECS 未备案域名 (icpFiled: false) 走代理拉遥测超时 -> rsi_cli.py 自动按清单直连
-   https://<publicIp>:<port> + 绕过本机代理 + 读取 gitignored personal/rsi-secrets.local.env。`}</BpCode>
+        </ol>
+
+        <BpDeepDive
+          title="展开批次明细 · 三轮完整消融指标与夜间开跑前的两处隐蔽工程暗礁"
+          subtitle="含每轮主指标、异构裁判 blind 对照与 CI 依赖漂移 / 遥测直连排查记录"
+        >
+          <BpTable
+            headers={['夜间优化轮次', '主指标变化（真模型实测）', '异构裁判（qwen4-max）与盲测', '单轮门禁花费', '裁决']}
+            rows={[
+              [
+                '第 1 轮 · 路由域',
+                'TTFT ≤ 2s 0% → 100%；P50 35.0 s → 1.13 s（-96.8%）；P95 35.1 s → 1.39 s（-96.0%）；成功率 12.5% → 100%',
+                '质量分 0.25 → 0.58（+130%）；盲测均分 2.33 → 3.00；单轮成本 -27.2%',
+                '¥0.0875',
+                '通过保留',
+              ],
+              [
+                '第 2 轮 · 检索域',
+                '题库 8 秒检索成功率 0% → 100%（P50 918 ms）；记忆上下文 P95 3,962 ms → 198 ms（-95.0%）',
+                '事实依据分 0.37 → 0.57（+54.5%）；盲测均分 3.50（通过率 33.3%）零退化',
+                '¥0.0394',
+                '通过保留',
+              ],
+              [
+                '第 3 轮 · 工具循环域',
+                '无项目零误调率 16.7% → 100.0%（源码工具误调 10 → 0）；每轮省 372 input tokens',
+                '工具效率分 0.25 → 0.82（+226.7%）；盲测 66.7% 零退化；5-gram 泄漏 0.000',
+                '¥0.0640',
+                '通过保留',
+              ],
+            ]}
+          />
+          <p>
+            <em>注：三轮独立门禁合计 ¥0.1909，叠加基线对齐与公共校验调用，整场夜间批次真实累计花费为 ¥0.35（远低于 ¥200 日预算硬顶）。</em>
+          </p>
+
+          <h4>开跑前扫清的两处前置暗礁</h4>
+          <ul>
+            <li>
+              <strong>上游可观测依赖破坏性发版</strong>：夜间批次启动前，PyPI 新发布的 OpenTelemetry API 1.46.0 变更了日志器内部签名，直接破坏 FastAPI 0.165.1 兼容性并令全仓 CI 爆红。在依赖清单中锁定兼容区间 <code>&gt;=1.44.0,&lt;1.46.0</code> 后，2,240+ 用例恢复全绿。
+            </li>
+            <li>
+              <strong>ECS 未备案域名经本机代理拉遥测超时</strong>：命令行拉取工具改为按清单自动直连公网 IP 与端口并绕过本机代理，同时仅从本地忽略追踪的私密凭据文件读取鉴权密钥，避免明文进仓库。
+            </li>
+          </ul>
+        </BpDeepDive>
       </BpSection>
 
-      <BpSection number="05" title="结果：3 轮 KEEP 实测总账与个人站 /evolution 实机留证">
+      <BpSection number="05" title="实机留证与 /evolution 公开透明台账">
         <p>
-          完整 3 轮真模型门禁对照（回执 <code>docs/rsi/runs/batch-20261205-overnight/batch-summary.md</code>）：
-        </p>
-        <BpTable
-          headers={['批次', '主指标变化（真模型实测）', '异构裁判（qwen4-max）& 盲测', '门禁实花', '裁决']}
-          rows={[
-            [
-              '1. routing（PR #150）',
-              'TTFT≤2s 0% → 100%；P50 35.0s → 1.13s；P95 35.1s → 1.39s；ok_rate 12.5% → 100%',
-              '质量分 0.25 → 0.58（+130%）；Blind 均分 2.33 → 3.00；成本 -27.2%',
-              '¥0.0875',
-              'KEEP',
-            ],
-            [
-              '2. rag（PR #152）',
-              'search_bank 8s 成功率 0% → 100%（P50 918ms）；memory P95 3,962ms → 198ms',
-              '事实依据分 0.37 → 0.57（+54.5%）；Blind 均分 3.50 零退化',
-              '¥0.0394',
-              'KEEP',
-            ],
-            [
-              '3. react（PR #151）',
-              '无项目零误调率 16.7% → 100.0%（search_code 误调 10 → 0）；省 372 tok/轮',
-              '工具效率分 0.25 → 0.82（+226.7%）；Blind 66.7% 零退化；5-gram 泄漏 0.000',
-              '¥0.0640',
-              'KEEP',
-            ],
-          ]}
-        />
-        <p>
-          这三轮夜间结果随后自动同步到了本站的 <Link to="/evolution">/evolution 自进化日志</Link>（下方为 2026 年 12 月 5 日上线后的实机截图）：
+          全部三轮通过保留的实测指标与真实门禁账单，随后自动同步至本站公开的{' '}
+          <Link to="/evolution">/evolution 自进化日志</Link> 页面。以下为 2026 年 12 月 5 日上线当天的实机运行截图：
         </p>
         <BpFigure
           src={`${IMG}/live-evolution.webp`}
-          alt="个人站 /evolution 页面实机截图，展示 3 轮 RSI KEEP 指标对比与 ¥0.35 门禁花费"
-          caption="2026.12.05 实机截图：个人站 /evolution 页面记录的三轮夜间 RSI 真模型门禁结果与前后指标对比。"
+          alt="个人站 /evolution 页面实机截图，展示 3 轮 RSI 通过保留指标对比与 ¥0.35 门禁花费"
+          caption="图 2：2026.12.05 实机截图——个人站 /evolution 页面完整记录的三轮夜间 RSI 真模型异构门禁结果与前后指标对比。"
         />
+        <BpQuote>
+          三轮全真模型异构门禁仅花费 <strong>¥0.35</strong>，就把快档首字 P95 从 35.1 秒压至 1.39 秒、把全线超时的题库检索恢复到 100% 亚秒响应、把无项目会话的代码工具误调彻底清零——高昂成本从来不是逃避真实评测的借口。
+        </BpQuote>
       </BpSection>
 
-      <BpSection number="06" title="代价清单与复核条件">
-        <div className="bp-boundary">
-          <p>
-            <strong>1. 盲测集仍偏小：</strong> Cycle 2 盲测集通过率保持在 <code>33.3%</code> 零退化（均分 3.50），说明「修掉超时和延迟」不等于盲测语义难题自动满分——内容质量仍需要结合知识库 v2 和更大盲测集继续演进。
-          </p>
-          <p>
-            <strong>2. 仍需人工审 PR 与发版授权：</strong> 预发布模式可以在隔离分支跑完门禁与 CI，但正式推生产前保留了全量 <code>pg_dump</code> 备份、目录快照和人工验收闸门，不追求「无人审代码直推主干」的激进自动化。
-          </p>
-          <p>
-            <strong>3. 复核条件：</strong> 当线上真实日活用户达到一定规模、能够划分稳定 A/B 分桶流量时，再评估是否引入线上小流量灰度实验（Canary）替代纯离线盲测门禁。
-          </p>
-        </div>
-      </BpSection>
+      <BpSection number="06" title="代价清单、工程边界与结语">
+        <BpBoundary title="代价清单 · 离线飞轮的能力边界，以及何时引入线上灰度">
+          <ul>
+            <li>
+              <strong>盲测集规模有限，修好延迟不等于语义满分</strong>：第 2 轮检索修复虽然将 8 秒成功率拉回 100%，盲测集语义通过率仍保持在 <code>33.3%</code>（均分 3.50）零退化——说明消除超时与延迟只能搬走性能路障，深层语义召回仍需依赖知识库检索架构升级与更大规模盲测集演进。
+            </li>
+            <li>
+              <strong>保留人工代码评审与发版闸门</strong>：预发布流水线可在隔离分支自动跑完异构门禁与全量 CI，但正式推上生产前仍强制保留全量数据库备份、发布目录快照与人工验收确认，刻意不追求“无人审码直推主干”的激进自动化。
+            </li>
+            <li>
+              <strong>复核与升级条件</strong>：当线上真实日活增长到可划分稳定统计分桶的流量规模时，再评估在离线异构盲测门禁之后增加小流量在线灰度实验（Canary），形成离线门禁 + 线上因果验证双保险。
+            </li>
+          </ul>
+        </BpBoundary>
 
-      <BpSection number="07" title="反思：真正能落地的自进化，拼的是门禁和回滚，不是大模型多会写补丁">
-        <p>
-          <strong>先修好观测与评测，再开自进化。</strong> 如果没有先修掉 <code>online_judge.py</code> 的 <code>ImportError</code>，整套飞轮根本拿不到真实信号。
-        </p>
-        <p>
-          <strong>单变量 + 异构裁判 + 5-gram 防泄题，是抵御「自嗨式优化」的最低配。</strong> 三轮一共只花了 ¥0.35，证明真模型反作弊门禁的成本远低于大家的想象——贵从来不是逃避真实评测的借口。
-        </p>
-        <p>
-          <strong>把回滚路径先演练通，才敢让系统夜间自动跑优化。</strong> 每 2 分钟巡检的 Watchdog 和 <code>.env</code> 秒级开关，比任何口头保证都管用。
-        </p>
+        <ol>
+          <li>
+            <strong>先修通观测与评测底座，再谈自进化</strong>：如果没先揪出在线评测任务 7/7 静默失败的模块导入故障，整套飞轮根本拿不到可信反馈信号。
+          </li>
+          <li>
+            <strong>单变量分支 + 跨家族异构裁判 + 5-gram 防泄题，是抵御自嗨优化的最低配置</strong>：不拆单变量就无法归因，不换跨家族裁判就会自夸抬分，不查重叠率就会背题过拟合。
+          </li>
+          <li>
+            <strong>先把自动回滚演练通，才敢把夜间优化托付给流水线</strong>：每 2 分钟巡检的 ECS 看门狗与环境变量秒级降级开关，远比口头保证可靠。
+          </li>
+        </ol>
         <p className="bp-em">
-          不设门禁的「Agent 自进化」是事故生成器；配齐了异构裁判、单变量分支和自动回滚的飞轮，才是能睡着觉托付给机器的工程闭环。
+          不设门禁的“Agent 自进化”只是事故生成器；配齐了异构裁判、单变量分支与自动回滚的飞轮，才是能安心睡着觉托付给机器的工程闭环。
         </p>
       </BpSection>
     </div>

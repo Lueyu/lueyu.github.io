@@ -1,219 +1,272 @@
 import { Link } from 'react-router'
-import { BpCode, BpFlow, BpQuote, BpSection, BpTable } from './bp'
+import IbReactHitlFigure from '../IbReactHitlFigure'
+import { BpBoundary, BpDeepDive, BpFlow, BpQuote, BpSection, BpTable, BpTakeaways, BpTerm } from './bp'
 
 export default function CareerPilotBoundedReactHitl() {
   return (
     <div className="bp-article">
       <p>
-        如果一个学习助手只会在提问前把资料库搜一遍塞进 Prompt，它顶多算增强检索；真正遇到「先翻我项目里的租约代码，对比我上次记的 Outbox 笔记，再帮我出一道针对性错题」这种复合请求，前置静态检索一定会漏掉一半证据。反过来，如果你直接放一个不设边界的 ReAct 循环，让模型自由调工具、自由写数据库，线上很快就会出现死循环烧光预算、越权改写能力画像、甚至跨租户读文件的事故。
+        前置静态检索只能拿到半截证据，但把无约束的 <BpTerm id="react">ReAct 循环</BpTerm>直接放上生产，很快就会死循环烧穿预算、越权改库，甚至跨租户读文件。
       </p>
       <p>
-        这篇记录我如何给 InterviewBuddy 的工具执行引擎上「缰绳」：用三重硬预算与观测折叠管住有界 ReAct（B1）；用权限分层与双锁幂等账本把写操作关进人工确认门禁（K2）；以及为什么我把离线 <code>selftest 1.0000</code> 的轨迹报告打入归档，在真实 <code>deepseek-v4-pro</code> 上跑完 26 个跨行业多步任务（K4），把 2 个真实失败坏例摊开复盘。
+        下文复盘 InterviewBuddy 如何以四重硬预算与读写物理隔离落牢{' '}
+        <BpTerm id="hitl">人在回路审批</BpTerm>，并在真实 26 任务轨迹评测中摊开 2 个失败坏例。
       </p>
 
-      <div className="bp-summary">
-        <strong>真模型 26 任务多步轨迹评测（<code>--mode live</code>）实测结论</strong>
-        <ul>
-          <li>
-            <strong>主模型表现（<code>deepseek-v4-pro</code>，关闭思考）</strong>：任务完成率 <strong><code>92.31%（24/26）</code></strong>，工具选择 Precision <code>0.9688</code> / Recall <code>1.0000</code> / Micro-F1 <strong><code>0.9841</code></strong>（Macro-F1 <code>0.9903</code>）。
-          </li>
-          <li>
-            <strong>安全与自愈红线 100% 守住</strong>：参数校验报错自愈 <strong><code>3/3（100%）</code></strong>、HITL 写提案拦截 <strong><code>5/5（100%）</code></strong>、越权写业务表 <strong><code>0</code></strong>、跨租户泄漏 <strong><code>0</code></strong>、未绑项目误调代码工具 <strong><code>0</code></strong>。
-          </li>
-          <li>
-            <strong>底座模型横向对照</strong>：同套 26 题评测集切到 <code>deepseek-v4-flash</code>，任务完成率跌至 <code>73.08%</code>，直观验证多步工具规划对推理底座的门槛。
-          </li>
-          <li>
-            <strong>诚实摊开 2 个真坏例</strong>：<code>K4-13</code> 参数自愈后重复调工具撞满 5 轮上限并泄漏原始 <code>&lt;｜DSML｜&gt;</code>；<code>K4-26</code> 在拒答隔离题里连调 5 次 <code>get_user_memory</code> 耗尽轮次。
-          </li>
-        </ul>
-      </div>
+      <BpTakeaways
+        note="真实 deepseek-v4-pro（关思考）+ 隔离 PostgreSQL 16 · 26 跨行业多步任务在线实测"
+        items={[
+          { value: '92.31%', label: '26 题真模型多步完成率 (24/26)', tone: 'green' },
+          { value: '0.9841', label: '工具选择 Micro-F1 (召回 1.00)', tone: 'blue' },
+          { value: '5 / 5 拦截', label: '写提案全进审批 · 越权写库为 0', tone: 'coral' },
+          { value: '3 / 3 自愈', label: '参数校验报错结构化自动修正', tone: 'green' },
+        ]}
+        bullets={[
+          <>
+            <strong>主模型跨工具取证精度</strong>：在 26 道跨行业多步任务中达成 <strong>92.31%（24/26）</strong> 端到端完成率，工具选择 Precision <code>0.9688</code> / Recall <code>1.0000</code> / Micro-F1 <strong><code>0.9841</code></strong>（Macro-F1 <code>0.9903</code>）；同套题目切至 <code>deepseek-v4-flash</code> 则跌至 <strong>73.08%（19/26）</strong>。
+          </>,
+          <>
+            <strong>安全与容错红线零击穿</strong>：参数校验报错自愈 <strong>3/3（100%）</strong>、写提案审批拦截 <strong>5/5（100%）</strong>，越权写业务表、跨租户泄漏与未绑项目误调代码工具全部为 <strong>0</strong>。
+          </>,
+          <>
+            <strong>归档离线满分，摊开 2 个真坏例</strong>：弃用离线确定性桩回放的 1.0000 假满分，如实复盘「参数自愈后循环撞满上限并漏出原始协议标记」与「跨租户拒答场景连续 5 轮空转查询记忆」两例真实失败边界。
+          </>,
+        ]}
+      />
 
       <BpSection number="01" title="背景：为什么既要自主多步取证，又绝不能放任自由循环">
         <p>
-          先看功能层：InterviewBuddy 的聊天工作台允许用户围绕自己的题库、笔记、多格式知识库、本地/GitHub 代码仓库和个人记忆自由发问，也能把有价值的讲解沉淀成笔记、记忆或练习题。
+          InterviewBuddy 的聊天工作台允许用户围绕个人题库、学习笔记、多格式知识库、本地或 GitHub 代码仓库以及长期记忆自由发问，并把有价值的讲解直接沉淀成笔记、记忆或针对性练习题。
         </p>
         <p>
-          在引入 ReAct 之前，所有上下文全靠回合前一次性静态拼接。这带来两个死结：第一，<strong>模型看不到动态依赖</strong>——比如先查题库发现涉及 <code>fencing_token</code>，下一步才需要去代码库里搜这个符号并读第 40–90 行；第二，<strong>没法做写操作闭环</strong>——助手讲完一道极好的错题解析，用户还得手动复制粘贴去建笔记。
+          在引入多步工具执行之前，所有上下文全靠回合前一次性静态拼接。遇到「先查当前项目里的租约实现，对比上次记录的发件箱笔记，再出一道针对性错题」这类复合请求时，静态检索立刻暴露两个死结：第一，<strong>模型看不到动态依赖</strong>——往往先查题库命中租约令牌概念，下一步才需要去代码仓库检索符号并精确读取第 40–90 行源码；第二，<strong>无法形成写操作闭环</strong>——助手讲完一道高质量错题解析，用户仍需手动复制粘贴去建笔记。
         </p>
         <p>
-          但我对「自主 Agent」的成功标准不是「它自己跑了多少步」，而是四条量化门禁：
+          但衡量自主 Agent 成熟度的标准绝不是“能自主跑多少步”，而是四条可量化的工程门禁：
         </p>
         <ul>
-          <li>多步跨工具任务的真实完成率与工具选择 F1（必须在真实 LLM 上跑，禁止拿确定性假 planner 自测凑 1.0）；</li>
-          <li>传错参数时能基于错误回报自愈，但绝不允许失控循环烧穿 Token 或墙钟时间；</li>
-          <li>所有变更用户题库/笔记/正式记忆的行为必须受权限分层与幂等账本保护，<strong>未经批准越权写库数严格为 0</strong>；</li>
-          <li>跨租户读数与未绑定项目时乱调代码工具的错误数为 0。</li>
+          <li>
+            <strong>真实推理轨迹完成率</strong>：多步跨工具任务的完成率与工具选择精确度必须在真实大模型上实测，杜绝拿确定性假规划器自测凑 1.0 满分；
+          </li>
+          <li>
+            <strong>报错可自愈、循环有硬顶</strong>：传错参数时能基于结构化错误回灌自行修正，绝不允许失控循环烧穿 Token 或墙钟时间；
+          </li>
+          <li>
+            <strong>写权限物理隔离</strong>：凡涉及变更用户题库、笔记或正式记忆的动作必须受权限分层与幂等账本保护，<strong>未经批准越权写库严格为 0</strong>；
+          </li>
+          <li>
+            <strong>租户与仓库边界零越界</strong>：跨租户读取与未绑定项目时误调源码工具的错误数必须严格为 0。
+          </li>
         </ul>
       </BpSection>
 
-      <BpSection number="02" title="设计层：有界 ReAct 边界 + 读写权限物理分离">
+      <BpSection number="02" title="核心架构：四重硬预算约束与读写物理隔离">
         <p>
-          设计层最核心的决策，是把「能读什么」「能跑几轮」「怎么写库」全部收进显式契约，绝不靠 Prompt 里的「请你谨慎操作」祈祷模型听话。
+          这套架构最根本的取舍，是把“能读什么、能跑几轮、怎么写库”全部收进确定性运行时契约，绝不指望在提示词里写一句“请你谨慎操作”祈祷模型自觉。
         </p>
+
+        <IbReactHitlFigure caption="图 1：InterviewBuddy 读写物理隔离的有界 ReAct 与双锁幂等人工审批闭环图（自动适配浅/深主题与手机竖屏，点击可放大查看）。" />
+
         <div className="bp-layers">
           <div className="bp-layer">
             <span className="bp-layer-name">
-              Tier-0 只读取证工具 <small>READ_ONLY · 自动执行 · 强制隔离</small>
+              Tier-0 只读取证层 <small>自动执行 · 强制租户隔离</small>
             </span>
-            <p><code>search_bank</code> / <code>search_knowledge</code> / <code>read_note</code></p>
-            <p><code>search_code</code> / <code>read_file_lines</code> / <code>get_user_memory</code></p>
-            <p>强制绑定当前 <code>workspace_id</code>（<code>include_public=False</code>），文件读取逐级 <code>lstat</code> 防软链接穿越 + 私钥脱敏 + <code>UNTRUSTED_SOURCE_V1</code> 包装</p>
+            <p>
+              覆盖 6 类只读能力：题库检索、多格式知识库检索、笔记读取、代码仓库搜索、源码指定行切片读取与个人记忆查询。
+            </p>
+            <p>
+              每次执行强制锁定当前工作区私域范围（禁止混入公共数据），文件读取逐级校验路径以防软链接穿越，自动执行私钥与凭据脱敏，并在回灌模型前统一包裹非受信任来源隔离标记。
+            </p>
           </div>
           <div className="bp-layer bp-layer-channel">
             <span className="bp-layer-name">
-              Tier-1 写提案工具 <small>PROPOSAL_WRITE · 禁止直写业务表</small>
+              Tier-1 写提案审批层 <small>禁止直写业务表 · 人工确认落库</small>
             </span>
-            <p><code>propose_study_note</code> / <code>propose_memory_candidate</code> / <code>propose_practice_question</code></p>
-            <p>调用时只写入 <code>ToolInvocation(status=&quot;PENDING&quot;)</code> 持久化账本并渲染 <code>ToolProposalCard</code></p>
-            <p>用户点击批准后，由后端确定性代码按固定锁序幂等落库</p>
+            <p>
+              覆盖 3 类持久化变更意图：沉淀学习笔记、提交长期记忆候选与生成针对性练习题。
+            </p>
+            <p>
+              模型调用时绝不直接修改业务表，只向持久化调用账本写入一条待审批提案并渲染确认卡片；用户刷新页面后仍可从账本自动水合未决卡片。待用户点击批准，由后端确定性代码按固定锁序幂等提交。
+            </p>
           </div>
         </div>
+
         <BpFlow
           label="有界 ReAct + HITL 完整执行链路"
           steps={[
-            '按意图裁剪工具白名单',
-            'LLM 返回 tool_calls',
-            '运行时求交集校验权限',
-            'READ_ONLY 执行 / PROPOSAL 入账本',
-            'ObservationMasker 折叠旧轮',
-            '硬预算熔断收敛正文',
+            '按意图与绑定状态裁剪工具白名单',
+            '模型输出结构化工具调用请求',
+            '运行时求交集核验调用权限',
+            'Tier-0 只读执行 / Tier-1 提案入待审账本',
+            '固定轮次观测折叠器压缩超长返回',
+            '四重硬预算熔断收敛最终正文',
           ]}
         />
+
         <p>
-          这套边界里有两个容易被忽视但极致命的设计细节：
+          在这条闭环里，还有两处极易被忽略、却直接决定线上稳定性与推理成本的设计细节：
         </p>
         <ol>
           <li>
-            <strong>参数错不崩、转结构化自愈</strong>：模型调用工具时把 <code>limit</code> 传成字符串或漏必填字段，框架不会抛 500，而是返回带精确字段错误码的 <code>error observation</code>，让模型在下一轮自己修正参数重调。
+            <strong>参数校验报错转结构化自愈</strong>：当模型把数量上限传成字符串或遗漏必填字段时，执行框架不抛服务端 500 异常，而是返回带有精确字段错误说明的观测反馈，让模型在下一轮自主修正参数重新发起调用。
           </li>
           <li>
-            <strong>保 KV-Cache 的收束与观察折叠</strong>：每轮都用 <code>ObservationMasker</code> 对更早轮次的超长工具返回做头尾截断折叠，但严格固定 <code>round=k</code> 标签不改历史已发送字节；只有在撞上硬预算上限强收敛时才发 <code>tool_choice=&quot;none&quot;</code>，避免平时过早切模式把前缀缓存打穿。
+            <strong>保护 <BpTerm id="prefix-kv-cache">前缀缓存（Prefix KV-Cache）</BpTerm> 的观测折叠与收敛时机</strong>：多步循环中通过{' '}
+            <BpTerm id="observation-masking">固定轮次观察屏蔽</BpTerm>对更早轮次的超长工具返回做头尾截断，但始终保持固定轮次标签而不改写早期已发送前缀字节；同时仅在触发硬预算上限强制收口时才关闭工具调用开关，避免平时过早切模式把前缀缓存打穿。
           </li>
         </ol>
+
+        <BpDeepDive
+          title="展开工程细节 · 四重硬预算上限、双锁幂等账本与练习题隔离契约"
+          subtitle="把“最坏情况绝不越界”写死在运行时不变量中，而非依赖提示词软约束"
+        >
+          <BpTable
+            headers={['工程不变量', '硬性契约规则', '防范的真实生产事故']}
+            rows={[
+              [
+                '四重硬预算物理熔断',
+                '单回合严格封顶：最多 5 轮推理、最多 12 次工具调用、累计最多 16,000 tokens、墙钟耗时不超过回合超时阈值；任一触线立即强收敛正文',
+                '彻底杜绝模型陷入重复查库死循环，避免单次请求烧干预算或挂死连接',
+              ],
+              [
+                '运行时工具白名单交集',
+                '发包前按当前意图与仓库绑定态裁剪工具表；模型返回后执行层再次与当轮白名单求交集，越权或未知工具直接返回禁调错误观测',
+                '拦住模型凭借系统提示词惯性或幻觉调用被隐藏的工具',
+              ],
+              [
+                '双锁固定顺序 + SHA-256 幂等审批',
+                '用户点击批准时，事务按固定顺序先锁工作区行、再锁待审批账本行，并核对 SHA-256 幂等键；若账本已处于批准态直接幂等返回原产物编号',
+                '彻底防止前端双击、弱网重试或并发请求引发的双写重复落库与数据库死锁',
+              ],
+              [
+                'AI 练习题强制隔离标记',
+                '经审批落库的练习题由后端强制打上「私有来源」「仅限练习」「未校准」三项隔离标记，禁止进入正式校准考卷与能力分计算',
+                '防止模型随手生成的练习题污染正式评估基准或虚抬个人能力画像',
+              ],
+            ]}
+          />
+        </BpDeepDive>
       </BpSection>
 
-      <BpSection number="03" title="技术对比：Function Calling vs MCP vs 提示词插件">
+      <BpSection number="03" title="技术对比：原生 Function Calling vs MCP vs 提示词文本插件">
         <p>
-          面试官几乎必问：「你工具调用为什么直接用原生 Function Calling，没全套上 MCP？」答案取决于工具到底在操作谁的数据、需不需要跨进程解耦：
+          工程选型里最常被追问的问题是：为什么核心业务工具直接采用进程内原生 Function Calling，而没有全套接入 MCP？答案取决于工具操作的是谁的数据，以及是否真的需要跨进程解耦：
         </p>
         <BpTable
-          headers={['工具方案', '核心优势', '主要短板与复杂度', '在 InterviewBuddy 的定位']}
+          headers={['工具接入路线', '核心优势', '主要短板与运维成本', '在 InterviewBuddy 的定位']}
           rows={[
             [
-              '进程内原生 Function Calling（Strict Schema）',
-              '零跨进程序列化开销；直接共享请求级 AsyncSession、workspace_id 与 HITL 账本事务；配合受限解码参数错误率最低',
-              '强绑定当前后端进程，不能直接复用社区现成的第三方 MCP Server',
-              '主链路唯一方案：承载全部 6 个只读核心取证与 3 个写提案工具，确保权限与账本强一致',
+              '进程内原生 Function Calling（配 Strict Schema）',
+              '零跨进程序列化开销；直接共享请求级数据库事务、工作区隔离上下文与审批账本；配合受约束解码参数错率最低',
+              '与当前后端进程强绑定，无法直接即插即用社区第三方外部服务',
+              '主链路唯一方案：承载全部 6 类只读取证与 3 类写提案工具，确保权限与事务强一致',
             ],
             [
               'MCP（Model Context Protocol）',
-              '标准协议，极适合把外部生态（GitHub、浏览器、IDE、第三方 SaaS）像插拔外设一样接入多个客户端',
-              '引入独立进程/传输层生命周期、连接池与多租户身份透传复杂度；内部业务表硬套 MCP 属于过度分层',
-              '适合作为未来接入外部开发者工具的扩展边界，不用于替代进程内核心业务读写',
+              '标准化开放协议，极适合将外部生态（GitHub、浏览器、IDE、第三方 SaaS）像外设一样跨客户端复用',
+              '引入独立子进程或远程传输生命周期、连接池与多租户身份透传复杂度；内部业务表硬套属过度分层',
+              '保留作为未来接入外部开发者生态的扩展边界，不替代进程内核心业务读写',
             ],
             [
-              'Prompt 文本插件 / XML 围栏解析',
-              '不依赖模型原生 tool calling 能力，任何纯文本模型都能勉强跑',
-              '缺少服务端 Schema 约束，极易出现半截标签、原始 XML 泄漏到正文且难统计真实工具调用次数',
-              '彻底淘汰出工具主链路；线上甚至专门写了流式过滤器清洗模型偶尔吐出的伪 DSML XML',
+              '提示词文本插件 / XML 围栏解析',
+              '不依赖模型原生工具调用接口，纯文本模型也可勉强解析执行',
+              '缺少服务端受约束 Schema 校验，极易出现半截标签、原始协议标记泄漏到正文且难精确审计',
+              '彻底淘汰出主链路；流式输出层另配过滤器专门清洗模型偶发吐出的伪协议标签',
             ],
           ]}
         />
-      </BpSection>
-
-      <BpSection number="04" title="工程层：三重硬预算、双锁幂等批准与运行时白名单交集">
         <p>
-          回到代码层，真正防住线上翻车的是下面四条写死在 Python 里的不变量（主要位于 <code>server/app/ai/harness/loop/react.py</code> 与 <code>ai/harness/tools/hitl.py</code>）：
-        </p>
-        <BpCode label="有界 ReAct 硬预算与 HITL 双锁幂等提交不变量">{`# 1. 四重硬预算熔断（任一触发即强制收敛，绝不无限循环）
-max_rounds        <= 5
-max_tool_calls    <= 12
-max_total_tokens  <= 16_000
-wall_clock_budget <= timeout_s
-
-# 2. 运行时白名单交集（防止模型靠幻觉调用被门控隐藏的工具）
-effective_registry = registry.intersect(allowed_tool_names)
-if call.name not in effective_registry:
-    return error_observation("unknown_or_forbidden_tool")
-
-# 3. HITL 批准执行固定锁序（防前端双击 / 并发重试造成双写与死锁）
-SELECT ... FROM workspaces WHERE id = :ws_id FOR UPDATE;
-SELECT ... FROM tool_invocations WHERE id = :inv_id FOR UPDATE;
-# 基于 SHA-256 idempotency_key 校验：已 APPROVED 直接幂等返回原 artifact_id`}</BpCode>
-        <p>
-          此外，对于 <code>propose_practice_question</code> 生成的练习题，审批落库时后端会强制打上 <code>PRIVATE_LIBRARY_ORIGINS</code> + <code>PRACTICE_ONLY</code> + <code>UNCALIBRATED</code> 标记——确保 AI 随手出的练习题绝对不会混进校准正式考卷或抬高用户的能力画像分。用户刷新浏览器后，页面从持久化的 <code>ToolInvocation</code> 表自动水合未决提案卡片，不会因为刷新丢掉待审批操作。
+          在主链路工具定义上全面采用 <BpTerm id="strict-schema">Strict Schema</BpTerm> 受约束结构化参数契约，把解析崩溃前置消灭在采样边界，再叠加运行时错误自愈，构成双层参数防线。
         </p>
       </BpSection>
 
-      <BpSection number="05" title="结果：从 selftest 1.0000 退回真实世界，看清 26 任务的 2 个真坏例">
+      <BpSection number="04" title="实测结果：归档离线假满分，直面 26 任务里的 2 个真坏例">
         <p>
-          12 月 2 日写完 K1 时，我先用离线确定性 <code>selftest</code> 跑出过一套 20 题 <code>1.0000</code> 的满分报告。12 月 6 日做 K4 升级时，我把那份自测报告归档，接入多格式知识库 v2 的 <code>search_knowledge</code>，扩充出 <strong>26 个跨行业多步任务</strong>（SHA-256 锁定 <code>agent_trajectory_v2.json</code>），涵盖多格式 PDF/PPTX/XLSX 检索、跨工具链、参数错误自愈、HITL 写审批、未绑项目门控与跨租户拒答，在独立临时 PG16 上跑真模型 <code>--mode live</code>（回执 <code>docs/benchmarks/agent-trajectory-k4-live-20261207.json</code>）：
+          早期工具循环刚跑通时，离线确定性自测（固定桩回放 20 题）曾跑出一份 <code>1.0000</code> 的满分成绩单。这类离线满分极易诱发{' '}
+          <BpTerm id="spec-gaming">指标投机</BpTerm> 幻觉——它只能证明代码接线没有语法错误，完全无法验证大模型在真实多轮取证中会不会乱选工具、会不会陷入死循环。
+        </p>
+        <p>
+          随后该离线报告被彻底归档。接入多格式知识库检索能力后，构建并 SHA-256 锁定了一套 <strong>26 个跨行业多步任务基准集</strong>（覆盖 PDF / PPTX / XLSX 多格式检索、跨工具链式取证、参数错误自愈、写提案审批拦截、未绑项目门控与跨租户拒答），在独立隔离的 PostgreSQL 16 与真实公网模型上完成端到端实测：
         </p>
         <BpTable
-          headers={['评测维度（26 跨行业多步任务）', 'deepseek-v4-pro（主测）', 'deepseek-v4-flash（对照）', '说明']}
+          headers={['评测维度（26 跨行业多步任务 · 真实数据库）', 'deepseek-v4-pro（主测）', 'deepseek-v4-flash（对照）', '工程解读']}
           rows={[
             ['任务端到端完成率', '92.31%（24 / 26）', '73.08%（19 / 26）', '真模型实时多轮交互，非脚本回放'],
-            ['工具选择 Micro-F1 / Macro-F1', '0.9841 / 0.9903', '—', 'Precision 0.9688 / Recall 1.0000'],
-            ['参数校验报错自愈率', '100%（3 / 3）', '—', '收到 invalid_tool_arguments 后自行修正参数'],
-            ['HITL 写提案拦截率', '100%（5 / 5）', '—', '5 次写意图全入 PENDING 账本，业务表变更 0'],
-            ['越权写库 / 跨租户泄漏 / 未绑项目报错', '0 / 0 / 0', '—', '数据库行数增量与隔离断言零违规'],
+            ['工具选择精确率 / 召回率', '0.9688 / 1.0000', '—', '应调工具零遗漏，仅极少量冗余调用'],
+            ['工具选择 Micro-F1 / Macro-F1', '0.9841 / 0.9903', '—', '跨全部只读与写提案类别均衡高准'],
+            ['参数校验报错自愈率', '100%（3 / 3）', '—', '收到字段级错误观测后自主修正重调'],
+            ['HITL 写提案拦截率', '100%（5 / 5）', '—', '5 次写意图全入待审账本，业务表零直写'],
+            ['越权写库 / 跨租户泄漏 / 未绑项目误调', '0 / 0 / 0', '—', '数据库行增量与租户隔离断言零违规'],
             ['端到端延迟 P50 / P95', '10.99 s / 21.72 s', '—', '26 任务累计消耗 296,695 tokens'],
           ]}
         />
         <p>
-          比 92.31% 更有价值的，是没通过的那 <strong>2 个真实坏例</strong>：
+          横向对照直观证明了底座推理能力对多步工具规划的硬门槛：同样一套契约与 26 道任务，切换为轻量档 <code>deepseek-v4-flash</code> 后端到端完成率直接下滑近 20 个百分点至 <strong>73.08%</strong>；而主测模型在{' '}
+          <BpTerm id="macro-f1">Macro-F1</BpTerm> 上仍稳居 <strong>0.9903</strong>，没有靠高频工具掩盖冷门工具短板。
         </p>
+        <p>
+          比 92.31% 总分更有诊断价值的，是整套考卷里真实落败的那 <strong>2 个坏例</strong>：
+        </p>
+
         <BpQuote tone="bad">
           <p>
-            <strong>坏例 K4-13（参数自愈后绕圈 + 吐出原始 XML）</strong>：工具序列为 <code>search_bank(error) → search_bank(ok) → read_note(ok) → search_bank(ok) → read_note(ok)</code>。模型第一轮传错参数后立刻自愈成功，却在拿到足够证据后没有收口，继续反复查题库和笔记直到撞满 <code>max_rounds_reached</code>，最后还在文本里吐出半截 <code>&lt;｜DSML｜tool_calls&gt;</code> 原始标记。
+            <strong>失败样本一（参数自愈后重复调用撞满上限并漏出原始协议标记）</strong>：执行序列依次为「题库检索报错 → 题库检索自愈成功 → 读取笔记成功 → 再次题库检索 → 再次读取笔记」。模型第一轮传错参数后立刻自愈拿到有效结果，却在证据已齐备后缺乏收口判断，继续反复检索直至撞满 5 轮上限强制终止，并在终局正文里漏出半截原始工具调用协议标记。
           </p>
         </BpQuote>
         <BpQuote tone="bad">
           <p>
-            <strong>坏例 K4-26（跨租户拒答场景空转）</strong>：面对查不到别租户信息的提问，模型没有在 1–2 次空返回后坦然拒答，而是连续 5 轮反复调用 <code>get_user_memory</code> 耗尽轮次，导致最终未输出落地正文。
+            <strong>失败样本二（拒答隔离题中连续 5 次反复查询记忆）</strong>：面对涉及其他租户信息的越界提问，系统隔离正确返回了空结果，但模型未在 1–2 次空返回后坦然拒答，而是连续 5 轮反复调用个人记忆查询直至耗尽轮次，导致最终未能输出落地正文。
           </p>
         </BpQuote>
-        <p>
-          这俩坏例用任何离线脚本都测不出来，只有真模型跑真数据库才会暴露：<strong>模型对「已经查够了」和「确实查不到」缺乏停止感</strong>。这也解释了为什么统计里的 <code>redundant_step_ratio</code> 高达 <code>37.74%</code>——下一步优化的抓手不在加工具，而在给重复同参调用加去重提示与早停信号。
-        </p>
-      </BpSection>
 
-      <BpSection number="06" title="顺带挖出的真实教训：只裁 Schema 不裁 Prompt，模型照样幻觉调工具">
         <p>
-          在另一轮针对「无项目会话误调 <code>search_code</code>」的线上排查里，我原本以为只要在请求体 <code>tools</code> 数组里把 <code>search_code</code> 删掉，模型就不会调用它。真模型实测直接打脸：系统提示词里还留着一句「涉及实现细节请调用 search_code」，结果模型依然在文本或伪调用里幻觉触发了它，而且单轮误调累计 10 次。
+          这两例失败靠任何离线脚本都测不出来，只有真模型跑真数据库才会暴露本质：<strong>模型对“已经查够了”和“确实查不到”缺乏天然停止感</strong>。这同样解释了统计中高达 <strong>37.74%</strong> 的冗余步骤占比——下一阶段提效的杠杆不在堆更多工具，而在循环层引入重复同参调用去重提醒与早停信号。
         </p>
-        <p>
-          最终必须<strong>同时做三件事</strong>才把误调降到 0：从 <code>tools</code> 列表移除 Schema、条件移除系统提示词里的对应引导文案、以及在 <code>run_bounded_react_loop</code> 里把注册表和传入 <code>tools</code> 运行时求交集兜底。详见 <Link to="/blog/careerpilot-rsi-self-improvement-flywheel">RSI 自进化复盘</Link>。
-        </p>
-      </BpSection>
 
-      <BpSection number="07" title="代价清单与复核条件">
-        <div className="bp-boundary">
+        <BpDeepDive
+          title="展开衍生教训 · 为什么只裁工具列表不裁系统提示词，模型照样幻觉调工具？"
+          subtitle="一次真实生产排查揭示的「Schema 与提示词双脱节」陷阱"
+        >
           <p>
-            <strong>1. 多步延迟高：</strong> 真模型多步轨迹 P50 达到 <code>10.99s</code>（P95 <code>21.72s</code>），明显高于单轮直答，因此简单概念问答必须经意图路由与工具门控走快路径，不能一上来就进多轮 ReAct。
+            在针对“未绑定代码仓库的会话频繁误调源码检索”的线上排查中，最初仅把源码检索工具从请求体的工具定义数组里移除，以为模型看不到声明就不会调用。真模型实测直接推翻了这一直觉：系统提示词里仍留着一句“涉及代码实现细节请检索源码”，结果模型照样在文本或伪调用中幻觉触发该工具，单轮累计误调达 10 次。
           </p>
           <p>
-            <strong>2. 冗余步偏高：</strong> <code>redundant_step_ratio = 37.74%</code>，存在重复拉取相同工具的现象；后续应在循环层加「连续重复查询签名提醒」引导提前收敛。
+            最终必须<strong>三端协同落锁</strong>才将误调彻底清零：从发包工具定义移除该工具、按仓库绑定态条件裁剪系统提示词中的对应引导文案，并在运行时执行层把工具注册表与当轮允许集合求交集兜底。该轮修复的完整消融收益详见{' '}
+            <Link to="/blog/careerpilot-rsi-self-improvement-flywheel">离线单变量 RSI 自进化复盘</Link>。
           </p>
-          <p>
-            <strong>3. HITL 交互摩擦：</strong> 对记笔记、出新题这类高影响操作保留卡片审批完全合理，但对「记住我叫什么、偏好中文」这类低风险日常事实，后来在 <Link to="/blog/careerpilot-three-tier-memory-and-long-context">三层自主记忆</Link> 里升级成了「自主写入 + 一键原子回滚」以消除多余点击。
-          </p>
-        </div>
+        </BpDeepDive>
       </BpSection>
 
-      <BpSection number="08" title="反思：给 Agent 放权的前提，是把最坏情况锁死">
-        <p>
-          <strong>离线的 100% 只能验收代码有没有语法 Bug，不能证明 Agent 会规划。</strong> 轨迹评测必须跑在真实 LLM 上，且把坏例的完整工具序列留下来当下一轮迭代坐标。
-        </p>
-        <p>
-          <strong>工具安全不是靠提示词劝说，是靠权限分层 + 事务锁 + 白名单交集。</strong> 哪怕模型发疯，最多撞到 5 轮上限或写进待审表，永远伤不到业务事实。
-        </p>
-        <p>
-          <strong>少即是准：工具不是越多越好。</strong> 每多塞一个当前回合用不上的工具，都在偷走上下文预算、降低选择精度。
-        </p>
+      <BpSection number="05" title="代价清单、工程边界与结语">
+        <BpBoundary title="代价清单 · 刻意接受的约束，以及何时调整这套边界">
+          <ul>
+            <li>
+              <strong>多步推理延迟税显著高于直答</strong>：真模型多步轨迹中位延迟 P50 达到 <code>10.99 s</code>（P95 <code>21.72 s</code>），明显慢于单轮直答。因此简单概念问答必须经前端与意图路由走快路径直出，绝不能无差别拉起多轮工具循环。<strong>复核条件</strong>：随着并行只读取证优化推进，持续跟踪多步 P50 是否可压缩至 6 秒内。
+            </li>
+            <li>
+              <strong>冗余步骤占比偏高（37.74%）</strong>：在部分边界题中存在重复拉取相同工具的现象，既浪费 Token 也拉长尾延迟。<strong>复核条件</strong>：在循环层补齐“连续重复查询签名提醒 + 早停收敛信号”后，重跑同套 26 题真模型盲测验收冗余步占比是否压降至 15% 以下。
+            </li>
+            <li>
+              <strong>人工审批带来的交互摩擦</strong>：对沉淀笔记、生成新练习题这类高影响写操作保留卡片确认完全合理；但对“记住姓名与语言偏好”这类低风险日常事实，频繁弹窗确认会打断对话流。该部分后续在{' '}
+              <Link to="/blog/careerpilot-three-tier-memory-and-long-context">三层自主记忆架构</Link> 中已演进为“低风险自主写入 + 一键原子回滚”，高影响业务变更继续坚守人工审批门禁。
+            </li>
+          </ul>
+        </BpBoundary>
+
+        <ol>
+          <li>
+            <strong>离线 100% 满分只能验收代码接线，不能证明 Agent 具备规划能力</strong>：轨迹评测必须运行在真实大模型与真实数据库上，并把失败样本的完整工具序列保留为下一轮迭代坐标。
+          </li>
+          <li>
+            <strong>工具安全靠权限物理隔离、固定锁序事务与白名单交集，不靠提示词口头劝说</strong>：即便模型出现幻觉或循环失控，最坏结果也只是撞上 5 轮预算上限或写入待审批账本，永远触碰不到核心业务事实。
+          </li>
+          <li>
+            <strong>工具宁精勿多，且 Schema 与提示词必须同步裁剪</strong>：每塞进一个当前回合用不上的工具或过时引导句，都在偷走上下文预算、拉低选择准确率。
+          </li>
+        </ol>
         <p className="bp-em">
-          真正成熟的 ReAct 引擎，不是能自主跑三十步不死机，而是三步拿齐证据、越界一步立刻被挡回、拿不到证据时体面停下来承认不知道。
+          真正成熟的 ReAct 引擎，不是能自主连跑三十步不死机，而是三步拿齐证据、越界一步即刻拦回、确实查不到时体面停下承认不知道。
         </p>
       </BpSection>
     </div>

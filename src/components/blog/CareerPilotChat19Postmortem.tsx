@@ -1,211 +1,236 @@
 import { Link } from 'react-router'
-import { BpCode, BpFlow, BpQuote, BpSection, BpTable } from './bp'
+import IbChat19PostmortemFigure from '../IbChat19PostmortemFigure'
+import { BpBoundary, BpDeepDive, BpFlow, BpQuote, BpSection, BpTable, BpTakeaways, BpTerm } from './bp'
 
 export default function CareerPilotChat19Postmortem() {
   return (
     <div className="bp-article">
       <p>
-        前面十篇写的都是怎么把架构、RAG、ReAct、记忆、评测和可观测性一块块立起来；但真正检验一套 Agent Harness 成色的，永远不是你精心挑出来的演示脚本，而是真实用户在线上给你连拍三条差评的那个晚上。
+        一次真实线上多轮会话连续收到三条差评：面经截图退化为纯文字识别并自顾解答、失忆个人项目背景、正文漏出大段原始协议乱码，且用户盯着空白屏幕足足等满 61.2 秒。
       </p>
       <p>
-        12 月 7 日晚，生产 ECS 上的真实会话 <code>/chat/19</code>（基线 <code>de6c18b</code>）连续收到 3 条 <code>rating=&quot;down&quot;</code> 差评：上传面经截图被降级成 OCR 还自说自话开始讲题、完全不认识用户的项目、正文里漏出一大坨 <code>&lt;｜DSML｜tool_calls&gt;</code> 原始乱码、首字空白足足等了 <strong>60 秒</strong>。我没有图快贴几条正则胶布，而是连查生产库 10 张表、服务端日志和完整 Trace，顺藤摸瓜挖出 <strong>7 个域、23 处耦合隐疾</strong>，在 PR #179 和 PR #181（12 月 8 日）里按 M1–M6 六条架构不变量一次性根治并重验上线。
+        拒绝前端正则贴胶布，交叉核查 10 张生产表与真实追踪后顺藤摸瓜挖出 7 域 23 处耦合隐疾，最终以六条架构不变量一次性根治并重验上线。
       </p>
 
-      <div className="bp-summary">
-        <strong>这次全链路尸检修掉了哪些跨层硬伤（修复前后实测对照）</strong>
+      <BpTakeaways
+        note="生产云主机真实多轮事故全链路审计 · 交叉核查 10 张业务表与完整链路追踪"
+        items={[
+          { value: '7 域 23 处', label: '三条差评挖出的跨层耦合隐疾', tone: 'coral' },
+          { value: '34 → 11', label: '概念回合工具裁剪 68% (~7.4k tok)', tone: 'green' },
+          { value: '0 泄漏', label: '流式清洗与逐块容错全路径封口', tone: 'blue' },
+          { value: '≤ 550 行', label: '修复全程零豁免守住单向架构红线', tone: 'green' },
+        ]}
+        bullets={[
+          <>
+            <strong>可见协议乱码与裸围栏彻底清零</strong>：新增跨分片增量流式状态机清洗原始 <code>&lt;｜DSML｜&gt;</code> 标记，流推送、会话上下文、入库、复制与笔记全路径 <strong>0 泄漏</strong>；结构化块解析器补齐 <code>playbook</code> 别名、逐块容错与缩进剥离，不再把原始 JSON 围栏丢回正文。
+          </>,
+          <>
+            <strong>止住多轮缓存断崖并砍掉 68% 工具膨胀</strong>：正常视觉续写轮保持 <code>tool_choice=&quot;auto&quot;</code>，根治缓存命中率从 <strong>95.08% → 30.5% → 0%</strong> 断崖跌零；概念问答工具从 <strong>34 个 / 19,261 tokens</strong> 确定性裁剪至 <strong>11 个 / ~7.4k tokens</strong>，并拆穿此前谎报 <strong>5 工具 / 379 tokens</strong> 的硬编码假快照。
+          </>,
+          <>
+            <strong>连根拔除三大隐蔽基础设施暗礁</strong>：修复 SQLAlchemy <code>flush()</code> 清空 <code>session.dirty</code> 引发的全部记忆向量静默回滚；纠偏 Kimi 多模态模型被劫持回 DeepSeek 及陈旧视觉能力位导致的 <strong>19.45 s</strong> OCR 降级；以单次递归 Git Trees 接口取代逐目录扫描根治 <code>403</code> 限流。
+          </>,
+        ]}
+      />
+
+      <BpSection number="01" title="事故现场：四轮连炸的用户差评与跨层级联表象">
+        <p>
+          检验一套 Agent 内核成色的，从不是精心彩排的演示脚本，而是真实用户在生产环境连拍差评的现场。此次线上高发多轮会话的真实配置十分典型：目标岗位为「AI Agent 应用开发工程师」，用户显式选定了多模态模型 <code>kimi-k3.1-pro</code>，上传一张微信面经截图（抽取出 8 道草稿题，第 1 题为「项目介绍和深挖」），随后连续追问 4 轮。
+        </p>
+
+        <BpQuote tone="bad">
+          <p>
+            <strong>第 1 轮差评</strong>：用户指出上传面经截图只是为了识别图片内容并导入题目，系统却降级为纯文字识别，未询问导入后的意图便自顾开始解答；面对「介绍个人项目」一题完全不知晓其正在做的项目背景，同时界面连续弹出三个突兀的视觉工具卡片令人一头雾水。
+          </p>
+          <p>
+            <strong>第 3、4 轮连续差评</strong>：用户反馈正文直接冒出大段原始协议乱码且语意混乱，末轮更叠加长达一分钟的空白等待。
+          </p>
+        </BpQuote>
+
+        <p>
+          交叉调取生产库的会话消息、记忆条目、项目分析、路由决策与线上裁判共 10 张表及完整链路追踪后，迅速确认这绝非单个前端显示 Bug，而是横跨流式解析、路由选模、视觉能力、工具上下文、前缀缓存、ORM 持久化与代码仓拉取 <strong>7 个域的 23 处隐疾</strong> 叠加共振：
+        </p>
+
         <ul>
           <li>
-            <strong>可见正文乱码与裸围栏清零</strong>：新增跨 SSE chunk 状态机 <code>DsmlStreamFilter</code>，SSE / <code>working_messages</code> / DB / 复制 / 笔记全路径 <strong>0 泄漏</strong>；<code>blocks.py</code> 支持 <code>playbook</code> 别名、逐块容错与缩进剥离，不再向正文漏出原始 JSON 围栏。
+            <strong>首轮选模劫持与记忆断裂</strong>：显式选定的 Kimi 多模态模型被劫持回纯文本 DeepSeek，退化为耗时 <strong>19.45 s</strong> 的文字识别；3 条个人项目理解记忆完全漏召回；单轮塞入 <strong>34 个工具 / 19,261 tokens</strong>，诊断面板却谎报 5 工具 / 379 tokens；第 3 次模型调用缓存命中率由 <strong>95.08%</strong> 骤跌至 <strong>30.5%</strong>。
           </li>
           <li>
-            <strong>止住多轮 KV-Cache 断崖跌零</strong>：正常视觉工具续写轮不再盲切 <code>tool_choice=&quot;none&quot;</code>（仅硬预算强收敛轮使用），修补了 msg 66/70/72 <code>cache_hit_rate</code> 从 <code>95.08%</code> 断崖跌至 <code>30.5% / 0%</code> 的根因。
-          </li>
-          <li>
-            <strong>工具规模砍掉 68%，拆穿假快照</strong>：纯概念问答从 <strong>34 个工具 / 19,261 tokens</strong> 精细门控裁剪到 <strong>11 个工具 / ~7.4k tokens</strong>；同时抓出并重写了此前谎报 <code>tool_schemas: 5 / total_tokens: 379</code> 的硬编码假快照。
-          </li>
-          <li>
-            <strong>挖出三大隐蔽基础设施暗礁</strong>：SQLAlchemy <code>flush()</code> 清空 <code>session.dirty</code> 导致所有记忆向量回填静默全数回滚；<code>kimi-k3.1-pro</code> 选定覆盖被劫持回 DeepSeek 且误标 <code>vision=false</code> 退化 OCR；GitHub 逐目录 BFS 打爆 <code>403 rate limit</code> 改为单次 <code>?recursive=1</code> Git Trees API。
+            <strong>中后段正文失真与一分钟白屏</strong>：第 2 轮因单个块别名不认导致整段原始 JSON 围栏裸露正文；第 3 轮首字耗时 <strong>38.89 s</strong>、续写轮缓存命中归 <strong>0%</strong> 且正文满屏 <code>&lt;｜DSML｜&gt;</code> 原始标记（线上裁判仅打 <strong>2.4 / 5</strong>）；第 4 轮接口总耗时飙至 <strong>80.56 s</strong>，可见正文空白等待高达 <strong>61.20 s</strong>（首字等待 <strong>59.96 s</strong>，线上裁判 <strong>2.6 / 5</strong>）。
           </li>
         </ul>
-      </div>
-
-      <BpSection number="01" title="现场证据：三条用户原声差评与四轮消息尸检">
-        <p>
-          会话 <code>study_sessions.id = 19</code> 的真实配置是：目标岗位「AI Agent 应用开发工程师」，用户明确选定模型 <code>gateway::kimi-k3.1-pro</code>，上传了一张微信面经截图（提取出 8 道草稿题，第 1 题为「项目介绍和深挖」），随后连聊 4 轮。以下是生产库 <code>message_feedback</code> 里的用户原话：
-        </p>
-        <BpQuote tone="bad">
-          <p>
-            <strong>msg 66</strong>：「导入面经只是要识别图片的内容并导入问题，现在标记降级为 OCR，同时没有询问我导入后想要做什么事情，自说自话的开始解答。另外面经里面问介绍项目，现在也不知道我现在做的项目内容，不知道我的上下文。另外这三个视觉工具感觉用的很无厘头，不知道在干什么。」
-          </p>
-        </BpQuote>
-        <BpQuote tone="bad">
-          <p>
-            <strong>msg 70</strong>：「出现了一堆乱码，然后也不知道在说什么」｜<strong>msg 72</strong>：「乱码 + TTFT 时间很长」
-          </p>
-        </BpQuote>
-        <p>
-          对照生产库 <code>study_messages</code>、<code>memory_items</code>、<code>projects</code>、<code>decision_records</code> 和 <code>rsi_online_evals</code> 逐条核对，每一句吐槽背后都不是孤立的小 Bug，而是多处架构裂纹叠在一起炸出来的：
-        </p>
-        <BpTable
-          headers={['消息轮次', '线上实测现象（DB / Trace 铁证）', '剥出来的底层根因']}
-          rows={[
-            [
-              'msg 65 / 66（导入截图）',
-              '选 Kimi 却走了 deepseek-chat；ocr_fallback 耗时 19.45s；漏召回 3 条 ProjectUnderstanding 记忆；34 工具 19,261 tok 却假报 5 工具 379 tok；Call 3 缓存从 95.08% 跌到 30.5%',
-              '视觉模型正则分散且未升级 DB 陈旧 vision=false；project_id=None 一刀切过滤项目记忆 + flush() 清空 dirty 吞掉向量提交；tool_choice="none" 破坏前缀；tool_fit 拼假快照',
-            ],
-            [
-              'msg 67 / 68（讲第 2 题）',
-              'coach.blocks 为空 []，整段 ```study-blocks JSON 原始围栏直接裸露在正文里；线上裁判标 format_broken',
-              'blocks.py 只认 interview_playbook 不认 playbook 别名，且整数组全有或全无解析，一个字段报错就把整段 JSON 丢回正文',
-            ],
-            [
-              'msg 69 / 70（讲第 3 题）',
-              'first_token_ms 38.89s；Call 2 cached_tokens=0；入库正文全是 <｜DSML｜tool_calls> 乱码；线上裁判打 2.4/5',
-              'stream.py 无增量 DSML 流式清洗器；react.py 未把 render_* 计入 tool_calls_executed 误触发兜底；Call 2 切 tool_choice="none" 打碎缓存',
-            ],
-            [
-              'msg 71 / 72（讲第 4 题）',
-              'HTTP 总耗时 80.56s，first_visible_body_ms 61.20s（空白等满 1 分钟）；再漏 DSML；线上裁判打 2.6/5',
-              'routing_policy 把普通「如何/怎么」概念问句误升慢推理 deepseek-v4-pro；活跃思考期缺少动态 chunk 宽限易撞 60s 超时；前端未全路径透传 selectedModel.id',
-            ],
-          ]}
-        />
       </BpSection>
 
-      <BpSection number="02" title="设计层：拒绝「贴胶布」，用六条不变量重构会话管线（M1–M6）">
+      <BpSection number="02" title="尸检深挖：只靠单元测试永远看不见的四大隐蔽根因">
         <p>
-          复盘时我刻意停下来做了一步「举一反三」：如果只修 <code>/chat/19</code> 暴露的 4 个症状（比如给前端加个正则把 <code>DSML</code> 替换成空），底层的 KV-Cache 跌零、34 工具膨胀、ORM 回填静默回滚、模型覆盖被劫持明天还会换个马甲继续炸。
+          如果当时图快，只在前端渲染层补一条正则把 <code>&lt;｜DSML｜&gt;</code> 替换为空白，底层的缓存跌零、工具膨胀、向量静默回滚与选模劫持第二天就会换个马甲继续引爆。以下四处根因在常规离线单元测试里几乎全部隐身，直到真实多轮追踪才彻底现形：
         </p>
+
+        <h3>1. 视觉工具续写轮盲切 <code>tool_choice=&quot;none&quot;</code>，一刀斩断前缀缓存</h3>
         <p>
-          我把 7 个域的 23 处隐患收口成六条硬不变量（M1–M6），同时严守全仓 <code>test_architecture_boundaries.py</code> <strong>单文件 ≤ 550 行 + 严格单向 DAG</strong> 红线，不为了赶工把重构好的模块化架构重新写烂：
+          拆看第 3 轮的真实发包追踪：首次模型调用的输入为 <strong>15,463 tokens</strong>，到了紧随其后的第 2 次续写调用，输入长度竟然骤降 5,700 tokens 至 <strong>9,744 tokens</strong>，同时 <BpTerm id="prefix-kv-cache">Prefix KV-Cache</BpTerm> 命中数直接归零（<code>0%</code>）。根因在于 <BpTerm id="react">ReAct 循环</BpTerm>看到模型只调用了视觉渲染工具后，为催促模型直接输出正文，随手把续写轮切换成 <code>tool_choice=&quot;none&quot;</code>——部分兼容网关收到该参数时会直接剥离整段工具定义数组，导致前缀字节长度瞬间截短，整条历史缓存当场 100% 失效。
         </p>
+
+        <h3>2. SQLAlchemy <code>flush()</code> 悄悄清空 <code>session.dirty</code>，整批记忆向量静默回滚</h3>
+        <p>
+          排查为何多条个人项目理解记忆的向量字段全部为空时，最终盯住了极其隐蔽的 ORM 事务陷阱：向量回填逻辑写完嵌入式向量后主动调用了一次 SQLAlchemy <code>flush()</code>，而外层调用方紧接着通过检查 <code>session.dirty</code> 非空才执行 <code>commit()</code>。但在 SQLAlchemy 的状态机语义中，<strong>一旦执行 <code>flush()</code>，已刷出的对象便会立即移出 <code>session.dirty</code> 集合</strong>——于是外层判断恒为空、提交被静默跳过，连接关闭瞬间所有刚花钱算完的记忆向量整批回滚。叠加未绑定单一项目时的一刀切过滤规则，直接导致模型彻底失忆用户个人项目。
+        </p>
+
+        <h3>3. 34 个工具吃掉近两万上下文，硬编码假快照还在撒谎报 379 tokens</h3>
+        <p>
+          借助 <Link to="/blog/careerpilot-otel-genai-observability-and-dev-lens">Prompt Inspector 2.0</Link> 对照真实发往上游的完整报文，才当场拆穿旧版诊断快照的谎言：早期装配快照为了省事，截断前 400 字并硬编码填入 <code>5 个工具 / 379 tokens</code>，掩盖了实际塞进纯概念问答回合的 <strong>34 个工具 / 19,261 tokens</strong> 庞大定义。大量无关演示工具不仅吞噬预算，还持续分散注意力并诱发无意义的卡片调用。
+        </p>
+
+        <h3>4. Kimi 多模态选模遭双链路劫持，叠加 GitHub 逐目录扫描撞上 <code>403</code> 限流</h3>
+        <p>
+          用户显式选定的 <code>kimi-k3.1-pro</code> 被两条路径联手拉回 DeepSeek：后端路由策略未赋予显式选模覆盖最高优先级，且前端追问与检查单入口漏传了选定模型标识；与此同时，分散的多模态判断正则未能自动升级数据库里陈旧的 <code>vision=false</code> 标记，把原生看图强行降级为耗时 <strong>19.45 s</strong> 的纯文字识别。另一端，后台仓库理解任务采用逐目录递归广度优先请求拉取文件列表，迅速打爆 GitHub <code>403</code> 速率上限导致项目分析卡死。
+        </p>
+      </BpSection>
+
+      <BpSection number="03" title="根治方案：以六条架构不变量封口，并零豁免守住 550 行红线">
+        <p>
+          所有 7 域 23 处隐患被收口为<strong>六条不可妥协的架构不变量（1–6）</strong>。更关键的是，高强度救火期间严格执行全仓架构门禁——<strong>单模块不超过 550 行、严守四层单向无环 DAG</strong>，把新增流式清洗（176 行）、循环辅助（319 行）、视觉去重（105 行）、记忆提交（233 行）与导入分期（207 行）干净拆分，没有为救急给架构边界测试开哪怕一个豁免口子。
+        </p>
+
         <BpFlow
-          label="M1–M6 全链路加固闭环"
+          label="六条架构不变量全链路封口闭环"
           steps={[
-            'M1 流式 DSML 状态机 + 统一 VLM 识别',
-            'M2 视觉续写保 auto 护缓存 + 块容错去重',
-            'M3 工具精细裁剪(34→11) + 真实快照 + ORM 提交修复',
-            'M4 分离导入耗时 + just_imported 意图引导',
-            'M5 GitHub Trees API + 凭证隔离',
-            'M6 前端全路径清洗 + 模型透传',
+            '1 跨分片流式 DSML 清洗 + 统一视觉升级',
+            '2 视觉续写保 auto 护缓存 + 块逐项容错去重',
+            '3 工具确定性裁剪(34→11) + 真实快照 + 显式计数提交',
+            '4 导入耗时解耦 + 导入后先确认意图',
+            '5 单次递归 Git 树拉取 + 跨工作区凭证隔离',
+            '6 前端全入口清洗 + 选定模型全路径透传',
           ]}
         />
-      </BpSection>
 
-      <BpSection number="03" title="技术对比：处理工具膨胀与模型乱码的工程取舍">
+        <IbChat19PostmortemFigure caption="图 1：InterviewBuddy 线上多轮差评四轮表象、三大隐蔽根因与六条架构不变量全链路根治图（自动适配浅/深主题与手机竖屏，支持点击放大）。" />
+
+        <p>
+          治理工具膨胀、协议泄漏、图表冲突与仓库同步时，每一项都避开了“省事但埋雷”的捷径：
+        </p>
+
         <BpTable
-          headers={['工程难题', '常见偷懒做法', '本次治理选择', '放弃了什么 / 付出的代价']}
+          headers={['治理难题', '常见偷懒做法', '本次架构不变量选择', '权衡与代价']}
           rows={[
             [
               '34 工具占 19.2k tokens 稀释注意力',
-              '全量工具一锅端下发，或每轮按语义向量动态挑 Top-K 工具',
-              '按回合意图类别做确定性小集合门控（概念回合 11 工具 / <8k tok）+ 确定性排序',
-              '全量下发浪费 12k tokens 还诱发乱调 demo；每轮动态语义选工具会每轮改 Schema 击穿 KV-Cache；确定性小集合兼顾精简与前缀稳定',
+              '全量工具一锅端下发，或每轮按向量动态挑 Top-K 工具',
+              '按回合意图做确定性小集合门控（概念回合 34 → 11 工具 / ~7.4k tok）+ 确定性排序，且执行注册表与裁剪集合求交集防幻觉调用',
+              '全量下发白耗 12k tokens 且诱发乱调卡片；每轮动态选工具会每轮改 Schema 击穿前缀缓存；确定性小集合同时兼顾减负 68% 与前缀恒定',
             ],
             [
-              '推理模型正文泄漏 <｜DSML｜> 伪 XML',
-              '只在前端渲染层用简单正则 replace',
-              '服务端 stream.py 增量状态机 DsmlStreamFilter（缓冲跨 chunk 半截前缀）+ working_messages / DB / 前端复制入库全链路清洗',
-              '只修前端会导致脏 XML 污染数据库和下一轮历史上下文；状态机清洗增加极微小的尾缀缓冲延迟（仅在遇到 <｜ 前缀时暂存几字节）',
+              '推理模型流式泄漏 <｜DSML｜> 伪 XML',
+              '仅在前端渲染层做简单正则替换',
+              '服务端在 SSE 管道内落地跨分片增量状态机（暂存半截 <｜DSML｜ / <|DSML| 前缀），并贯通会话历史、入库、复制与笔记全路径',
+              '只改前端会让脏标记污染数据库与下一轮历史上下文；流式状态机仅在命中前缀字符时产生极微小几字节缓冲延迟，且清洗后若伴随合法工具调用不误判空响应',
             ],
             [
-              '原生视觉工具与 study-blocks 围栏冲突',
-              '直接改写 PROMPT_REGISTRY 里的 blocks.instructions 原文',
-              '通过运行时参数 omit_fence_instructions 条件剥离说明 + visual_dedup 按 (type, title) 去重',
-              '不破坏冻结 Prompt Registry Manifest SHA 指纹审计，同时根治双份重复图表',
+              '视觉续写断崖缓存与双份重复图表',
+              '继续发 tool_choice="none"，或直接篡改冻结提示词原文',
+              '正常视觉续写保持 tool_choice="auto" + 尾置简短收敛指令（仅硬预算上限才切 none）；条件剥离围栏说明并按 (类型, 标题) 去重',
+              '守住前缀字节恒定与冻结 Prompt Registry SHA 指纹审计，同时根治双份重复渲染与块解析整段裸露',
             ],
             [
-              'GitHub 仓库目录同步',
-              '按目录递归发 BFS API 请求',
-              '优先单次 ?recursive=1 Git Trees API，仅在 truncated=True 时回退 BFS，并阻断跨工作区读取全局 GITHUB_TOKEN',
-              '把上百次 API 消耗压成 1 次，彻底终结 403 rate limit 卡死 project_analyses',
+              '普通概念问答 61.2 s 空白与 GitHub 403 限流',
+              '放任路由按「如何/怎么」误升慢推理；继续逐目录 BFS 拉仓',
+              '普通概念问句留在快速 flash 档并为活跃思考提供分片间隔动态宽限；仓库拉取改为单次 ?recursive=1 Git Trees API（仅截断时回退 BFS）并阻断跨区读取全局令牌',
+              '显著压低日常概念题 TTFT 并杜绝活跃推理撞上 60 s 超时；百次目录请求压成 1 次，同时抑制 Windows 优雅停机期 WinError 10054 良性断连刷屏',
             ],
           ]}
         />
-      </BpSection>
 
-      <BpSection number="04" title="工程层：本次挖出的三个最阴险的代码级 Bug">
         <p>
-          这 23 处隐疾里，有三个堪称教科书级别的工程暗坑，单靠肉眼读代码极容易滑过去：
-        </p>
-        <h3>1. SQLAlchemy <code>flush()</code> 悄悄清空了 <code>session.dirty</code></h3>
-        <p>
-          排查为什么 <code>memory_items</code> 5/6/7 的 <code>embedding_json</code> 全是 <code>null</code> 时，我盯了半天才看出猫腻：<code>ensure_memory_embeddings</code> 写完向量后调了一次 <code>await sub.flush()</code>，结果紧接着外层写了 <code>if sub.dirty: await sub.commit()</code>。在 SQLAlchemy 里，<strong><code>flush()</code> 一执行就会把对象从 <code>session.dirty</code> 集合移出</strong>！于是 <code>sub.dirty</code> 永远为空，<code>commit()</code> 静默跳过，连接一关，刚花钱算好的所有向量整批回滚。
-        </p>
-        <h3>2. 视觉工具续写轮乱切 <code>tool_choice=&quot;none&quot;</code>，一刀斩断 KV-Cache</h3>
-        <p>
-          看 msg 70 的 Trace：Call 1 的 <code>prompt_tokens</code> 是 <code>15,463</code>，到了 Call 2 续写轮居然骤降到 <code>9,744</code> 且 <code>cached_tokens = 0</code>！根因是 <code>react.py</code> 在模型只调用了视觉渲染工具（<code>only_visual_calls</code>）后，为了催它输出正文，把 Call 2 的 <code>tool_choice</code> 切成了 <code>&quot;none&quot;</code>——部分兼容网关收到 <code>tool_choice=&quot;none&quot;</code> 时会直接剥离整段 <code>tools</code> 定义，前缀长度瞬间掉 5,700 tokens，缓存全废。修法很干净：正常视觉续写保持 <code>tool_choice=&quot;auto&quot;</code> + 尾置简短收敛指令，只在真正撞上硬预算上限（<code>hard_budget_stop=True</code>）时才发 <code>&quot;none&quot;</code>。
-        </p>
-        <h3>3. <code>prompt_assembly_snapshot</code> 在对你撒谎 + Kimi 模型覆盖被劫持</h3>
-        <p>
-          旧版 <code>tool_fit.py</code> 为了省事，硬编码塞了 <code>instruction[:400]</code> 和 <code>tool_schemas: 5, total_tokens: 379</code> 当快照，直到我在 <code>Prompt Inspector 2.0</code> 里对照真实发包 payload，才拆穿实际发出去的是 34 个工具、19,261 tokens。另一边，用户明明选了 <code>gateway::kimi-k3.1-pro</code>，却被两条链联手劫持回 <code>deepseek</code>：一条是 <code>routing_policy</code> 和全局注册表未优先尊重点选的 <code>model_id</code> 覆盖（在 PR #181 彻底收口），另一条是前端追问与检查单入口漏传 <code>selectedModel?.id</code>。
-        </p>
-        <BpCode label="修复后 M1–M3 关键代码护栏摘要">{`# 1. ai/llm/dsml.py: 流式增量过滤器（跨 SSE chunk 缓冲半截 '<｜DSML｜' 或 '<|DSML|'）
-#    DSML 剥离后若本轮伴随有效 tool_calls，不再误报 empty_content 失败
-
-# 2. ai/harness/loop/react.py: 保 KV-Cache 的视觉续写
-tool_choice = "none" if hard_budget_stop else "auto"
-#    且 run_bounded_react_loop 将执行注册表与裁剪后 tools 求交集，拦截幻觉工具调用
-
-# 3. domains/study/chat/turn_memory.py: 根治 flush() 吞提交 + 远端无 ONNX 判空
-updated_count = await ensure_memory_embeddings(sub, rows)
-if updated_count > 0:         # 显式计数，绝不依赖 flush 后已被清空的 sub.dirty
-    await sub.commit()
-if reranker is not None:      # RAG_DISABLE_LOCAL_ONNX=1 降级保护，防 AttributeError
-    scored = reranker.rerank_sync(...)`}</BpCode>
-      </BpSection>
-
-      <BpSection number="05" title="结果：10 项指标全链路闭环与 550 行边界零破例">
-        <p>
-          修复完成后，前端全量 <code>typecheck / test / build</code>、后端全量隔离测试与 <code>test_architecture_boundaries.py</code> 全部零豁免通过，同步合入 PR #179 与 PR #181 并部署至生产 ECS 复测闭环（完整审计记录见 <code>.agent-runs/chat-19-audit/DIAGNOSIS_REPORT.md</code>）：
-        </p>
-        <BpTable
-          headers={['治理维度', '修复前（/chat/19 线上基线 de6c18b）', '修复后（PR #179 + PR #181）']}
-          rows={[
-            ['正文 DSML XML 乱码', 'msg 70 / 72 完整 <｜DSML｜tool_calls> 入库展示', 'SSE / working_messages / DB / Copy / 笔记全链路 0 泄漏'],
-            ['study-blocks 围栏泄漏', 'msg 68 整段 JSON 裸露正文（blocks=[]）', '支持 playbook 别名、逐块容错与同行后缀剥离，0 裸围栏'],
-            ['视觉块重复与乱用', 'msg 66 同图渲染两次 + 无意义 demo 卡片', 'visual_dedup 按 (type, title) 去重，原生视觉路径抑制多余 demo'],
-            ['多轮 KV-Cache 稳定性', 'tool_choice="none" 致缓存从 95.08% 跌至 30.5% / 0%', '正常续写保持 tool_choice="auto"，守住前缀字节恒定'],
-            ['纯概念回合工具上下文', '34 个工具 / 19,261 tokens', '精细裁剪至 11 个工具 / ~7.4k tokens（减负 > 60%）'],
-            ['prompt_assembly_snapshot', '伪造 5 工具 / 379 tokens', '基于 DEFAULT_TOKEN_COUNTER 与实发工具精确算分，无工具归零'],
-            ['概念问答首字 TTFT', '普通「如何/怎么」误升慢推理，首字等 59.96s', '保留在 flash 快速档，活跃推理获 chunk 间隔动态宽限'],
-            ['Kimi 视觉识别与选模覆盖', '误标 vision=false 退化 OCR（19.45s），且被劫持回 deepseek', '统一视觉启发式升级陈旧位 + 严格尊重选定模型覆盖 + 分离导入计时'],
-            ['导入引导与项目记忆', '未确认直接硬讲 Q1，漏召回 ProjectUnderstanding', '初始导入设 just_imported 先确认清单意图；修复 flush 吞提交'],
-            ['GitHub 树拉取与稳定性', '逐目录 BFS 打爆 403；WinError 10054 刷爆日志', '单次 ?recursive=1 Tree API + 凭证隔离 + lifespan 良性断连抑制'],
-          ]}
-        />
-        <p>
-          这一轮一口气动了 M1–M6 共二十多个模块，顺手把新增逻辑拆进了 <code>ai/llm/dsml.py</code>（176 行）、<code>react_helpers.py</code>（319 行）、<code>visual_dedup.py</code>（105 行）、<code>turn_memory.py</code>（233 行）和 <code>import_staging_helpers.py</code>（207 行）——<strong>没有为了救急给 550 行边界测试开哪怕一个豁免口子</strong>。
+          此外，针对 <BpTerm id="sse">SSE 流式传输</BpTerm> 之外的持久化与交互衔接，同步焊死了三处细节：向量回填改由底层返回显式更新计数，仅当计数大于零时显式提交事务（并补充本地轻量化重排禁用时的空值保护）；将面经截图导入耗时与首轮回答生成彻底拆开，首次导入完成后主动引导确认下一步学习意图，不再未问先答；用真实 Token 计数器实时统计实发工具规模（无工具时归零），终结假快照误导。
         </p>
       </BpSection>
 
-      <BpSection number="06" title="代价清单与复核条件">
-        <div className="bp-boundary">
-          <p>
-            <strong>1. 概念回合仍有 ~7.4k 工具描述成本：</strong> 从 19.2k 压到 7.4k 已经大幅减负，但 11 个高频基础工具的 JSON Schema 依然占可观输入量；靠确定性排序配合 <Link to="/blog/careerpilot-token-economics-prefix-cache-ttft">Prefix Caching</Link> 在第二轮后摊薄到折价计费。
-          </p>
-          <p>
-            <strong>2. 视觉能力启发式仍需随新模型维护：</strong> 当上游中转不返回标准 capabilities 字段时，依赖统一维护的 <code>_VISION_MODEL_PATTERNS</code> 纠偏陈旧数据库能力位；每接入新一代多模态模型系列需增补匹配规则与单测。
-          </p>
-          <p>
-            <strong>3. 复核条件：</strong> 若后续模型生态全面收敛、不再出现伪文本 DSML 工具泄漏或 <code>tool_choice=&quot;none&quot;</code> 删 Schema 的网关怪癖，可再评估简化兼容层，但短期内多厂商兼容现实决定了这层防线不能撤。
-          </p>
-        </div>
+      <BpSection number="04" title="完整证据账本：四轮现场明细与十项指标修复对照">
+        <p>
+          修复完成后，前端全量类型检查、单测与构建、后端隔离测试及单向架构边界校验全部零豁免通过，并在生产云主机复测闭环。下方展开完整的四轮生产尸检记录与十维度修复对照账本：
+        </p>
+
+        <BpDeepDive
+          title="展开生产尸检账本 · 4 轮实测证据表与 10 维度修复验收清单"
+          subtitle="保留每轮真实延迟、缓存命中率、线上裁判分与六条不变量上线后的逐项闭环对照"
+        >
+          <h4>1. 线上事故四轮消息逐轮证据链</h4>
+          <BpTable
+            headers={['对话轮次', '生产库与链路追踪实证', '交叉定位的底层根因']}
+            rows={[
+              [
+                '第 1 轮（导入面经截图）',
+                '选 Kimi 却走了 deepseek-chat；OCR 降级耗时 19.45 s；漏召回 3 条项目理解记忆；实发 34 工具 / 19,261 tok 却假报 5 工具 / 379 tok；第 3 次调用缓存从 95.08% 跌至 30.5%',
+                '多模态正则分散且未升级库内陈旧 vision=false；无绑定项目时一刀切过滤项目记忆 + flush() 清空 dirty 吞提交；续写切 none 打碎前缀；装配快照硬编码造假',
+              ],
+              [
+                '第 2 轮（讲解第 2 题）',
+                '结构化视觉块为空 []，整段原始 JSON 围栏直接裸露在正文里；线上裁判标记格式破损',
+                '块解析器仅认标准长名不认 playbook 别名，且整数组采取全有或全无解析，单个字段报错就把整段 JSON 原样丢回正文',
+              ],
+              [
+                '第 3 轮（讲解第 3 题）',
+                '首字耗时 38.89 s；Call 1 为 15,463 tok、Call 2 骤降至 9,744 tok 且缓存命中为 0；入库正文满屏 <｜DSML｜tool_calls> 乱码；线上裁判 2.4 / 5',
+                '流式层缺少跨分片增量 DSML 清洗状态机；循环未把视觉渲染计入已执行工具数误触兜底；Call 2 切换 tool_choice="none" 剥离工具定义击穿缓存',
+              ],
+              [
+                '第 4 轮（讲解第 4 题）',
+                'HTTP 总耗时 80.56 s，可见正文空白等待 61.20 s（首字等待 59.96 s）；再次泄漏 DSML 乱码；线上裁判 2.6 / 5',
+                '路由策略把普通「如何/怎么」概念问句误升慢推理档；活跃思考期缺少分片动态宽限逼近 60 s 超时；前端追问入口未透传选定模型 ID',
+              ],
+            ]}
+          />
+
+          <h4>2. 六条不变量上线前后 10 维度修复闭环</h4>
+          <BpTable
+            headers={['治理维度', '修复前线上实测基线', '六条不变量落地后验收状态']}
+            rows={[
+              ['正文 DSML 原始乱码', '第 3、4 轮大段 <｜DSML｜tool_calls> 入库裸露', '跨分片流式状态机覆盖 SSE / 上下文 / 入库 / 复制 / 笔记全路径 0 泄漏'],
+              ['结构化块 JSON 围栏', '第 2 轮整段原始 JSON 裸露正文', '兼容 playbook 别名、逐块容错与同行后缀剥离，0 裸围栏'],
+              ['视觉卡片重复与乱用', '第 1 轮同图渲染两次 + 无意义演示卡片', '按 (类型, 标题) 去重，原生视觉路径抑制冗余卡片'],
+              ['多轮 Prefix KV-Cache', '续写切 none 导致缓存 95.08% → 30.5% → 0%', '正常续写保持 tool_choice="auto"，守住前缀字节恒定'],
+              ['概念回合工具规模', '34 个工具 / 19,261 tokens', '确定性门控裁剪至 11 个工具 / ~7.4k tokens（工具数减负 68%）'],
+              ['诊断装配快照真实性', '硬编码伪造 5 工具 / 379 tokens', '基于真实 Token 计数器按实发载荷精算，无工具准确归零'],
+              ['概念问答首字 TTFT', '误升慢推理致首字等 59.96 s / 空白 61.20 s', '留在快速 flash 档，活跃思考期启用分片间隔动态宽限'],
+              ['Kimi 视觉与选模覆盖', '陈旧 vision=false 退化 OCR (19.45 s) 且被劫持回 DeepSeek', '统一视觉启发式升级陈旧位 + 显式选模最高优先级 + 剥离导入计时'],
+              ['导入引导与项目记忆', '未确认意图硬讲第 1 题，漏召回项目理解记忆', '导入后先确认学习清单意图；显式计数提交根治 flush() 吞回滚'],
+              ['代码仓拉取与稳定性', '逐目录 BFS 打爆 403；WinError 10054 刷屏日志', '单次 ?recursive=1 Git Trees API + 跨区凭证隔离 + 良性断连抑制'],
+            ]}
+          />
+        </BpDeepDive>
       </BpSection>
 
-      <BpSection number="07" title="反思：真正值钱的经验，几乎都藏在生产差评的尸检报告里">
-        <p>
-          <strong>一条用户差评，往往是三五个跨层 Bug 叠加后的最终症状。</strong> 顺着数据库十张表和真实 Trace 查到底，一次修掉 23 处隐疾，远比贴完前端正则等下周再炸划算得多。
-        </p>
-        <p>
-          <strong>永远核对「发往模型的真实字节」，不要轻信自己写的监控快照。</strong> 要不是拆穿了 <code>379 tokens</code> 假快照，我根本不会立刻意识到 34 个工具正在默默吃掉近两万上下文。
-        </p>
-        <p>
-          <strong>高强度救火时，恰恰是最不能破架构纪律的时刻。</strong> 顶住压力把拆分做到 550 行以内、把全量测试跑绿，系统才不会在每次修 Bug 之后滑向不可维护的泥潭。
-        </p>
+      <BpSection number="05" title="代价清单、复核条件与三条复盘铁律">
+        <BpBoundary title="代价清单 · 刻意放弃了什么，以及何时推翻重做">
+          <ul>
+            <li>
+              <strong>概念回合仍保留约 7.4k tokens 的基础工具描述开销</strong>：从 19.2k 压降至 ~7.4k 已大幅减负，但 11 个高频基础工具的 JSON Schema 依然占据可观首轮输入；架构选择依靠确定性排序配合{' '}
+              <Link to="/blog/interviewbuddy-context-cache-and-async-compaction">四区前缀缓存布局</Link>{' '}
+              在第二轮后将这部分开销摊薄至低折计费，而非每轮动态筛选工具破坏缓存。<strong>复核条件</strong>：若未来推理模型取消前缀缓存折扣或工具总数再翻倍，再考虑引入二级按需工具索引。
+            </li>
+            <li>
+              <strong>多模态能力启发式规则仍需随新一代模型持续维护</strong>：当上游聚合网关未返回标准多模态能力字段时，系统依赖集中维护的视觉模型匹配规则自动纠偏数据库陈旧能力位。<strong>复核条件</strong>：每接入新一代多模态模型系列需同步补齐匹配规则与回归单测；待上游网关全面标准化能力声明接口后可逐步下线启发式纠偏。
+            </li>
+            <li>
+              <strong>服务端协议清洗层与网关兼容守卫暂不可撤除</strong>：流式状态机与正常续写避开 <code>tool_choice=&quot;none&quot;</code> 属于多厂商网关现实下的防御性兼容层。<strong>复核条件</strong>：仅当主流推理服务彻底收敛、不再发生正文伪 XML 工具标记泄漏或静默剥离工具定义时，再评估精简该层。
+            </li>
+          </ul>
+        </BpBoundary>
+
+        <ol>
+          <li>
+            <strong>一条刺眼的用户差评，背后往往是三五个跨层缺陷叠加后的终端症状</strong>：顺着生产库十张表与真实 <BpTerm id="ttft">TTFT</BpTerm> 追踪查到底，一次拔除 23 处隐疾，远比贴完前端正则等下周再炸更省成本。
+          </li>
+          <li>
+            <strong>永远核对真正发往模型的原始字节，绝不轻信简化版监控快照</strong>：若不是借助真实发包透视拆穿了 379 tokens 的假快照，34 个工具默默吞噬近两万上下文的病灶还会继续潜伏。
+          </li>
+          <li>
+            <strong>高强度救火时，恰恰是最不能破架构纪律的时刻</strong>：顶住工期压力把新逻辑拆进 550 行以内、守住四层单向依赖并跑绿全量隔离测试，系统才不会在一次次紧急修复后滑向不可维护的泥潭。
+          </li>
+        </ol>
+
         <p className="bp-em">
-          面试官从来不怕你的项目在线上出过丑，他们真正想看的是：出丑之后，你能不能顺着证据把整条链路拆开查透，再把坑一个不落地焊死进系统不变量里。
+          生产系统从来不怕暴露缺陷，真正拉开工程代差的，是出事后能否顺着数据库与追踪证据把整条链路查透，再把踩过的坑一个不落地焊死进系统不变量里。
         </p>
       </BpSection>
     </div>

@@ -1,252 +1,329 @@
 import { Link } from 'react-router'
-import { BpCode, BpFlow, BpQuote, BpSection, BpTable } from './bp'
+import {
+  BpBoundary,
+  BpDeepDive,
+  BpFlow,
+  BpQuote,
+  BpSection,
+  BpTable,
+  BpTakeaways,
+  BpTerm,
+} from './bp'
+import IbHarnessDagFigure from '../IbHarnessDagFigure'
 
 export default function CareerPilotWhyNoLangchain() {
   return (
     <div className="bp-article">
       <p>
-        讲 AI Agent 项目时，最容易把人讲困的开场白大概长这样：「我用 LangChain 接了大模型，加了 RAG 检索知识库，做了多轮对话和工具调用。」这句话听完，同行听不到任何判断过程——你为什么非得用 Agent 而不是普通问答？哪些决定敢交给模型，哪些必须拿确定性代码锁死？选型时放弃了什么、付出了什么代价？
+        放弃 LangChain、LlamaIndex 与厂商 SDK 并非排斥生态，而是为了在每笔账单、每次重试与每个状态跃迁上守住确定性边界。
       </p>
       <p>
-        这篇记的是 InterviewBuddy（本地优先的 AI 面试诊断、源码级项目复盘与闭环学习系统）在架构层的几次关键转身：为什么我从头到尾没有引入 LangChain、LlamaIndex、Dify 或任何 LLM 厂商 SDK；为什么在写到 4 万行后端 Python 时，停下来把 134 个平铺文件重构成四层无环的 Agent Harness；以及为了守住「不编造、可审计、可降级」的红线，我到底放弃了哪些看似好听的能力。
+        下文复盘{' '}
+        <a href="https://interview-buddy.com/" target="_blank" rel="noopener noreferrer">
+          InterviewBuddy
+        </a>{' '}
+        将 134 个平铺模块收口为四层无环内核、砍掉 5 个空壳工作流并写明 5 项不做边界的架构取舍。
       </p>
 
-      <div className="bp-summary">
-        <strong>这次架构收口留下了什么</strong>
-        <ul>
-          <li>
-            <strong>无框架自建网关与 Harness</strong>：用 <code>httpx</code> 直连 OpenAI 兼容接口 + 声明式 Dialect 方言层 + 无状态 <code>AgentAdapter.complete(messages, tools)</code>，彻底废除把多轮历史打包进单条 <code>user</code> JSON 的反模式（ADR 0003 / 0012）。
-          </li>
-          <li>
-            <strong>四层无环架构重构（PR #140）</strong>：解散单层平铺 134 个文件的 <code>app/services/</code>，拆解全部 20 个超 550 行巨石文件（最高 2,230 行），剪断 4 处底座反向依赖环，用单测强制守住 <code>550</code> 行上限与严格单向 DAG。
-          </li>
-          <li>
-            <strong>砍掉 5 个空壳 UI 工作流</strong>：只保留有后端作答证据门禁与乐观锁的 <code>mock</code> 模拟面试，下线 5 个仅递增前端步骤下标的伪工作流（ADR 0012）。
-          </li>
-          <li>
-            <strong>5 项公开登记的「不做」取舍</strong>：策略在线自动激活熔断、纯规则追问计划、不做本地代码执行沙箱、暂缓播客听感评测与音视频直连（ADR 0005 / 0006 / 0007 / 0011），每项都写明了负面代价与复核阈值。
-          </li>
-        </ul>
-      </div>
+      <BpTakeaways
+        note="4 万行后端全仓净切 · 2,240+ 隔离单测零豁免 · CI 强制架构门禁"
+        items={[
+          { value: '4 层 DAG', label: '单向无环引擎架构', tone: 'blue' },
+          { value: '20 巨石', label: '超 550 行模块全拆解', tone: 'coral' },
+          { value: '6 → 1', label: '砍掉 5 个空壳工作流', tone: 'green' },
+          { value: '2,240+', label: '零豁免隔离测试守门', tone: 'green' },
+        ]}
+        bullets={[
+          <>
+            <strong>无框架自建原生多轮网关与方言层</strong>：直连 OpenAI 兼容接口 + 声明式协议方言层 + 无状态多轮调用契约，彻底废除将多轮历史打包进单条消息的反模式，同步收口流式工具组装、受限结构化输出与本地零外网分词计数。
+          </>,
+          <>
+            <strong>134 个平铺模块重构成四层无环架构</strong>：拆解全部 20 个超 550 行巨石模块（峰值 2,230 行），剪断 4 处底座反向依赖环，零双轨垫片净切源码与测试，由 CI 自动守住单向依赖图与 550 行红线。
+          </>,
+          <>
+            <strong>敢做减法与公开边界登记</strong>：仅保留有真实作答证据与乐观锁守卫的模拟面试工作流，下线 5 个纯递增步骤下标的伪工作流；并将 5 项明确不做的能力连同代价与复核阈值归档留痕。
+          </>,
+        ]}
+      />
 
-      <BpSection number="01" title="背景：为什么面试准备不能只是套壳问答">
+      <BpSection number="01" title="背景：为什么面试准备不能只是套壳问答？">
         <p>
-          先用两句话交代功能层：InterviewBuddy 帮求职者带着自己的目标岗位、题库面经和代码仓库，在本地完成诊断考试、源码级项目追问、薄弱点讲解和间隔复测。听起来，找个通用对话模型贴几份 Prompt 似乎也能干。
+          InterviewBuddy 面向本地优先场景，帮助求职者带着目标岗位、题库面经与真实代码仓库，完成诊断考试、源码级项目追问、薄弱点讲解与间隔复测。普通对话机器人之所以撑不起这套闭环，核心卡在<strong>连续准备</strong>与<strong>诚实归因</strong>两件事上：每次重开对话便失忆，分不清某段回答是独立完成还是刚看过解析；被追问具体项目并发锁实现时容易凭印象编造函数名；考完 10 道题既给不出跨题一致的 0–4 档证据，也无法在下周避开同源原题发起独立复测。
         </p>
         <p>
-          真实痛点出在「连续准备」和「诚实归因」两件事上。普通问答机器人每次打开都是失忆的：它分不清某段话是你自己独立答出来的，还是刚看过的参考解析；它会在你问「我项目里锁怎么防并发」时凭印象编造函数名；你考完 10 道题，它给不出跨题一致的 0–4 档证据，也没法在下周避开同源原题给你发独立新题复测。
-        </p>
-        <p>
-          所以这个场景需要 Agent，不是为了「显得智能」，而是因为有两类动作必须同时成立：<strong>动态取证</strong>（模型根据追问方向按需查题库、读笔记、翻仓库指定行、调长期记忆）和<strong>长程状态闭环</strong>（把作答证据、失分项、记忆演化、复测排程持久化进数据库）。我给这套架构定的成功标准很具体：
+          因此系统引入 Agent 并非追求“显得智能”，而是必须同时满足两类刚性动作：<strong>动态取证</strong>（按追问方向实时查题库、读笔记、翻仓库指定行、调长期记忆）与<strong>长程状态闭环</strong>（把作答证据、失分项、记忆演化与复测排程持久化入库）。这套架构确立了三条硬验收底线：
         </p>
         <ul>
-          <li>任何一次对外付费模型调用、能力分变动、记忆替代，都能在数据库里回溯到精确输入、Prompt 指纹与确定性规则版本；</li>
-          <li>全量隔离测试零豁免全绿（2,240+ 后端用例），且架构边界测试在 CI 里自动阻断逆向依赖和超 550 行巨石文件；</li>
-          <li>模型不可用、超预算、引用违规或证据不足时，系统一律 <strong>fail-closed</strong>——宁可标 <code>UNKNOWN</code> 或降级规则引擎，绝不给假分、绝不伪装已验证。</li>
+          <li>
+            <strong>全链路可审计</strong>：任何一次对外付费模型调用、能力分变动与记忆替代，都能在数据库里回溯到精确输入、提示词指纹与确定性规则版本；
+          </li>
+          <li>
+            <strong>自动化边界守门</strong>：2,240+ 后端隔离测试零豁免全绿，架构边界测试在 CI 中自动阻断逆向依赖与超 550 行巨石模块；
+          </li>
+          <li>
+            <strong>默认故障闭环（Fail-Closed）</strong>：遇到模型不可用、超预算、引用违规或证据不足，一律标记证据不足或显式降级规则引擎，绝不给假分、绝不伪装已验证。
+          </li>
         </ul>
       </BpSection>
 
-      <BpSection number="02" title="设计层：哪些交给大模型，哪些必须写死规则">
+      <BpSection number="02" title="设计层：哪些交给大模型，哪些必须由确定性代码锁死？">
         <p>
-          把 Agent 做散的最快方法，就是把所有判断都写进一句「请你作为一个资深面试官全权负责」。我在 InterviewBuddy 里画了一条不可逾越的分界线：<strong>模型只负责非结构化语义理解、受控生成和逐项锚点判档；凡涉及权限、计费、总分折算、状态转移和能力归因的环节，全部由确定性 Python 代码掌控。</strong>
+          把 Agent 做散的最快方式，是把全部判断塞进一句“作为资深面试官全权负责”。InterviewBuddy 划下了一条不可逾越的分界线：<strong>模型只负责非结构化语义理解、受控生成与逐项锚点判档；凡涉及权限、计费、总分折算、状态转移与能力归因的环节，全部由确定性代码锁死。</strong>
         </p>
+
         <div className="bp-layers">
           <div className="bp-layer">
             <span className="bp-layer-name">
               交给大模型自主判断 <small>语义弹性 · 受 Schema 与预算约束</small>
             </span>
-            <p>多轮取证规划（有界 ReAct 决定查哪份资料、读哪段源码）</p>
+            <p>
+              多轮取证规划（有界 <BpTerm id="react" /> 决定查哪份资料、读哪段源码）
+            </p>
             <p>口语长尾意图分类、多轮指代改写与开放域记忆事实提取</p>
-            <p>对照冻结 Rubric 逐项输出 0–4 档位与原答直接引用</p>
-            <p>跨行业回答的语义深度与权衡意识信号抽取</p>
+            <p>对照冻结评分细则逐项输出 0–4 档位与原答直接引用</p>
+            <p>跨领域回答的语义深度与权衡意识信号抽取</p>
           </div>
           <div className="bp-layer bp-layer-channel">
             <span className="bp-layer-name">
               必须写死确定性规则 <small>零幻觉 · ACID 事务 · 100% 可复现</small>
             </span>
-            <p>总分加权（Decimal）、关键错误硬封顶、原文引用切片核验</p>
-            <p>工作流阶段推进上限、乐观锁、HITL 写库审批与双锁幂等提交</p>
-            <p>练习模式锁定 mastery_updated = False，看解析不抬高能力分</p>
-            <p>联网前 nano-CNY 预留账本、出站 IP 钉死、工作区租户隔离</p>
+            <p>十进制精确总分加权、关键错误硬封顶、原文引用切片核验</p>
+            <p>
+              工作流推进上限、<BpTerm id="optimistic-lock" />、<BpTerm id="hitl">HITL 写库审批</BpTerm>与双锁幂等提交
+            </p>
+            <p>练习模式锁定能力分只读开关，看参考解析绝不抬高掌握度</p>
+            <p>
+              联网前微厘级预留账本、防 <BpTerm id="ssrf" /> 出站 IP 钉死与多租户工作区隔离
+            </p>
           </div>
         </div>
+
         <p>
-          这条红线帮我做过一次很痛但非常值的减法（ADR 0012）。早期聊天工作台挂了 6 个对话工作流：<code>mock</code>、<code>prep</code>、<code>digest</code>、<code>project</code>、<code>review</code>、<code>boost</code>。审查源码时我发现，只有 <code>mock</code>（模拟面试）真正接了后端状态机——必须等真实作答落库、通过 <code>answer_ready</code> 与 <code>step_revision</code> 围栏才能进下一步；其余 5 个只是在会话 JSON 里把步骤下标加 1，点「下一步」既不校验也不落任何领域表。
+          这条红线促成了一次关键减法：早期对话工作台挂了 6 条学习工作流——模拟面试、岗位备考、资料消化、项目深挖、错题复盘与冲刺提分。逐一核对状态机后发现，唯有模拟面试真正接通后端守卫，必须等真实作答落库并通过作答凭证与版本乐观锁围栏才允许推进；其余 5 条仅在前端递增步骤下标，点“下一步”既不校验也不写任何领域表。
         </p>
+
         <BpQuote tone="bad">
           <p>
-            把没有后端状态守卫的步骤条留在界面上，演示时只要被问一句「这一步点完数据库里写了什么」，整套架构的可信度就会瞬间穿帮。
+            把没有后端状态守卫的步骤条留在界面上，只要被追问一句“这一步点完数据库里落了什么证据”，整套架构的可信度就会瞬间穿帮。
           </p>
         </BpQuote>
+
         <p>
-          最终我直接从前后端下线了这 5 个空壳工作流，对存量旧会话只做读取侧安全降级。把工作流数量从 6 个砍到 1 个看起来像「功能变少了」，但保留下来的每一个状态跃迁，都有真实的数据库行与验收测试背书。
+          最终前后端果断下线了这 5 个空壳工作流，对存量旧会话保留读取侧安全降级。工作流从 6 个减到 1 个看似“功能变少”，但留下的每一次状态跃迁都有真实的数据库记录与验收测试背书。
         </p>
       </BpSection>
 
-      <BpSection number="03" title="技术对比：为什么不用 LangChain、LlamaIndex 或 Dify">
+      <BpSection number="03" title="技术对比：为什么不用 LangChain、LlamaIndex、Dify 或官方 SDK？">
         <p>
-          选型没有绝对优劣，只有「在当时项目约束下，哪种抽象帮了你，哪种抽象在和你对着干」。InterviewBuddy 的约束是：单人全栈维护、Local-First 单机 PG16 底座、需要精细控制多厂商流式协议（含推理模型 <code>reasoning_content</code>、<code>prompt_cache_key</code>、流式 <code>tool_calls</code>）、还要把出站 IP 钉死和预留账本直接嵌在发包前。
+          选型没有绝对优劣，只看当前约束下抽象是在帮忙还是在添堵。InterviewBuddy 的物理约束是：单人全栈维护、本地优先单机 PostgreSQL 16 底座、需要精细掌控多厂商流式协议（含思考流、前缀缓存键与流式工具分片），还要把出站 IP 钉死与扣费预留账本直接嵌在发包前：
         </p>
+
         <BpTable
-          headers={['方案', '最适配的场景', '为什么在 InterviewBuddy 里放弃', '对应留下的取舍']}
+          headers={['候选方案', '最适配的场景', '在 InterviewBuddy 中放弃的原因', '自研留下的对应取舍']}
           rows={[
             [
               'LangChain / LangGraph',
               '多团队快速拼装通用链、需要现成社区连接器',
-              '抽象层深且版本演进快；内置回调与重试机制容易掩盖我们刻意保留的「确定性代码 vs LLM」边界，出线故障时要穿透多层封装排障',
-              '自己写约 600 行有界 ReAct 循环与条件状态图，换来每一步预算、缓存前缀与乐观锁 100% 可控',
+              '抽象层深且演进快；内置回调与重试容易掩盖刻意划定的“确定性代码 vs 模型”边界，排障需穿透多层封装',
+              '自写约 600 行有界 ReAct 循环与条件状态图，换取每步预算、缓存前缀与乐观锁 100% 透明可控',
             ],
             [
               'LlamaIndex',
-              '以文档摄取与检索为核心的纯知识库问答应用',
-              '抽象重心在 Index/QueryEngine，无法自然承载 InterviewBuddy 的考试冻结快照、PG Outbox、预留计费与双角色鉴权',
-              '直接在 PG16 + pgvector 上写读写分离父子索引与 Okapi BM25，检索和业务表同库强一致',
+              '以文档摄取与检索为核心的纯知识库问答',
+              '抽象重心在索引查询引擎，难以自然承载考试冻结快照、事务性 Outbox、预留计费与双角色鉴权',
+              '直接在 PG16 + pgvector 上构建父子索引与 Okapi BM25，检索与业务表同库强一致',
             ],
             [
               'Dify / Coze',
-              '低代码运营流程、非研发快速上线业务 Bot',
-              '可视化编排难以表达源码级静态扫描、子进程 rlimit 隔离、多进程指标聚合与 2,240+ 自动化隔离单测',
-              '全代码化 Harness，换来完整的 Git PR 评审、CI 门禁与可复现离线盲测',
+              '低代码运营流程、非研发快速上线业务机器人',
+              '可视化编排难以承载源码级静态扫描、子进程资源限制隔离、多进程指标聚合与 2,240+ 自动化隔离测试',
+              '全代码化内核，换来完整的评审审计、CI 边界门禁与可复现离线盲测',
             ],
             [
               '各厂商官方 SDK',
-              '单一供应商快速接入、愿意接受默认重试和超时策略',
-              '官方 SDK 的隐式重试、环境变量代理读取与多厂商语义分叉，直接和我们的防重复扣费账本、IP Pinning 出站防线冲突（ADR 0003）',
-              '用 httpx 直连 OpenAI 兼容端点 + 自研 dialect.py，自己扛多厂商字段适配税',
+              '单一供应商快速接入、接受默认重试与超时策略',
+              '官方 SDK 的隐式重试、环境变量代理读取与多厂商语义分叉，直接与防重复扣费账本及出站 IP 钉死防线冲突',
+              '以标准异步 HTTP 客户端直连 OpenAI 兼容端点 + 声明式协议方言层，主动承担多厂商字段适配税',
             ],
           ]}
         />
+
         <p>
-          一句话总结这个选择：当你的核心护城河不在「5 分钟连上大模型」，而在「精确控制发往模型的每一个字节、每一次重试、每一笔账单和每一个状态转移」时，薄而透明的自研 Harness 比厚重的通用框架更省长期维护成本。
+          一句话收束：当系统护城河不在“五分钟接通大模型”，而在“精确控制发往模型的每一个字节、每一次重试、每一笔账单与每一个状态转移”（并配合 <BpTerm id="outbox" /> 守住崩溃幂等）时，薄而透明的自研内核比厚重框架更省长期维护成本。
         </p>
       </BpSection>
 
-      <BpSection number="04" title="工程层一：拆掉单条 user JSON 反模式，立住无状态原生多轮网关">
+      <BpSection number="04" title="工程层一：拆掉单消息反模式，立住无状态原生多轮网关">
         <p>
-          决定不依赖外部框架后，我首先清理的是自己早期写出来的两个架构坏味道（C7 / B7 / B8 / C1，全部在 2026-11-30 合入）。
+          确定不引入外部框架后，首要治理的是早期遗留的双字符串调用反模式：旧网关把多轮历史、早期摘要与检索材料序列化成整块文本塞进唯一一条用户消息，并用实例可变属性传递用量元数据。这同时捅出三个故障——破坏模型预训练的 <code>user / assistant / tool</code> 原生角色边界、并发协程下实例属性串台、每轮整包改写令上游 <BpTerm id="prefix-kv-cache" /> 命中率归零。
         </p>
-        <p>
-          第一个坏味道是 <code>AgentAdapter.chat_with(cfg, system, user)</code> 双字符串接口。早期代码把多轮历史对话、早期摘录和检索材料一起 <code>json.dumps</code> 塞进唯一一条 <code>user</code> 消息，还用实例可变属性 <code>self.last_usage</code> 传递元数据。这套写法同时捅了三个马蜂窝：破坏模型预训练的 <code>user / assistant / tool</code> 角色边界、并发协程下实例属性串台、每轮整包重写导致上游 Prefix KV-Cache 命中率归零。
-        </p>
+
         <BpFlow
-          label="原生多轮网关（C7 + B7 + B8 + C1）"
+          label="无状态原生多轮网关调用链路"
           steps={[
-            '稳定 system + 排序 tools',
-            '原生 user/assistant/tool 历史',
-            '尾置 <context_materials>',
-            '本地词表 TokenCounter 预估',
-            'Pinned httpx 连接池 + Dialect',
-            '不可变 LLMCallResult',
+            '冻结系统提示 + 排序工具表',
+            '原生多轮角色历史流',
+            '尾置动态检索材料区',
+            '本地词表零联网 Token 预估',
+            'IP 钉死连接池 + 协议方言层',
+            '不可变结构化调用结果',
           ]}
         />
+
         <p>
-          全仓 61 个模块做了一次净切升级，统一收口到 <code>AgentAdapter.complete(messages, tools=...) -&gt; LLMCallResult</code>，顺手把四块底座一次补齐：
+          全仓 61 个业务与引擎模块一次性净切至统一的无状态多轮调用契约（传入标准消息列表与工具定义，返回不可变结果对象），把流式工具分片组装、协议方言隔离、受限结构化解码与本地零外网分词器四块底座一次补齐。
         </p>
+
+        <BpDeepDive
+          title="展开网关底座明细 · 流式工具组装、方言隔离、受限解码与本地分词器"
+          subtitle="如何零 SDK 兼容五家大模型厂商差异、防止重复扣费并在零外网下精确估算 Token"
+        >
+          <ul>
+            <li>
+              <strong>流式工具分片组装与方言隔离</strong>：按分片索引增量拼装流式工具调用参数（附槽位数与参数字节硬上限）；协议方言层显式隔离 OpenAI / DeepSeek / Qwen / Gemini / Anthropic 的私有开关与思考流字段差异；出站安全层维护绑定已校验字面 IP 的进程级 Keep-Alive 连接池，IP 轮转时只驱逐空闲连接而不误杀在途流式响应。
+            </li>
+            <li>
+              <strong><BpTerm id="strict-schema">受限结构化解码</BpTerm>与负向能力缓存</strong>：将强类型数据模型递归编译为严格 JSON Schema（全字段必填且禁止额外字段）；遇到不支持的中转网关返回 400 时，先以零消耗释放账本预留，写入「厂商 + 端点 + 模型」三维负缓存，再自动退回通用 JSON 对象模式并叠加单次字段路径级修复。
+            </li>
+            <li>
+              <strong>零外网本地分词器</strong>：早期以 UTF-8 字节长度粗估 Token，导致中文浪费近半窗口、英文与代码符号严重低估。升级后的模型感知分词计数器先核验本地 SHA-1 词表，OpenAI 系列走本地精确词表（<code>o200k_base</code> / <code>cl100k_base</code>），第三方模型 0 ms 零联网采用校准亚词估算并在计费上界自动叠加安全裕度。
+            </li>
+          </ul>
+        </BpDeepDive>
+      </BpSection>
+
+      <BpSection number="05" title="工程层二：134 个平铺模块到四层单向无环架构">
+        <p>
+          随着功能膨胀至 4 万行后端代码，单一服务目录平铺堆积了 <strong>134 个模块</strong>，超过 550 行的巨石模块高达 <strong>20 个</strong>（伴学对话模块达 2,230 行、实时考试任务达 2,079 行、混合检索达 1,641 行）。更危险的是，底层提示词注册表反向引用了 18 个业务模块，而模型调用层又依赖注册表，形成 <strong>4 处跨层闭环</strong>，AI 引擎与求职业务彻底绞死。
+        </p>
+        <p>
+          全仓随后执行四层单向无环重构，将平铺服务拆解为清晰的「尖叫架构」——<strong>接口与入口装配层 → 领域业务层 → AI 引擎底座 → 通用平台安全层 → 数据模型与配置底座</strong>，严禁任何下层逆向引用上层：
+        </p>
+
+        <IbHarnessDagFigure caption="图 1：InterviewBuddy 无框架四层单向依赖架构与模型/确定性代码边界全景图（严禁引擎层逆向引用业务层，由 CI 自动化架构边界测试强制守护，自动适配浅/深主题与手机竖屏）。" />
+
+        <p>
+          重构过程中最大的隐蔽陷阱藏在测试层：197 个测试模块中散落着 <strong>593 处旧路径导入</strong>与 <strong>937 处对象级动态打桩</strong>。若贪图省事保留旧路径兼容重导出垫片，动态打桩会悄悄打在垫片命名空间上而对真实模块失效，出现“测试全绿实则失守”的假象。为此坚持<strong>零双轨垫片</strong>，通过 AST 批量脚本净切全部源码与测试导入路径，并将单向依赖图与 550 行模块上限写进 CI 架构门禁——任何后续改动只要引入逆向引用或突破行数红线，流水线即刻阻断。
+        </p>
+
+        <BpDeepDive
+          title="展开四层职责边界契约 · 各层允许依赖与严禁越界清单"
+          subtitle="从平台安全底座、AI 六大子引擎到七大业务域与入口装配层的完整单向依赖规则"
+        >
+          <BpTable
+            headers={['架构层级', '核心职责与包含子模块', '单向依赖规则（CI 自动校验）']}
+            rows={[
+              [
+                '接口与入口装配层',
+                'HTTP/SSE 路由、项目分析 Worker、告警 Worker 与研发调试 CLI 装配入口',
+                '可调用领域业务层、引擎层与平台层；仅做鉴权、入参校验与装配，不写核心领域规则',
+              ],
+              [
+                '领域业务层',
+                '7 大求职学习业务域（伴学、测评、项目深挖、学习计划、题库与面经管理等）',
+                '可编排 AI 引擎与平台底座；承载业务状态机、乐观锁与事务落库',
+              ],
+              [
+                'AI 引擎底座',
+                '六大通用子引擎：多轮网关与计费、有界 ReAct 与审批、混合检索、长短期记忆、裁判校准、遥测追踪',
+                '严禁反向引用领域业务层或接口入口层，保证引擎可独立单测与跨场景复用',
+              ],
+              [
+                '通用平台安全层',
+                '密钥加解密、出站 IP 钉死防 SSRF、有界资源子进程解析、限流与基础存储连接',
+                '仅依赖底层数据模型与配置；单模块严格不超过 550 行',
+              ],
+            ]}
+          />
+        </BpDeepDive>
+      </BpSection>
+
+      <BpSection number="06" title="把「为什么不做」写进架构记录：五项公开边界取舍">
+        <p>
+          工程系统最容易失控的诱因，是把所有热门概念一股脑塞进同一个版本，最终堆出十个跑不稳的半成品。InterviewBuddy 将五项刻意放弃的能力正式归档为公开架构决策，明确写清当时的真实约束、已知代价以及未来触发复核的量化条件：
+        </p>
+
         <ul>
           <li>
-            <strong>流式工具分片组装与方言隔离（B7）</strong>：<code>ai/llm/stream.py</code> 按 <code>index</code> 增量拼装 <code>tool_calls</code>（附槽位数与参数字节硬顶），<code>ai/llm/dialect.py</code> 显式隔离 OpenAI / DeepSeek / Qwen / Gemini / Anthropic 的私有参数，<code>platform/security/outbound.py</code> 维护绑定已校验 IP 的进程级 Keep-Alive 连接池，IP 轮转时只驱逐空闲连接而不误杀在途 SSE 流。
+            <strong>关闭在线策略自动激活</strong>与<strong>追问/学习计划保持纯规则</strong>：守住小样本防毒化与零幻觉派单底线；
           </li>
           <li>
-            <strong>受限解码与负向能力缓存（B8）</strong>：<code>ai/llm/structured_output.py</code> 把 Pydantic 模型递归编译为 OpenAI Strict <code>json_schema</code>（全字段 <code>required</code> + <code>additionalProperties: false</code>）；遇到不支持的中转返回 400 时，先以 0 消耗释放账本预留，写入 <code>(provider, base_url, model)</code> 负缓存，自动降级 <code>json_object</code> + 单次字段路径级修复。
+            <strong>代码题不做本地执行沙箱</strong>：拒绝在个人本机与单机宿主上裸跑不可信代码；
           </li>
           <li>
-            <strong>零外网本地分词器（C1）</strong>：早期 ADR 0004 用 UTF-8 字节估算 Token，结果中文浪费近一半窗口、英文和符号代码反而严重低估。C1 引入模型感知 <code>TokenCounter</code>：先验检查本地 SHA-1 词表文件，原生 OpenAI 族走精确 <code>o200k_base</code> / <code>cl100k_base</code>，第三方模型 0ms 零联网降级校准亚词估算并在计费上界自动叠安全裕度，ADR 0004 正式标记 <code>SUPERSEDED</code>。
+            <strong>后台任务全局单并发锁</strong>与<strong>暂缓播客主观听感评测</strong>：单机优先护住上游配额账单，把算力与研发精力集中在 RAG、ReAct、记忆与裁判核心闭环。
           </li>
         </ul>
-      </BpSection>
 
-      <BpSection number="05" title="工程层二：134 个平铺文件到四层无环架构（PR #140）">
-        <p>
-          写完 Wave 1–4 后，我面对一个非常现实的工程债：<code>server/app/services/</code> 单层平铺了 <strong>134 个 <code>.py</code> 文件</strong>，超过 550 行的巨石文件有 20 个（<code>study_chat.py</code> 2,230 行、<code>live_exam_tasks.py</code> 2,079 行、<code>hybrid_rag.py</code> 1,641 行）。更糟的是，底层的 <code>prompt_registry.py</code> 反向 import 了 18 个业务文件，而 <code>llm.py</code> 又依赖它——形成了 4 处闭环，AI 引擎和求职业务完全绞死在一起。
-        </p>
-        <p>
-          12 月 4 日我在 PR #140 里做了整仓四层重构，把平铺目录彻底解散为「尖叫架构」：
-        </p>
-        <BpCode label="server/app/ 四层单向依赖契约（test_architecture_boundaries.py 强制门禁）">{`{api, entrypoints}  ──▶  domains/  ──▶  ai/  ──▶  platform/  ──▶  {models, config, db}
-
-server/app/
-├── platform/      # 通用平台与安全底座（加密、出站 IP 钉死、有界文档解析子进程、限流）
-├── ai/            # AI Agent 引擎底座（严禁 import domains/api/entrypoints）
-│   ├── llm/       # 原生多轮 adapter、stream、dialect、structured_output、prompts、billing
-│   ├── harness/   # loop(ReAct)、tools(HITL)、routing、workflow、context(masking/token)
-│   ├── rag/       # 多格式父子索引、Okapi BM25 + pgvector HNSW、Cross-Encoder
-│   ├── memory/    # short_term(Pinned Facts/Epoch)、long_term(提取/NLI/排序)
-│   ├── eval/      # Rubric 校验合同、Judge 校准、Shadow Judge
-│   └── telemetry/ # OTel GenAI Span 树、跨进程 Prometheus、五路告警
-├── domains/       # 7 大求职学习业务域（study、assessment、project、learning、bank...）
-└── entrypoints/   # API、project_worker、alert_worker、dev_tokens CLI 装配层`}</BpCode>
-        <p>
-          这次重构最隐蔽的一个坑在测试里。<code>server/tests/</code> 下 197 个文件藏着 <strong>593 处</strong> <code>app.services</code> 导入和 <strong>937 处</strong> 对象级 <code>monkeypatch.setattr</code>。如果图省事留一层 <code>from new_mod import *</code> 兼容垫片，<code>monkeypatch</code> 会打在垫片命名空间上而对真实模块静默失效，测试全绿但实则测了个寂寞。所以我选择零双轨垫片：写 AST 脚本按包分批净切所有源码与测试导入路径，同时加进 <code>test_architecture_boundaries.py</code> 自动化门禁——以后任何 PR 只要出现反向 import 或单文件超过 550 行，CI 直接打红。
-        </p>
-      </BpSection>
-
-      <BpSection number="06" title="把「为什么不做」也写进 ADR：五项 ACCEPTED 边界取舍">
-        <p>
-          很多人做个人项目喜欢把所有热门概念往里塞，结果堆出十个跑不稳的半成品。我在 <code>docs/adr/</code> 里专门把五项明确不做的能力登记成 <code>ACCEPTED</code>，写清当时为什么不做、牺牲了什么、以及什么条件下才回来推翻它：
-        </p>
-        <BpTable
-          headers={['ADR 编号', '刻意不做的事', '为什么不做（真实约束）', '已知代价与复核条件']}
-          rows={[
-            [
-              'ADR 0005',
-              '关闭在线策略自动激活',
-              '单用户与小样本下，离线投影不具备因果推断效力，自动改策略极易毒化学习路径',
-              '自进化断在自动激活一步；后由离线单变量 RSI 飞轮 + 异构裁判盲测门禁替代',
-            ],
-            [
-              'ADR 0006',
-              '追问建议与学习计划保持纯规则',
-              '失分项到追问与练习任务的映射需要 100% 可复现、零幻觉派单',
-              '牺牲了部分长尾表达灵活度；待题池难度标定成熟后再评估「确定性召回 + 轻量重排」',
-            ],
-            [
-              'ADR 0007',
-              '代码题不做本地执行沙箱',
-              '个人本机与单机部署运行不可信代码面风险过高，硬写简陋 exec 比不做更危险',
-              '静态源码核验无法证明代码能跑通，证据强制标 NOT_EXECUTED 并拦截「测试已通过」假声明',
-            ],
-            [
-              'ADR 0001',
-              '后台任务全局单并发锁',
-              '个人与体验实例优先防打爆上游并发和账单，pg_advisory_xact_lock 仅锁认领决策不跨网络 I/O',
-              '吞吐上限单 Worker；多租户放量时可演进为按 workspace_id 分片或 FOR UPDATE SKIP LOCKED',
-            ],
-            [
-              'ADR 0011',
-              '暂缓播客主观听感评测',
-              '播客属外围趣味功能，冲刺期算力与工程精力必须集中攻克 RAG、ReAct、Memory 与 Judge',
-              '播客仅靠双语切分与文本规则校验；不把外围能力包装成核心卖点',
-            ],
-          ]}
-        />
+        <BpDeepDive
+          title="展开五项「不做」决策完整台账 · 真实约束、已知代价与复核触发条件"
+          subtitle="每一项放弃都有明确的工程理由与可验证的推翻重做门槛"
+        >
+          <BpTable
+            headers={['刻意不做的能力', '为什么不做（真实约束）', '已知代价与未来复核条件']}
+            rows={[
+              [
+                '关闭在线策略自动激活',
+                '单用户与小样本下离线投影不具备因果推断效力，自动改策略极易毒化学习路径',
+                '自进化停在自动激活之前；改为离线单变量迭代 + 异构裁判盲测门禁通过后再人工发布',
+              ],
+              [
+                '追问建议与学习计划保持纯规则',
+                '失分项到追问与练习任务的映射要求 100% 可复现、零幻觉派单',
+                '牺牲部分长尾表达灵活度；待题池难度标定成熟后再评估“确定性召回 + 轻量重排”',
+              ],
+              [
+                '代码题不做本地执行沙箱',
+                '本机与单机部署运行不可信代码攻击面过高，简陋沙箱比不做更危险',
+                '静态源码核验无法证明代码可运行，证据强制标注「未执行」并拦截“测试已通过”假声明',
+              ],
+              [
+                '后台任务全局单并发锁',
+                '个人与体验单机优先防打爆上游并发和账单；事务级咨询锁仅覆盖认领决策，绝不跨网络 I/O',
+                '吞吐上限为单 Worker；多租户放量后演进为按工作区分片或跳过已锁行（SKIP LOCKED）并发池',
+              ],
+              [
+                '暂缓播客主观听感评测',
+                '播客属外围辅助能力，资源必须集中攻克 RAG、ReAct、记忆与评分裁判主链路',
+                '仅以双语切分与文本规则校验兜底，不把外围功能包装成核心壁垒',
+              ],
+            ]}
+          />
+        </BpDeepDive>
       </BpSection>
 
       <BpSection number="07" title="代价清单与诚实边界">
-        <div className="bp-boundary">
-          <p>
-            <strong>1. 无 SDK 的持续维护税：</strong> 每接入一家新的兼容中转或推理模型，方言差异（例如 <code>thinking</code> 开关字段名、<code>reasoning_content</code> 与 <code>reasoning</code> 双字段、非标 <code>&lt;｜DSML｜&gt;</code> 文本泄漏）都要自己写适配与回归用例——后来线上 <Link to="/blog/careerpilot-chat19-harness-postmortem">/chat/19 尸检</Link> 里确实交了这笔学费。
-          </p>
-          <p>
-            <strong>2. 重构不等于业务自动变准：</strong> 四层无环架构和 550 行上限解决的是「演进不腐化、底座可独立单测」，检索召回、意图路由、记忆冲突和评分校准全靠后续独立专题里的真实模型盲测一项项打出来。
-          </p>
-          <p>
-            <strong>3. 遗留小债仍在冻结池：</strong> 三套后台任务队列（评分、项目分析、播客）尚未合并为单一通用抽象，数据库迁移仍采用 <code>create_all</code> + 幂等 SQL 双轨制，在 <code>KNOWN_ISSUES.md</code> 第 9 波明确冻结，不抢主线研发工时。
-          </p>
-        </div>
+        <BpBoundary title="代价清单 · 刻意放弃了什么，以及何时推翻重做">
+          <ul>
+            <li>
+              <strong>无 SDK 的持续方言维护税</strong>：每接入一家新中转或推理模型，思考开关字段、双轨思考流命名以及非标准标签文本泄漏都需要自行编写方言适配与回归用例——后续在{' '}
+              <Link to="/blog/careerpilot-chat19-harness-postmortem">线上会话全链路尸检</Link>{' '}
+              中确实交过这笔真实学费。<strong>复核条件</strong>：当上游生态彻底收敛至统一多厂商标准协议且不再隐式重试干扰账本时，再评估局部复用轻量传输库。
+            </li>
+            <li>
+              <strong>架构干净不等于业务自动变准</strong>：四层无环架构与 550 行红线解决的是“系统演进不腐化、引擎可独立单测”，而检索召回、意图路由、记忆冲突与评分校准仍依赖各专题中的真实模型盲测逐项攻坚。
+            </li>
+            <li>
+              <strong>刻意冻结的次要技术债</strong>：评分、项目分析与播客三套后台任务队列尚未合并为单一抽象，数据库结构维护仍保留初始化与幂等增量脚本双轨制，在架构主线收口阶段明确冻结，不与核心能力抢工时。<strong>复核条件</strong>：后台异步任务类型超过 5 类或团队多人并行改表时，再统一收口迁移框架与通用任务队列。
+            </li>
+          </ul>
+        </BpBoundary>
       </BpSection>
 
-      <BpSection number="08" title="反思：架构判断比技术栈名字更值钱">
-        <p>
-          <strong>先画「模型 vs 规则」的边界，再决定要不要上框架。</strong> 框架解决的是「怎么把模型串起来」，但决定一个 Agent 能不能上生产的，往往是那些不能交给模型发挥的确定性护栏。
-        </p>
-        <p>
-          <strong>敢砍空壳功能，系统才会长出真正的骨架。</strong> 砍掉 5 个伪工作流、写出 5 份「为什么不做」的 ADR，反而让剩下的每条链路都能接受源码级追问。
-        </p>
-        <p>
-          <strong>架构约束必须写进 CI 测试，靠自觉永远守不住。</strong> 没有 <code>test_architecture_boundaries.py</code> 守着单向 DAG 和 550 行红线，三个月后 <code>ai/</code> 里一定又会长满业务 <code>import</code>。
-        </p>
+      <BpSection number="08" title="结语：三条比框架名字更值钱的架构判断">
+        <ol>
+          <li>
+            <strong>先画“模型 vs 规则”边界，再决定要不要引入框架</strong>：框架解决的是如何把模型串起来，但决定 Agent 能否稳定上生产的，往往是那些绝不能交给模型自由发挥的确定性护栏。
+          </li>
+          <li>
+            <strong>敢砍空壳功能，系统才会长出真正的骨架</strong>：砍掉 5 个伪工作流、公开登记 5 项不做边界，留下的每一条状态跃迁与证据链路才经得起源码级追问。
+          </li>
+          <li>
+            <strong>架构约束必须写进 CI 门禁，靠自觉永远守不住</strong>：如果没有自动化边界测试长期守住单向依赖图与 550 行上限，三个月后 AI 引擎层必然重新长满业务反向引用。
+          </li>
+        </ol>
         <p className="bp-em">
-          一个 Agent 系统的工程成熟度，不取决于它接了多少热门框架，而取决于你能不能指着每一条边界说清楚：这里为什么让模型决定，那里为什么必须拿代码锁死。
+          一个 Agent 系统的工程成熟度，从不取决于接了多少热门框架，而取决于能否指着每一条边界讲清：这里为什么交由模型判断，那里为什么必须拿代码锁死。
         </p>
       </BpSection>
     </div>
