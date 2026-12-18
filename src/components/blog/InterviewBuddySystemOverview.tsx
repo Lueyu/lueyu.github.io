@@ -176,7 +176,7 @@ export default function InterviewBuddySystemOverview() {
           </li>
         </ul>
 
-        <h3>核心架构主线（12 篇现行主力专题 · 覆盖全部 6 大子系统）</h3>
+        <h3>核心架构主线（13 篇现行主力专题 · 覆盖全部 6 大子系统）</h3>
 
         <div className="bp-table-wrap">
           <table className="bp-table">
@@ -241,6 +241,17 @@ export default function InterviewBuddySystemOverview() {
                 </td>
                 <td>
                   解决多步工具死循环与模型幻觉越权改库；亮点是四重硬预算、读写物理隔离、双锁序幂等审批账本，并摊开 26 项跨行业多步真实任务（92.31% 通关）里的 2 个真实坏例。
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">02 · 并行 ReAct 与透明流</th>
+                <td>
+                  <Link to="/blog/interviewbuddy-transparent-timeline-and-parallel-react">
+                    透明思考时间线、两波并行只读 ReAct 与可拖拽工作台
+                  </Link>
+                </td>
+                <td>
+                  解决伴学短答黑盒与 3 处过程字段错配；亮点是零新表 24 KiB 全员持久化时间线与两波安全并行只读 ReAct，首字思考感知提速 5.7×（7,000ms → 1,219ms）、深度解答增长 +62.8%。
                 </td>
               </tr>
               <tr>

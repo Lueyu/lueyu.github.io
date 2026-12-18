@@ -38,6 +38,7 @@ export function getBlogPostKindLabel(kind: BlogPostKind, locale: 'zh-CN' | 'en' 
 
 export type BlogVisualKind =
   | 'system-overview'
+  | 'transparent-timeline'
   | 'context-cache'
   | 'rag-v3'
   | 'aidr-eval'
@@ -97,13 +98,13 @@ export const BLOG_POSTS: BlogPostMeta[] = [
   {
     slug: 'interviewbuddy-system-overview',
     title: 'InterviewBuddy 全景导读：从零散题库到生产级 AI 面试 Agent 的架构蓝图',
-    subtitle: '陌生人第一站：6 大子系统如何拼装、为什么放弃重框架自建内核，以及其余 17 篇专题的按需阅读地图',
+    subtitle: '陌生人第一站：6 大子系统如何拼装、为什么放弃重框架自建内核，以及其余 18 篇专题的按需阅读地图',
     topic: 'INTERVIEWBUDDY · 项目全景导读',
     date: '2026-12-18',
     dateLabel: '2026.12.18',
     readingTime: '约 8 分钟',
     description:
-      '面向首次接触项目的读者建立全局心智模型：拆解 InterviewBuddy 如何由 6 大子系统拼装为生产级 AI 面试准备 Agent，说明放弃重型编排框架自建四层无环内核的顶层取舍，并提供 12 篇主力架构专题与 5 篇演进记录的按需阅读地图。',
+      '面向首次接触项目的读者建立全局心智模型：拆解 InterviewBuddy 如何由 6 大子系统拼装为生产级 AI 面试准备 Agent，说明放弃重型编排框架自建四层无环内核的顶层取舍，并提供 13 篇主力架构专题与 5 篇演进记录的按需阅读地图。',
     tags: ['INTERVIEWBUDDY', 'SYSTEM OVERVIEW', 'ARCHITECTURE', 'AI AGENTS', 'READING MAP'],
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
@@ -120,6 +121,33 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     kind: 'overview',
     subsystemId: 'overview',
     seriesOrder: 1,
+    lineage: { status: 'current' },
+  },
+  {
+    slug: 'interviewbuddy-transparent-timeline-and-parallel-react',
+    title: '把“黑盒短答”改造成透明思考时间线：默认深度思考、两波并行只读 ReAct 与可拖拽工作台重构实录',
+    subtitle: '为什么后端明明能检索会调工具，体感却像哑巴黑盒——3 处字段错配排查、三方案诚实代价对账与真实流式 API 对照实测',
+    topic: 'INTERVIEWBUDDY · 透明交互与并行 ReAct',
+    date: '2026-12-18',
+    dateLabel: '2026.12.18',
+    readingTime: '约 11 分钟',
+    description:
+      '拆解伴学 Agent“回答过短且看不见思考与工具详情”背后的 4 层短答枷锁、7 处过程断层与 3 个隐蔽字段错配；在 2C2G 单机约束下横评三套架构方案，零新表落地 24 KiB UTF-8 脱敏过程时间线收集器、两波安全并行只读 ReAct、主对话默认思考与快速直答解耦及可拖拽工作台侧栏，真实公网流式模型实测首字感知提速 5.7×（7,000ms → 1,219ms）、深度解答增长 +62.8%。',
+    tags: ['INTERVIEWBUDDY', 'REACT', 'STREAMING', 'THINKING', 'UX', 'OBSERVABILITY'],
+    repo: 'https://github.com/Lueyu/InterviewBuddy',
+    projectSlug: 'agent-interview',
+    footerNote: '全部对照延迟、Token 消耗与 24 KiB 体积水位数据均来自隔离 PostgreSQL 16 + 真实公网流式模型 + 真机双端双主题浏览器实测（0 Mock、0 降级），如实披露深度思考 3.1× 总耗时与输出 Token 代价。',
+    featured: true,
+    isNew: true,
+    heroMetrics: [
+      { value: '5.7×', label: '首字思考感知提速', tone: 'green' },
+      { value: '+62.8%', label: '深度解答篇幅提升', tone: 'blue' },
+      { value: '≤24 KB', label: '全员持久化时间线封顶', tone: 'coral' },
+    ],
+    visualKind: 'transparent-timeline',
+    kind: 'arch-eval',
+    subsystemId: 'orchestration',
+    seriesOrder: 7,
     lineage: { status: 'current' },
   },
   {
@@ -223,7 +251,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'postmortem',
     kind: 'postmortem',
     subsystemId: 'reliability',
-    seriesOrder: 11,
+    seriesOrder: 12,
     lineage: { status: 'current' },
   },
   {
@@ -243,7 +271,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'otel',
     kind: 'arch-eval',
     subsystemId: 'reliability',
-    seriesOrder: 10,
+    seriesOrder: 11,
     lineage: { status: 'current' },
   },
   {
@@ -263,7 +291,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'token-cache',
     kind: 'arch-eval',
     subsystemId: 'context',
-    seriesOrder: 16,
+    seriesOrder: 17,
     lineage: {
       status: 'evolved',
       supersededBy: 'interviewbuddy-context-cache-and-async-compaction',
@@ -287,7 +315,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'memory',
     kind: 'arch-eval',
     subsystemId: 'context',
-    seriesOrder: 17,
+    seriesOrder: 18,
     lineage: {
       status: 'evolved',
       supersededBy: 'interviewbuddy-context-cache-and-async-compaction',
@@ -357,7 +385,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'rsi-flywheel',
     kind: 'arch-eval',
     subsystemId: 'eval',
-    seriesOrder: 8,
+    seriesOrder: 9,
     lineage: { status: 'current' },
   },
   {
@@ -398,7 +426,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'rag-v2',
     kind: 'arch-eval',
     subsystemId: 'rag',
-    seriesOrder: 14,
+    seriesOrder: 15,
     lineage: {
       status: 'evolved',
       supersededBy: 'interviewbuddy-rag-v3-ablation-and-production-architecture',
@@ -422,7 +450,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'outbox-sec',
     kind: 'arch-eval',
     subsystemId: 'reliability',
-    seriesOrder: 9,
+    seriesOrder: 10,
     lineage: { status: 'current' },
   },
   {
@@ -442,7 +470,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'judge-cal',
     kind: 'arch-eval',
     subsystemId: 'eval',
-    seriesOrder: 7,
+    seriesOrder: 8,
     lineage: { status: 'current' },
   },
   {
@@ -460,7 +488,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'product-ui',
     kind: 'design',
     subsystemId: 'product',
-    seriesOrder: 12,
+    seriesOrder: 13,
     lineage: { status: 'current' },
   },
   {
@@ -478,7 +506,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'workspace',
     kind: 'design',
     subsystemId: 'product',
-    seriesOrder: 18,
+    seriesOrder: 19,
     lineage: {
       status: 'evolved',
       supersededBy: 'careerpilot-product-redesign',
@@ -499,7 +527,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'auto-route',
     kind: 'arch-eval',
     subsystemId: 'orchestration',
-    seriesOrder: 15,
+    seriesOrder: 16,
     lineage: {
       status: 'evolved',
       supersededBy: 'careerpilot-hybrid-routing-and-semantic-workflow',
@@ -544,7 +572,7 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     visualKind: 'streaming',
     kind: 'design',
     subsystemId: 'product',
-    seriesOrder: 13,
+    seriesOrder: 14,
     lineage: { status: 'current' },
   },
   {

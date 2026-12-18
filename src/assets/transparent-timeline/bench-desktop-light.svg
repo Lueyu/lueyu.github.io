@@ -1,0 +1,86 @@
+<svg width="1600" height="640" viewBox="0 0 1600 640" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="1600" height="640" fill="#F6F3EC"/>
+<text fill="#C44533" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="48" y="41.64">REAL-LLM LIVE TELEMETRY &#xb7; DEEPSEEK-V4-FLASH + POSTGRESQL 16 (ZERO MOCK)</tspan></text>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="22" font-weight="bold" letter-spacing="0em"><tspan x="48" y="73.8">&#x771f;&#x5b9e;&#x516c;&#x7f51;&#x6d41;&#x5f0f; API &#x5bf9;&#x7167;&#x5b9e;&#x6d4b;&#xff1a;&#x9996;&#x5b57;&#x611f;&#x77e5;&#x63d0;&#x901f; 5.7&#xd7;&#x3001;&#x56de;&#x7b54;&#x6df1;&#x5ea6; +62.8% &#x4e0e;&#x8bda;&#x5b9e;&#x4ee3;&#x4ef7;&#x8d26;&#x672c;</tspan></text>
+<rect x="48.5" y="104.5" width="739" height="491" rx="13.5" fill="#EFECE3" stroke="#C7BFB0"/>
+<rect x="68" y="122" width="264" height="19" rx="9.5" fill="#E3EDF5"/>
+<text fill="#175F96" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="77" y="135.7">A &#xb7; &#x771f;&#x5b9e;&#x6d41;&#x5f0f;&#x5ef6;&#x8fdf;&#x4e0e;&#x5185;&#x5bb9;&#x6df1;&#x5ea6;&#x5bf9;&#x7167;&#xff08;&#x5355;&#x4f4d;&#xff1a;ms / &#x5b57;&#xff09;</tspan></text>
+<rect x="68.5" y="158.5" width="699" height="73" rx="8.5" fill="#FDFCF9" stroke="#C7BFB0"/>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="13" font-weight="bold" letter-spacing="0em"><tspan x="84" y="180.2">Q1 Hybrid RAG &#x6df1;&#x6316; &#xb7; &#x5173;&#x95ed;&#x601d;&#x8003;&#xff08;&#x5feb;&#x901f;&#x76f4;&#x7b54;&#xff09;</tspan></text>
+<rect x="560" y="165" width="84" height="19" rx="9.5" fill="#F7ECD3"/>
+<text fill="#9A6B12" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="569" y="178.7">&#x9ed1;&#x76d2;&#x7b49;&#x5f85; 7.0s</tspan></text>
+<rect x="84" y="192" width="420" height="10" rx="5" fill="#F3EFE6"/>
+<rect x="84" y="192" width="390" height="10" rx="5" fill="#9A6B12"/>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="514" y="200.7">&#x9996;&#x5b57;&#x53cd;&#x9988;&#x6807;&#x5c3a; (0&#x2013;7.5s)</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.2" letter-spacing="0em"><tspan x="84" y="218.98">&#x9996;&#x5b57;&#x53ef;&#x89c1; 7,000ms &#xb7; &#x603b;&#x8017;&#x65f6; 35.2s &#xb7; &#x6b63;&#x6587; 3,147 &#x5b57; &#xb7; &#x5de5;&#x5177; 2 &#x6b21;</tspan></text>
+<rect x="68.5" y="242.5" width="699" height="73" rx="8.5" fill="#FDFCF9" stroke="#C7BFB0"/>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="13" font-weight="bold" letter-spacing="0em"><tspan x="84" y="264.2">Q1 Hybrid RAG &#x6df1;&#x6316; &#xb7; &#x5f00;&#x542f;&#x601d;&#x8003;&#xff08;&#x65b0;&#x9ed8;&#x8ba4;&#xff09;</tspan></text>
+<rect x="560" y="249" width="130" height="19" rx="9.5" fill="#E6F0E1"/>
+<text fill="#376821" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="569" y="262.7">&#x611f;&#x77e5; 1.2s &#xb7; &#x6df1;&#x5ea6; +63%</tspan></text>
+<rect x="84" y="276" width="420" height="10" rx="5" fill="#F3EFE6"/>
+<rect x="84" y="276" width="68" height="10" rx="5" fill="#376821"/>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="514" y="284.7">&#x9996;&#x5b57;&#x53cd;&#x9988;&#x6807;&#x5c3a; (0&#x2013;7.5s)</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.2" letter-spacing="0em"><tspan x="84" y="302.98">&#x9996;&#x5b57;&#x601d;&#x8003; 1,219ms (5.7&#xd7;&#x5feb;) &#xb7; &#x601d;&#x8003; 9,389 &#x5b57; &#xb7; &#x6b63;&#x6587; 5,124 &#x5b57; (+62.8%) &#xb7; &#x5de5;&#x5177; 3 &#x6b21; &#xb7; &#x603b; 109.2s</tspan></text>
+<rect x="68.5" y="326.5" width="699" height="73" rx="8.5" fill="#FDFCF9" stroke="#C7BFB0"/>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="13" font-weight="bold" letter-spacing="0em"><tspan x="84" y="348.2">Q2 ReAct + KV-Cache &#xb7; &#x5f00;&#x542f;&#x601d;&#x8003;&#xff08;5 &#x6b65;&#x67e5;&#x8bc1;&#xff09;</tspan></text>
+<rect x="560" y="333" width="90" height="19" rx="9.5" fill="#E3EDF5"/>
+<text fill="#175F96" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="569" y="346.7">5 &#x6b65;&#x5168;&#x94fe;&#x8def;&#x900f;&#x660e;</tspan></text>
+<rect x="84" y="360" width="420" height="10" rx="5" fill="#F3EFE6"/>
+<rect x="84" y="360" width="72" height="10" rx="5" fill="#175F96"/>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="514" y="368.7">&#x9996;&#x5b57;&#x53cd;&#x9988;&#x6807;&#x5c3a; (0&#x2013;7.5s)</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.2" letter-spacing="0em"><tspan x="84" y="386.98">&#x9996;&#x5b57;&#x601d;&#x8003; 1,281ms &#xb7; &#x601d;&#x8003; 8,845 &#x5b57; &#xb7; &#x6b63;&#x6587; 3,791 &#x5b57; &#xb7; 5 &#x6b21;&#x5de5;&#x5177;(&#x542b;&#x56fe;&#x89e3;) &#xb7; &#x603b; 103.5s</tspan></text>
+<rect x="68.5" y="410.5" width="699" height="73" rx="8.5" fill="#FDFCF9" stroke="#C7BFB0"/>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="13" font-weight="bold" letter-spacing="0em"><tspan x="84" y="432.2">Q3 &#x663e;&#x5f0f;&#x201c;&#x4e00;&#x53e5;&#x8bdd;&#x603b;&#x7ed3; RRF&#x201d; &#xb7; &#x5f00;&#x542f;&#x601d;&#x8003;&#xff08;&#x6761;&#x4ef6;&#x9650;&#x5e45;&#x9a8c;&#x8bc1;&#xff09;</tspan></text>
+<rect x="560" y="417" width="134" height="19" rx="9.5" fill="#E6F0E1"/>
+<text fill="#376821" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="569" y="430.7">62 &#x5b57;&#x96f6;&#x5570;&#x55e6; &#xb7; 64%&#x7f13;&#x5b58;</tspan></text>
+<rect x="84" y="444" width="420" height="10" rx="5" fill="#F3EFE6"/>
+<rect x="84" y="444" width="55" height="10" rx="5" fill="#376821"/>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="514" y="452.7">&#x9996;&#x5b57;&#x53cd;&#x9988;&#x6807;&#x5c3a; (0&#x2013;7.5s)</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.2" letter-spacing="0em"><tspan x="84" y="470.98">&#x9996;&#x5b57;&#x601d;&#x8003; 985ms &#xb7; &#x603b;&#x8017;&#x65f6; 2.28s &#xb7; &#x6b63;&#x6587;&#x4ec5; 62 &#x5b57; &#xb7; &#x70ed;&#x524d;&#x7f00;&#x7f13;&#x5b58;&#x547d;&#x4e2d; 64.2% (4,096 tok)</tspan></text>
+<rect x="68.5" y="494.5" width="699" height="73" rx="8.5" fill="#FDFCF9" stroke="#C7BFB0"/>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="13" font-weight="bold" letter-spacing="0em"><tspan x="84" y="516.2">&#x771f;&#x673a;&#x201c;&#x4e00;&#x53e5;&#x8bdd;&#x8bf4;&#x660e; BM25&#x201d; &#xb7; &#x5207;&#x6362;&#x300c;&#x5feb;&#x901f;&#x76f4;&#x7b54;&#x300d;</tspan></text>
+<rect x="560" y="501" width="97" height="19" rx="9.5" fill="#E3EDF5"/>
+<text fill="#175F96" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="569" y="514.7">829ms &#x6781;&#x901f;&#x76f4;&#x8fbe;</tspan></text>
+<rect x="84" y="528" width="420" height="10" rx="5" fill="#F3EFE6"/>
+<rect x="84" y="528" width="46" height="10" rx="5" fill="#175F96"/>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="514" y="536.7">&#x9996;&#x5b57;&#x53cd;&#x9988;&#x6807;&#x5c3a; (0&#x2013;7.5s)</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.2" letter-spacing="0em"><tspan x="84" y="554.98">&#x7aef;&#x5230;&#x7aef;&#x603b;&#x8017;&#x65f6; 829ms &#xb7; &#x6b63;&#x6587; 1 &#x53e5;&#x7cbe;&#x51c6;&#x56de;&#x590d; &#xb7; 0 &#x601d;&#x8003;&#x5f00;&#x9500; &#xb7; 0 &#x63a7;&#x5236;&#x53f0;/&#x7f51;&#x7edc;&#x62a5;&#x9519;</tspan></text>
+<rect x="812.5" y="104.5" width="739" height="491" rx="13.5" fill="#EFECE3" stroke="#C7BFB0"/>
+<rect x="832" y="122" width="248" height="19" rx="9.5" fill="#F6E2DC"/>
+<text fill="#C44533" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="841" y="135.7">B &#xb7; 24 KiB &#x65f6;&#x95f4;&#x7ebf;&#x4f53;&#x79ef;&#x6c34;&#x4f4d; &#xd7; &#x67b6;&#x6784;&#x65b9;&#x6848;&#x53d6;&#x820d;&#x8d26;&#x672c;</tspan></text>
+<rect x="832.5" y="158.5" width="699" height="205" rx="9.5" fill="#FDFCF9" stroke="#C7BFB0"/>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="14" font-weight="bold" letter-spacing="0em"><tspan x="850" y="186.1">&#x6301;&#x4e45;&#x5316;&#x8fc7;&#x7a0b;&#x65f6;&#x95f4;&#x7ebf; JSON &#x5b9e;&#x6d4b;&#x4f53;&#x79ef; vs 24,576 B &#x786c;&#x5c01;&#x9876;</tspan></text>
+<path d="M1382 200V202.014M1382 348V345.986M1382 205.034V209.061M1382 212.082V216.109M1382 219.129V223.156M1382 226.177V230.204M1382 233.224V237.252M1382 240.272V244.299M1382 247.32V251.347M1382 254.367V258.395M1382 261.415V265.442M1382 268.463V272.49M1382 275.51V279.537M1382 282.558V286.585M1382 289.605V293.633M1382 296.653V300.68M1382 303.701V307.728M1382 310.748V314.776M1382 317.796V321.823M1382 324.844V328.871M1382 331.891V335.918M1382 338.939V342.966" stroke-width="1.5" stroke="#C44533"/>
+<text fill="#C44533" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="1348" y="194.78">24 KiB &#x4e0a;&#x9650;</tspan></text>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="500" letter-spacing="0em"><tspan x="850" y="221.8">Q3 &#x663e;&#x5f0f;&#x4e00;&#x53e5;&#x8bdd;&#xff08;0 &#x5de5;&#x5177;&#xff09;</tspan></text>
+<rect x="1042" y="212" width="340" height="14" rx="5" fill="#F3EFE6"/>
+<rect x="1042" y="212" width="8" height="14" rx="4" fill="#376821"/>
+<text fill="#376821" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="1394" y="221.64">387 B (1.6%)</tspan></text>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="500" letter-spacing="0em"><tspan x="850" y="255.8">Q1 &#x5feb;&#x901f;&#x76f4;&#x7b54;&#xff08;2 &#x5de5;&#x5177;&#xff09;</tspan></text>
+<rect x="1042" y="246" width="340" height="14" rx="5" fill="#F3EFE6"/>
+<rect x="1042" y="246" width="16" height="14" rx="5" fill="#175F96"/>
+<text fill="#175F96" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="1394" y="255.64">1,173 B (4.8%)</tspan></text>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="500" letter-spacing="0em"><tspan x="850" y="289.8">Q2 &#x6df1;&#x5ea6;&#x601d;&#x8003;&#xff08;5 &#x5de5;&#x5177;&#xff09;</tspan></text>
+<rect x="1042" y="280" width="340" height="14" rx="5" fill="#F3EFE6"/>
+<rect x="1042" y="280" width="204" height="14" rx="5" fill="#175F96"/>
+<text fill="#175F96" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="1394" y="289.64">14,772 B (60.1%)</tspan></text>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="500" letter-spacing="0em"><tspan x="850" y="323.8">Q1 &#x6df1;&#x5ea6;&#x601d;&#x8003;&#xff08;3 &#x5de5;&#x5177;&#xff09;</tspan></text>
+<rect x="1042" y="314" width="340" height="14" rx="5" fill="#F3EFE6"/>
+<rect x="1042" y="314" width="225" height="14" rx="5" fill="#C44533"/>
+<text fill="#C44533" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="11.5" font-weight="bold" letter-spacing="0em"><tspan x="1394" y="323.64">16,253 B (66.1%)</tspan></text>
+<rect x="832.65" y="378.65" width="698.7" height="200.7" rx="9.35" fill="#FDFCF9" stroke-width="1.3" stroke="#376821"/>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="14" font-weight="bold" letter-spacing="0em"><tspan x="850" y="406.1">&#x4e09;&#x65b9;&#x6848;&#x8bda;&#x5b9e;&#x4ee3;&#x4ef7;&#x5bf9;&#x6bd4;&#xff1a;&#x4e3a;&#x4ec0;&#x4e48;&#x9009;&#x62e9;&#x65b9;&#x6848; B&#xff08;&#x900f;&#x660e;&#x65f6;&#x95f4;&#x7ebf;&#xff09;&#x800c;&#x975e;&#x65b9;&#x6848; C&#xff08;&#x5168;&#x91cf;&#x4e8b;&#x4ef6;&#x6eaf;&#x6e90;&#xff09;</tspan></text>
+<rect x="850" y="424" width="664" height="44" rx="7" fill="#F3EFE6"/>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="bold" letter-spacing="0em"><tspan x="862" y="440.8">&#x65b9;&#x6848; A &#xb7; &#x4ec5;&#x6539;&#x6587;&#x6848;&#x4e0e;&#x5f00;&#x5173;</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="11" font-weight="bold" letter-spacing="0em"><tspan x="1106" y="441.46">&#x5de5;&#x4f5c;&#x91cf; 1&#xd7;</tspan></text>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11" letter-spacing="0em"><tspan x="862" y="457.9">&#x4e0d;&#x6301;&#x4e45;&#x5316;&#x3001;&#x4e0d;&#x4fee;&#x5b57;&#x6bb5;&#x9519;&#x914d;&#xff1b;&#x5237;&#x65b0;&#x540e;&#x8fc7;&#x7a0b;&#x5168;&#x4e22;&#x3001;&#x5de5;&#x5177;&#x4ecd;&#x53ea;&#x6709;&#x9ed1;&#x76d2;&#x836f;&#x4e38;&#x3002;</tspan></text>
+<rect x="850" y="474" width="664" height="44" rx="7" fill="#E6F0E1"/>
+<text fill="#376821" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="bold" letter-spacing="0em"><tspan x="862" y="490.8">&#x65b9;&#x6848; B &#xb7; &#x900f;&#x660e;&#x65f6;&#x95f4;&#x7ebf;&#xff08;&#x5df2;&#x843d;&#x5730;&#xff09;</tspan></text>
+<text fill="#376821" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="11" font-weight="bold" letter-spacing="0em"><tspan x="1106" y="491.46">&#x5de5;&#x4f5c;&#x91cf; 2&#xd7; &#xb7; &#x96f6;&#x65b0;&#x8868;</tspan></text>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11" letter-spacing="0em"><tspan x="862" y="507.9">&#x9996;&#x5b57;&#x611f;&#x77e5; 1.2s + 24 KiB &#x6301;&#x4e45;&#x5316; + &#x4e24;&#x6ce2;&#x5e76;&#x884c;&#x53ea;&#x8bfb;&#xff1b;&#x8bda;&#x5b9e;&#x4ee3;&#x4ef7;&#xff1a;&#x6df1;&#x5ea6;&#x56de;&#x5408;&#x603b;&#x8017;&#x65f6; 3.1&#xd7;&#xff08;&#x63d0;&#x4f9b;&#x4e00;&#x952e;&#x5feb;&#x901f;&#x76f4;&#x7b54;&#x5207;&#x6362;&#xff09;&#x3002;</tspan></text>
+<rect x="850" y="524" width="664" height="44" rx="7" fill="#F7ECD3"/>
+<text fill="#9A6B12" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="bold" letter-spacing="0em"><tspan x="862" y="540.8">&#x65b9;&#x6848; C &#xb7; &#x5168;&#x91cf;&#x4e8b;&#x4ef6;&#x8868; + DAG &#x6c99;&#x7bb1;</tspan></text>
+<text fill="#9A6B12" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="11" font-weight="bold" letter-spacing="0em"><tspan x="1106" y="541.46">&#x5de5;&#x4f5c;&#x91cf; 5&#xd7; &#xb7; &#x9700;&#x65b0;&#x8868;/&#x961f;&#x5217;</tspan></text>
+<text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11" letter-spacing="0em"><tspan x="862" y="557.9">&#x5f15;&#x5165;&#x591a;&#x8868;&#x8fc1;&#x79fb;&#x3001;&#x65ad;&#x7ebf;&#x7eed;&#x4f20;&#x6e38;&#x6807;&#x4e0e;&#x72ec;&#x7acb;&#x6c99;&#x7bb1;&#x7f16;&#x6392;&#xff1b;&#x5bf9; 2C2G &#x5355;&#x673a;&#x4f34;&#x5b66;&#x573a;&#x666f;&#x5c5e;&#x8fc7;&#x5ea6;&#x5de5;&#x7a0b;&#xff0c;&#x8fb9;&#x9645;&#x4f53;&#x9a8c;&#x589e;&#x76ca; &#60; 10%&#x3002;</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.5" letter-spacing="0em"><tspan x="48" y="621.6">Fig. 2 &#xb7; &#x5b9e;&#x6d4b;&#x5bf9;&#x7167;&#x6570;&#x636e;&#x4e0e;&#x5de5;&#x7a0b;&#x4ee3;&#x4ef7;&#xff08;&#x57fa;&#x4e8e;&#x9694;&#x79bb; PostgreSQL 16 + deepseek-v4-flash &#x771f;&#x5b9e;&#x6d41;&#x5f0f;&#x8fd4;&#x56de;&#xff0c;&#x96f6;&#x5408;&#x6210;&#x6570;&#x636e;&#xff09;</tspan></text>
+</svg>
