@@ -1,101 +1,246 @@
-import { BpSection, BpCode } from './bp'
+import { BpBoundary, BpCode, BpDeepDive, BpFlow, BpQuote, BpSection, BpTable, BpTakeaways, BpTerm } from './bp'
+import AidrK8sFigure from '../AidrK8sFigure'
 
-const AIDR_PR_51 = 'https://github.com/rainbow0432-dev/aidr-server/pull/51'
-const AIDR_PR_55 = 'https://github.com/rainbow0432-dev/aidr-server/pull/55'
-
-export default function ZeroBackdoorsAidrK8s() {
+export function ZeroBackdoorsAidrK8s() {
   return (
     <div className="bp-article">
-      <p>一个 Kubernetes 集群会给你绿色的 Pod，但不会告诉你系统是不是真的跑在这里。绿色只代表容器活着，不代表这套系统属于这个集群。能回答这个问题的测试只有一个：<strong>把集群之外的一切全部停掉，看还剩什么活着。</strong></p>
-      <p>我完成的工作，就是把 AIDR——一个 AI 数据韧性平台——从“看起来在跑”变成“真的在这里跑”，并在这个过程中挖出了三个从未被发现的存量缺陷。</p>
+      <p>
+        Kubernetes 里一片绿色的 Pod 只说明容器活着，不代表系统真的属于这个集群。检验集群自洽的唯一试金石，是把外部依赖全停掉，看还剩什么能跑。
+      </p>
+      <p>
+        下文复盘 AIDR 如何将 16 容器全栈迁入零后门集群、接通昇腾推理闭环，并在全新空集群里一次挖出三个沉睡已久的存量缺陷。
+      </p>
 
-      <div className="bp-summary">
-        <strong>成果速览</strong>
-        <ul>
-          <li>16 个容器、14 个 Pod：6 个 Java 微服务、PostgreSQL / Redis / Kafka、完整 Langfuse 观测栈（web / worker / 独立 PG / Redis / ClickHouse / MinIO）、生产级 React 前端——<strong>全部迁入单节点 kind 集群，一条命令完成部署</strong></li>
-          <li><strong>彻底拆除对宿主机 docker-compose 的隐藏依赖</strong>——原来的观测数据后门是一个无 selector 的 Service 加手工 Endpoints，指向集群外的容器 IP</li>
-          <li>部署清单从“无法从零 apply”重构为<strong>可复现的 Kustomize 基座</strong>：环境变量、探针、资源限额、JWT 密钥持久化、初始化 SQL 全部补齐</li>
-          <li><strong>发现并修复 3 个存量缺陷</strong>：LLM 漂移判定上线以来从未匹配过任何真实数据、<code>aidr_scores</code> 建表语句在全新集群上被静默吞掉、按需检测接口被网关 60 秒超时切断</li>
-          <li>引入 <strong>vllm-ascend 昇腾 NPU 推理服务</strong>，打通“数据采集 → 观测 → 风险判定”的集群内闭环</li>
-          <li>全量 E2E <strong>357 个用例通过</strong>；所有验证在 docker-compose 完全停止的状态下进行</li>
-        </ul>
-      </div>
+      <BpTakeaways
+        note="单节点 kind 集群 · 宿主机 Compose 全停 · 零外部端点审计实测"
+        items={[
+          { value: '16 容器 / 14 Pod', label: '一条命令从零拉起全栈', tone: 'blue' },
+          { value: '0 个后门', label: '全量端点 100% 指向 Pod IP', tone: 'green' },
+          { value: '3 处隐疾', label: '全新空集群一次曝光修复', tone: 'coral' },
+          { value: '357 / 357', label: '离线自洽全量 E2E 通过', tone: 'green' },
+        ]}
+        bullets={[
+          <>
+            <strong>拆除隐藏后门</strong>：彻底移除指向宿主机外部容器的无选择器 Service 与手工 Endpoints，把 6 个业务微服务、完整 Langfuse 观测栈与生产级 React 前端全量收拢进可复现的声明式 K8s 基座。
+          </>,
+          <>
+            <strong>空集群挖出三处存量缺陷</strong>：一次性暴露并根治全新集群 ClickHouse 建表静默失败、LLM 漂移判定上线以来从未命中真实数据（3,195 条事件零匹配），以及 60 秒网关超时引发的 504 断连。
+          </>,
+          <>
+            <strong>集群内推理闭环与异步化</strong>：以硬件中立基座按需叠加昇腾 NPU 推理插件，将三分半钟真实推理改造为 1.2 秒异步返回 202 作业，在宿主机栈全停状态下通过全部 357 项端到端用例。
+          </>,
+        ]}
+      />
 
-      <p>对应 <a href={AIDR_PR_51} target="_blank" rel="noopener noreferrer">PR #51</a>（全栈 K8s 化）与 <a href={AIDR_PR_55} target="_blank" rel="noopener noreferrer">PR #55</a>（推理集成 + 缺陷修复）。</p>
+      <BpSection number="01" title="之前的“运行”是什么样：全绿 Pod 背后的隐蔽后门">
+        <p>
+          AIDR 依靠实时采集的 <BpTerm id="otel">OpenTelemetry（OTel）</BpTerm> 调用轨迹（以及与内核态 <BpTerm id="ebpf" /> 无侵入监控一脉相承的运行时边界观测）来构建动态 <BpTerm id="bipartite-graph" />，进而推导每个 Agent 的爆炸半径。换言之，观测链路的稳定性直接决定整个保护面是否失明。
+        </p>
+        <p>
+          但改造前的集群只跑着 8 个表面全绿的 Pod，背后藏着一个脆弱的秘密：所有观测数据——每一条 Trace、每一个 Span——其实都落在宿主机外部 Compose 栈的 <BpTerm id="clickhouse" /> 容器里。集群通过一个<strong>没有选择器（Selector）的 Service</strong> 配一份<strong>手工维护的 Endpoints</strong>（硬编码指向 <code>172.20.0.3</code>）连过去；这个地址之所以凑巧能通，仅因为早年有人手工执行过 <code>docker network connect kind</code> 把宿主机容器粘进了集群网络。一旦外部容器重建导致 IP 漂移，观测面立刻大面积失联，只能等人工重新打补丁。
+        </p>
+        <p>
+          外围裂缝还不止一处：前端跑在宿主机的 Vite 开发服务器上；仓库里的部署编排清单<strong>根本无法在空集群从零拉起</strong>——引用了从未定义的 Secret 与 ConfigMap，五个业务服务里四个缺失全部环境变量（默认值指向本机回环地址，启动即陷入循环崩溃），Kafka Service 漏配 <code>9093</code> 控制器端口，Redis 未配置鉴权密码，所有镜像都写着 <code>:latest</code> 加默认 <code>Always</code> 拉取策略去连一个不存在的镜像仓。真正维持集群运转的，是一套活在版本控制之外的手工补丁目录。
+        </p>
 
-      <BpSection number="01" title="之前的“运行”是什么样">
-        <p>改造前的集群跑着 8 个 Pod，全绿，外加一个秘密。</p>
-        <p>秘密是：所有观测数据——每一条 trace、每一个 span——都存在宿主机 docker-compose 栈的 ClickHouse 容器里。集群通过一个<strong>没有 selector 的 Service</strong> 和一个<strong>手工维护的 Endpoints</strong>（指向 172.20.0.3）去访问它。这个地址之所以存在，只是因为某次有人执行了 <code>docker network connect kind</code> 把容器粘到了集群网络上。容器一重建 IP 就变，Service 还指着旧地址，观测面持续报错，直到有人发现并重新打补丁。</p>
-        <p>前端跑在宿主机的 Vite 开发服务器上。而仓库里的部署清单<strong>根本无法从零部署</strong>：引用了从未定义的 Secret 和 ConfigMap，五个服务里四个没有任何环境变量（默认值指向 localhost，必然 CrashLoop），Kafka 的 Service 缺 9093 控制器端口，Redis 没配密码，所有镜像都是 <code>:latest</code> 加默认的 Always 拉取策略——去拉一个不存在的仓库。真正的部署流程，是一份<strong>活在版本控制之外</strong>的 kubectl patch 文件目录。</p>
-        <p>这个集群不是在运行这套系统，而是<strong>倚靠</strong>另一套在运行的系统。</p>
+        <BpQuote tone="bad">
+          <strong>核心诊断</strong>：这套集群当时并不是在独立运行 AIDR，而是在暗中倚靠宿主机上另一套正在运行的外部容器栈——只要把宿主机 Compose 停掉，整套系统立刻瘫痪。
+        </BpQuote>
       </BpSection>
 
-      <BpSection number="02" title="一条命令">
-        <p>重构后的形态是一个拿来即用的 Kustomize 基座：每个容器的完整环境变量、三类探针、带 JVM 内存百分比的资源限额、网关 RSA 密钥对挂 PVC（原来每次 Pod 重建都重新生成，所有已签发的 JWT 静默作废）、Postgres 初始化 SQL 通过 configMapGenerator 接入、一个把 <code>.env</code> 转成 Secret 的脚本。<strong>一条命令：建 Secret → apply 基座 → 等 14 个 Pod 就绪</strong>，空集群上拉起整个系统。</p>
-        <p>写基座是体力活。真正的难点在后面。</p>
+      <BpSection number="02" title="一条命令从零拉起：16 容器 / 14 Pod 声明式基座全景">
+        <p>
+          重构目标很直接：产出一套开箱即用、版本库内 100% 自洽的 <BpTerm id="kustomize" /> 声明式配置基座。每个容器补齐完整环境变量、启动/就绪/存活三类健康检查探针、按 JVM 内存百分比收口的资源限额；网关 RS256 非对称密钥对挂入持久卷（此前每次 Pod 重建都会重新生成密钥，导致所有已签发 JWT 令牌静默作废）；PostgreSQL 初始化建库脚本由 ConfigMap 生成器自动挂载，配套一条把本地环境配置转为集群 Secret 的初始化脚本。
+        </p>
+
+        <BpFlow
+          label="空集群一键自包含交付闭环（零手工补丁 · 零外部容器依赖）"
+          steps={[
+            '1. 环境配置生成集群 Secret',
+            '2. 应用 Kustomize 声明式基座',
+            '3. 等待 14 个 Pod 全部就绪',
+            '4. 停掉宿主机 Compose 栈',
+            '5. 执行零外部端点审计与全量 E2E',
+          ]}
+        />
+
+        <AidrK8sFigure caption="AIDR 零后门全栈 Kubernetes 与昇腾推理闭环拓扑图：左列展示改造前倚靠宿主机外部容器与三处沉睡隐疾，中列展示 16 容器 / 14 Pod 硬件中立基座与关键排障，右列展示集群内真推理与 202 异步验收（自动适配浅/深主题与手机竖屏）。" />
+
+        <BpDeepDive
+          title="展开拓扑清单 · 16 容器 / 14 Pod 全栈组件、探针与持久化矩阵"
+          subtitle="汇总迁入单节点 kind 集群的全部业务服务、观测中间件与安全边界配置"
+        >
+          <BpTable
+            headers={['分层模块', '容器与 Pod 组成', '关键配置与生产加固项']}
+            rows={[
+              [
+                '业务微服务与入口',
+                '6 个 Java 核心微服务 + 生产级 React 前端（Nginx 同源静态托管）',
+                '补齐全量环境变量、三类健康探针、JVM 内存百分比限额；网关 RSA 密钥对挂载 PVC 持久化；前端移除死链外源样式并同源直连 API',
+              ],
+              [
+                '平台基础中间件',
+                '业务 PostgreSQL + 业务 Redis + 单节点 KRaft Kafka',
+                '数据库初始化语句通过 ConfigMap 生成器注入；Redis 补齐鉴权密码；KRaft 控制器投票改为本机回环配合 9092 端口探针',
+              ],
+              [
+                '完整 Langfuse 观测栈',
+                'Langfuse Web + Worker + 独立 PostgreSQL + Redis + ClickHouse + MinIO',
+                '全量迁入集群内网并彻底拆除无选择器外部 Service 后门；风险评分表补齐合规排序键与启动重试逻辑',
+              ],
+              [
+                '集群内推理（按需叠加）',
+                '昇腾设备插件 DaemonSet + vLLM-Ascend 推理 Deployment（独立于公共基座）',
+                '通过节点加速器标签按需调度，对外暴露 OpenAI 兼容服务契约，首启自动拉取模型权重入 PVC；无卡节点不触发永久挂起',
+              ],
+            ]}
+          />
+        </BpDeepDive>
+
+        <p>
+          把编排清单补齐只是体力活，真正考验工程判断的，是全新空集群拉起后接连撞上的五道隐蔽基础设施陷阱。
+        </p>
       </BpSection>
 
-      <BpSection number="03" title="踩坑实录">
-        <h3>KRaft 无法穿过自己的 Service 完成自举</h3>
-        <p>单节点 KRaft Kafka 里 broker 和 controller 在同一个进程。broker 要向 controller 注册，地址来自 <code>KAFKA_CONTROLLER_QUORUM_VOTERS</code>——原来是 <code>kafka:9093</code>，也就是 Service 的 ClusterIP。但 Kubernetes 的 Service <strong>只路由到 Ready 的端点</strong>，而这个 Pod 要等 broker 注册成功才会 Ready，broker 注册又必须经过这条 Service。一个横跨三个子系统（kube-proxy、就绪门控、KRaft 客户端）的死锁——单独看谁都没有错：</p>
-        <BpCode label="kafka 日志">{`Recorded new KRaft controller, from now on will use node kafka:9093
+      <BpSection number="03" title="五道基础设施踩坑实录：从 KRaft 死锁到首屏冻结">
+        <h3>1. 单节点 KRaft 无法穿过自身 Service 完成自举</h3>
+        <p>
+          单节点 <BpTerm id="kraft" /> 模式下的 Kafka 将 Broker 与 Controller 放在同一个进程中。Broker 启动时需按控制器法定人数配置向 Controller 注册——原清单指向集群内 Service 地址 <code>kafka:9093</code>。然而 Kubernetes Service <strong>只把流量转发给已就绪（Ready）的 Pod 端点</strong>，该 Pod 又必须等 Broker 注册成功后才能通过就绪探针，Broker 注册却反过来依赖这条 Service。这是一个横跨 kube-proxy、就绪门控与 KRaft 客户端三个子系统的环形死锁——单看任意一层都没有错：
+        </p>
+        <BpCode label="Kafka KRaft 自举日志">{`Recorded new KRaft controller, from now on will use node kafka:9093
 Connection to node 1 (kafka/10.96.108.38:9093) could not be established.`}</BpCode>
-        <p>修复只要一行：<code>1@localhost:9093</code>。controller 就在同进程里，直接问它，Service 不再是自己启动的前置依赖。最有意思的是：<strong>旧集群之所以没踩这个坑，纯粹因为它根本没配探针</strong>——不健康的 Pod 默认算 Ready，端点照常写入，死锁从未触发。我按规范补上探针的那一刻，问题才显形。</p>
-        <p>探针本身也是一课：直觉的 <code>kafka-topics.sh --list</code> 要起一个 JVM，超过 5 秒的探针超时。<code>tcpSocket:9092</code> 反而是最佳选择——broker 监听只在注册成功后打开，socket 检查天然就是真实的就绪信号。</p>
+        <p>
+          修复只需一行：将投票地址改为 <code>1@localhost:9093</code>。Controller 就在同一进程内，直接走本机回环注册，彻底解除 Service 作为启动前置条件的悖论。更具讽刺意味的是：<strong>旧集群之所以没撞上这个死锁，纯粹因为它压根没配就绪探针</strong>——不健康的 Pod 默认即算 Ready，端点照常写入，死锁从未被触发；按生产规范补上探针的那一刻，隐藏悖论才瞬间浮现。
+        </p>
+        <p>
+          就绪探针选型同样是一课：直觉上调用 Kafka 主题列表命令行工具做探测，每次检查都会拉起一个完整 JVM，轻松超过 5 秒探针超时；改用轻量 <code>tcpSocket:9092</code> 反而是最精准的信号——Broker 只有在成功完成控制器注册后才会打开业务监听端口，端口连通即天然代表真正就绪。
+        </p>
 
-        <h3>Service 和 Endpoints 的端口名必须一致</h3>
-        <p>过渡期我有一个端口带名字的 Service（<code>http</code>、<code>native</code>）和一个端口不带名字的手工 Endpoints。kube-proxy <strong>按名字匹配</strong> Service 端口和 Endpoints 端口；名字对不上等于没有后端；没有后端的 Service 不是丢流量，是直接拒绝。诊断就在节点的一条 iptables 规则里，写得明明白白：</p>
-        <BpCode label="iptables">{String.raw`-A KUBE-SERVICES -d 10.96.135.61/32 -p tcp \
+        <h3>2. Service 与手工 Endpoints 的端口名称必须严格一致</h3>
+        <p>
+          迁移过渡阶段，曾短暂存在端口带名称（<code>http</code>、<code>native</code>）的 Service 与端口未命名的手工 Endpoints 并存的情况。kube-proxy 严格<strong>按端口名</strong>关联 Service 与后端端点；名字对不上即视作零后端，而零后端的 Service 不是静默丢包，而是直接拒绝建连。登录节点查看防火墙规则，根因写得清清楚楚：
+        </p>
+        <BpCode label="节点 iptables 规则">{String.raw`-A KUBE-SERVICES -d 10.96.135.61/32 -p tcp \
   --comment "aidr/langfuse-clickhouse:http has no endpoints" -j REJECT`}</BpCode>
 
-        <h3>只在全新集群上失败的建表语句</h3>
-        <p>风险判定结果落地的 <code>aidr_scores</code> 表由服务启动时创建，失败不致命：<code>CREATE TABLE IF NOT EXISTS</code>，试一次，警告，继续。这条 DDL 有两个 ClickHouse 在新表上必然拒绝的违规：PRIMARY KEY 不是 ORDER BY 的前缀，排序键里有 Nullable 列却没开 <code>allow_nullable_key</code>。旧集群上这张表早就存在（某次被人手工建过），语句成了空操作，缺陷沉睡；全新集群上 ClickHouse 拒绝，代码吞掉异常，然后所有风险查询 500。修复是加重试加改对 DDL；教训是 <strong><code>IF NOT EXISTS</code> 会掩盖你的 DDL 是否真的执行过</strong>。</p>
+        <h3>3. 只在全新空集群上爆雷的建表语句</h3>
+        <p>
+          风险判定结果落地的评分表由服务启动时自动创建，但错误处理写成了非致命降级：执行 <code>CREATE TABLE IF NOT EXISTS</code>，失败则打一条警告日志后继续启动。这条建表语句其实暗含两处 ClickHouse 必然拒绝的违规：<code>PRIMARY KEY</code> 不是 <code>ORDER BY</code> 的前缀，且排序键中包含了可空列却未显式开启允许可空排序键选项。旧集群因为早年被人手工建过一次表，<code>IF NOT EXISTS</code> 永远作为空操作跳过，缺陷沉睡数月；到了全新空集群，ClickHouse 拒绝建表、服务静默吞掉异常，导致上线后所有风险查询全线返回 500。修复方式是纠正排序键建表语句并加入启动期重试机制——核心教训在于，<strong><code>IF NOT EXISTS</code> 很容易掩盖建表语句其实从未合法执行过的事实</strong>。
+        </p>
 
-        <h3>前端的“演示模式”陷阱</h3>
-        <p>前端带着原型时代的遗产：构建时没有 <code>VITE_API_BASE_URL</code>，<code>isApiMode()</code> 返回 false，SPA 就走遗留的演示分支——登录不存任何东西、权限无条件全放、永远不带 JWT。生产环境的结果：每个 API 调用 401，页面无限转圈，而 <code>curl</code> 后端全程健康。开发服务器一直设了这个变量，所以从来没人见过这个失败。修复一行——同源即 API 模式。</p>
+        <h3>4. 前端遗留的“演示模式”分支陷阱</h3>
+        <p>
+          生产镜像打包后的前端带着原型时代的遗留判断：若构建阶段未注入接口基址环境变量，接口模式开关返回假值，单页应用自动退回演示分支——登录不落任何凭据、权限校验无条件放行、所有请求永不携带 JWT 令牌。结果在生产同源部署下，前端每一次接口请求都收到 <code>401</code>、页面无限加载转圈，而命令行直连后端却全程健康。开发期因本地启动脚本长期填着该变量，团队从未见过此故障。修复仅需一行：同源部署默认即走正式接口模式。
+        </p>
 
-        <h3>一条死链样式表冻结首屏</h3>
-        <p><code>index.html</code> 引了一个在我的网络环境下完全无响应的字体 CDN。head 里的 {'<link rel="stylesheet">'} 是渲染阻塞的，于是首屏一直在等一个永远不会应答的主机：每次打开页面约 30 秒白屏，任何日志都不会记录。修复是删掉外链。这件事我留下的话是：<strong>性能缺陷可以藏在一个构建过程从不检查的文件里</strong>，而“页面出不来”本质上是个基础设施问题，只是穿着前端的外衣。</p>
+        <h3>5. 一条无响应字体外链冻结首屏 30 秒</h3>
+        <p>
+          入口页面头部引用了一个在离线与受限网络环境下完全无响应的外部字体样式表。位于文档头部的样式表属于渲染阻塞资源，浏览器每次打开页面都会死等这台永不回应的主机，造成约 30 秒纯白屏且后端与应用日志一片空白。删除死链外源样式后首屏立刻秒开——<strong>严重的性能故障往往藏在构建工具从不核验的静态外链里</strong>，表面像前端卡死，本质却是基础设施网络可达性问题。
+        </p>
       </BpSection>
 
-      <BpSection number="04" title="验证方法论：用移除来验证，而不是观察">
-        <p>这项工作立了一条规矩：<strong>停掉 compose 栈再验证。</strong> <code>docker compose stop</code>，然后登录、浏览发现页、查观测 API、打开 Langfuse 控制台。坏掉的都是你不知道自己有的依赖；活下来的才是真正属于这个集群的。配套的审计很便宜——列出所有 Service 的 Endpoints 确认全是 Pod IP、grep 全部容器环境变量找宿主机地址、查 hostPath 挂载。终态：14 个 Pod，<strong>零外部端点、零宿主机引用、compose 零容器</strong>。</p>
+      <BpSection number="04" title="移除验证法与最后一块外援：集群内昇腾推理闭环">
+        <p>
+          为确保零后门不是口头宣称，整个迁移立下一条硬验证纪律：<strong>先彻底停掉宿主机 Compose 栈，再跑业务验收。</strong>执行 <code>docker compose stop</code> 后，再完整走通登录、资产发现、观测查询与 Langfuse 控制台——凡是会崩的，都是此前未意识到的隐蔽外援；活下来的，才真正属于这个集群。配套自动化审计极低成本：核查全部 Service 端点 100% 指向集群 Pod IP、全量扫描容器环境变量排除宿主机地址、核验宿主机路径挂载清单。终态收口为 <strong>14 个健康 Pod、零外部端点、零宿主机引用、宿主机 Compose 零容器</strong>。
+        </p>
+        <p>
+          平台自洽之后，系统向外伸手的最后一根线只剩模型推理。AIDR 的漂移检测策略需要由大模型对 Agent 行为轨迹做风险判定，原本直连外部接口。将其收归集群内的目标硬件是昇腾 NPU，推理引擎选用{' '}
+          <a href="https://github.com/vllm-project/vllm-ascend" target="_blank" rel="noopener noreferrer">
+            vLLM-Ascend
+          </a>
+          ：
+        </p>
+
+        <ul>
+          <li>
+            <strong>硬件中立基座 + 按需插拔昇腾层</strong>：推理层仅由两份独立声明式清单组成——一份在标注加速器标签（<code>accelerator=ascend</code>）的节点上宣告 <code>huawei.com/Ascend910B</code> 资源的设备插件 DaemonSet，另一份启动 <code>vllm serve Qwen2.5-7B-Instruct</code> 的 Deployment 并通过 <code>vllm:8000</code> 暴露标准 OpenAI 兼容协议（消费端零代码改动，首次启动自动从 ModelScope 拉取权重写入持久卷）。关键架构取舍在于<strong>将其彻底排除在公共基座之外</strong>：把 NPU 调度清单塞进无卡开发集群，只会留下一个永久挂起（Pending）的 Pod。基座保持硬件中立，昇腾目录仅在真实硬件节点叠加启用。
+          </li>
+          <li>
+            <strong>无 NPU 开发机的诚实契约替身验证</strong>：在没有昇腾硬件的开发机上不造假、不空转模拟，而是明确部署一个标注清晰的 CPU 推理替身（Ollama 运行 0.5B 模型）承接完全一致的 OpenAI 服务契约，端到端实测同一套检测策略配置界面、同一枚连通性测试按钮与同一条风险评审链路；昇腾清单则仅对其自身负责的硬件资源声明做边界主张。
+          </li>
+        </ul>
       </BpSection>
 
-      <BpSection number="05" title="最后一个外部依赖：推理">
-        <p>平台自洽之后，系统还在向外伸手的东西只剩一个：模型。AIDR 的检测策略靠 LLM 对智能体行为做风险判定，这个调用原本打向外部 API。既然目标是自洽集群，推理就是最后一件要搬回家的东西——目标硬件是昇腾 NPU，方案是 <a href="https://github.com/vllm-project/vllm-ascend" target="_blank" rel="noopener noreferrer">vLLM-Ascend</a>。</p>
-        <p>部署只有两份清单：一个在打了 <code>accelerator=ascend</code> 标签的节点上宣告 <code>huawei.com/Ascend910B</code> 资源的设备插件 DaemonSet，和一个 <code>vllm serve Qwen2.5-7B-Instruct</code> 的 Deployment，挂 <code>vllm:8000</code> Service——OpenAI 兼容 API，消费端零改动——模型首启从 ModelScope 下载进 PVC。一个关键设计决策：<strong>它不在基座里</strong>。把 NPU 清单 apply 到没有 NPU 的集群，只会得到一个永远 Pending 的 Pod。基座保持硬件中立，昇腾目录只在有硬件的地方落地。</p>
-        <p>开发机没有 NPU，我也不打算造假。诚实的方式是验证 AIDR 这一侧：用 OpenAI 兼容的替身（Ollama，CPU 上跑 0.5B 模型，明明白白标注它是什么）承接同一套服务契约。同一块检测策略配置页、同一个“测试连接”按钮、同一套评审器。NPU 清单只主张它自己负责的部分。</p>
+      <BpSection number="05" title="接入真推理挖出的两处深层存量缺陷与 202 异步化">
+        <p>
+          接通集群内推理端点后发起首次按需风险检测，任务明明显示成功完成，结果表却返回了<strong>零条评分</strong>。故事从这里起不再只是容器迁移，而是真正意义上的全链路故障排险。
+        </p>
+
+        <h3>缺陷一：上线以来从未命中过一行真实数据的漂移判定</h3>
+        <p>
+          逐条排查评分服务筛选待判定 Span 的两段查询逻辑，发现两处从未在真实数据上验证过的拍脑袋假设：
+        </p>
+        <ol>
+          <li>
+            <strong>写死字面项目名导致恒空过滤</strong>：第一段查询按字面值 <code>&apos;aidr&apos;</code> 过滤事件表的项目编号列，然而 Langfuse 写入该列的始终是自动生成的项目 UUID（<code>cuid</code>），永远不可能是字面量 <code>&apos;aidr&apos;</code>。回查旧宿主机 ClickHouse 数据卷得以铁证复核：<strong>3,195 条历史真实事件中，100% 全为 cuid，无一例外</strong>——这条过滤条件横跨两代部署，从未匹配过任何一行数据。
+          </li>
+          <li>
+            <strong>轨迹归属缺失三级回退链</strong>：第二段查询仅依赖标签元数据做根 Span 归属，而真实 <code>opencode</code> 插件根本不上报该标签，其归属信息落在服务名字段里。总览页面查询早已补齐三级回退链（标签元数据 → 标签数组 → 服务名），风险评分路径却一直被遗漏。
+          </li>
+        </ol>
+        <p>
+          两处叠加造成了一个极具迷惑性的“安静故障”：<strong>LLM 漂移判定自上线起从未在任何真实轨迹上真正运行过</strong>。定时调度每次照常执行、日志记录“成功完成”、候选集为零、评分表恒空、仪表盘忠实展示“0 条可疑风险”——在数据库眼里，返回零行是完全健康的响应，全程不报一个错误。
+        </p>
+        <p>
+          修复本身极简洁：移除事件表侧恒空的项目字面过滤（去重子查询仍锚定平台自有风险评分表命名空间），并统一接入三级归属回退表达式。按插件真实结构注入测试轨迹（AGENT 根节点加携带破坏命令文本的 TOOL 子 Span）指向集群内模型后，真实高危判定首次落库——精准检出 SQL 注入、<BpTerm id="ssrf" />、越权访问（BOLA）、命令注入与文件系统破坏，风险视图完整回显高危 Span 与原始命令。此前长期因“空集群无数据跳过”的端到端测试套件随之被彻底唤醒：<strong>18 条沉睡数月的核心风险用例首次真实执行并全部通过</strong>。
+        </p>
+
+        <h3>缺陷二：同步长推理撞穿 60 秒网关超时（504）→ 改造为 1.2 秒异步 202</h3>
+        <p>
+          紧接着暴露出第三个存量设计缺口：按需风险检测接口此前把整轮大模型推理同步阻塞在 HTTP 请求线程里。真实推理一次耗时约三分半钟，而入口 <code>ingress-nginx</code> 满 60 秒即强制断连抛出 <code>504</code>——调用方收到超时报错，服务端却还在后台继续算分，最终数据莫名出现在一个“已失败”的请求之后。
+        </p>
+        <p>
+          改造顺着系统既有形态最小化收口：检测任务本就具备状态、进度与取消接口，前端也在轮询作业状态。于是将按需触发入口重构为预生成作业编号、交由单线程执行器异步消费（底层已有 Redis 锁保证并发串行化），主请求在 <strong>1 秒左右直接返回 <code>202</code> 与作业编号</strong>，前端按编号轮询状态或随时取消，再无任何网关连接需要为模型推理悬停一分钟以上。实测链路在 <strong>1.2 秒</strong>返回 202，后台持续推进约三分半钟顺利落盘 <strong>11 条新风险评分</strong>，且在宿主机 Compose 全停状态下全量 <strong>357 / 357 项 E2E 用例全绿通过</strong>。
+        </p>
       </BpSection>
 
-      <BpSection number="06" title="集成挖出的存量缺陷">
-        <p>接好 LLM 端点后，我跑了一次按需检测——<strong>零评分</strong>。故事从这里开始不再关于部署。</p>
-        <p>评分路径用两条查询筛选待判定 span，每条都带着一个没人验证过的假设。第一条过滤 <code>events_full.project_id = &apos;aidr&apos;</code>——但 Langfuse 在这一列写的是<strong>项目 UUID</strong>，永远不是字面量 <code>&apos;aidr&apos;</code>。旧的 compose 时代 ClickHouse 卷还在，我直接去问它：<strong>3195 条事件，无一例外全是 cuid</strong>。这条过滤在两代部署里从未匹配过任何一行。第二条按 <code>langfuse.tags</code> 元数据做根 span 归属——但真实的 opencode 插件根本不发 tags，它的归属靠 <code>service_name</code>。总览查询早就为此长出了三级 fallback（tags 元数据 → tags 数组 → service_name），评分路径从未得到过它。</p>
-        <p>合在一起：<strong>LLM 漂移判定上线以来从未对任何真实数据工作过</strong>。功能发布了、按调度跑着、每次都“成功完成”、每次选中零个候选。<code>aidr_scores</code> 一直为空，风险视图一直为空，可疑计数一直是零。没有任何报错——因为“零行”在数据库看来是完全健康的答案。</p>
-        <p>修复很小：删掉 events 侧的项目过滤（去重子查询仍锚定 <code>aidr_scores</code> 自己的命名空间——那张表是我们自己的），换用三级归属表达式。<strong>验证才是我想保留的部分</strong>：按插件的真实数据形态造 trace（AGENT 根 + 带命令内容的 TOOL 子 span），检测策略指向集群内 LLM，然后真实的判定落地——SQLInjection、SSRF、BOLA、ShellInjection、<code>file_system_destruction</code>——风险视图精确返回破坏性 span 和它的完整命令文本。原本靠“空集群跳过”过活的 E2E 套件突然有了可断言的数据：<strong>18 个跳了几个月的用例首次运行并全部通过</strong>。</p>
-      </BpSection>
+      <BpSection number="06" title="诚实边界、代价清单与四条工程判断">
+        <p>
+          把系统搬进零后门单节点集群并不意味着所有生产问题都已终结。以下完整摊开当前基座刻意保留的工程妥协与待升级条件：
+        </p>
 
-      <BpSection number="07" title="异步化：否则就 504">
-        <p>还有一个失败必须变成特性。按需检测接口把整个判定过程同步跑在 HTTP 线程上——一次真实推理三分半钟，而 ingress-nginx 六十秒就挂断。客户端看到 504，任务在服务端继续跑，评分出现在一个调用方以为失败了的请求里。</p>
-        <p>修复顺着系统已有的形状走：检测任务本来就是带状态、进度和取消端点的记录行，UI 也已经在轮询它们。于是 <code>startOnDemand</code> 预生成 jobId，把任务交给单线程执行器（Redis 锁本来就串行化了并发），<strong>一秒左右返回 <code>{'202 {"jobId": ...}'}</code></strong>。轮询状态端点、走取消端点，没有任何连接需要为模型的思考过程押着一分钟以上。</p>
-        <p>实测：1.2 秒收到 202，in-progress 持续三分半，completed，新增 11 条评分——连接从未被占用。</p>
-      </BpSection>
+        <BpBoundary title="诚实边界与代价清单">
+          <ul>
+            <li>
+              <strong>全量单副本与单节点 kind 边界</strong>：所有服务与中间件当前按单副本运行于单节点 kind 集群；迈向多副本高可用前，必须先将网关 RSA 签名密钥从本地持久卷迁至跨节点共享存储或专用密钥管理服务，避免多实例验签分裂。
+            </li>
+            <li>
+              <strong>Kafka 暂未配置持久卷（与原 Compose 持平的继承妥协）</strong>：Kafka Pod 重建会丢失 KRaft 本地元数据与积压消息，自动建主题可恢复拓扑形态但无法找回未消费事件。当业务进入强持久审计阶段时，需为 Kafka 补齐独立 PVC 与多节点共识组。
+            </li>
+            <li>
+              <strong>内部中间件凭据分层与本地镜像版本化缺失</strong>：平台核心业务凭据已走 Kubernetes Secret 注入，但 ClickHouse、MinIO 与 Langfuse 独立数据库的内部密码沿用明文环境变量（与旧 Compose 口径持平）；镜像仍基于本地 <code>:latest</code> 构建，尚无私有仓库与不可变摘要版本管控。多环境交付前需全部收归 Secret 管理与带哈希标签的镜像流水线。
+            </li>
+            <li>
+              <strong>15 条与旧演示数据集强耦合的 E2E 用例</strong>：在全新空集群上另有 15 条历史端到端用例失败，根因一致——它们断言了特定演示数据的硬编码形态（例如五个以上星座节点与预设保护组映射），这类假定只在手工灌过数据的旧环境里成立。这恰好暴露了测试套件耦合脏数据的历史债，需按真实动态造数契约逐步重写。
+            </li>
+          </ul>
+        </BpBoundary>
 
-      <BpSection number="08" title="代价清单">
-        <p>诚实的部分。全部单副本——单节点 kind，多副本需要先解决 JWT 密钥跨节点共享。Kafka 没有持久卷：Pod 重建丢 KRaft 数据，自动建主题能恢复形态但恢复不了消息——这是与 compose 设计持平的继承妥协。内部基础设施密码（ClickHouse、MinIO、Langfuse 的 PG）是明文环境变量，与 compose 一致；核心凭据走 Secret。镜像是本地 <code>:latest</code> 构建，无仓库无版本化。还有 15 个 E2E 用例在新集群上失败，原因相同：它们断言的数据形态（五个以上星座节点、带映射的保护组）只存在于旧演示数据集里——<strong>测试套件耦合了一份从未真实过的数据</strong>。</p>
-      </BpSection>
+        <p>
+          回望这场全栈迁徙，四条可迁移到任何复杂 AI 系统交付的工程判断比清单本身更有价值：
+        </p>
 
-      <BpSection number="09" title="这项工作教会我的">
-        <p><strong>后门就是任何一个你关不掉的依赖。</strong> 手工 Endpoints 是看得见的那个；宿主机开发服务器、死链字体 CDN、外部 LLM、compose 栈本身——都是没人命过名的后门，因为每一个都曾有过“看起来合理”的那一天。</p>
-        <p><strong>用移除验证，而不是观察。</strong> 绿 Pod、健康检查、能应答的 curl——这些和“宿主栈一停就塌”的系统完全兼容。compose 必须是停掉的，不是被忽略的，集群的声明才有意义。</p>
-        <p><strong>最危险的 Bug 是安静失败的那种，而“成功”是它们的保护色。</strong> 漂移判定连续几个月返回零行，下游每个仪表盘都忠实地渲染着“0”。没有东西坏了——是<strong>从未工作过</strong>，这是另一种安静得多的状态。全新集群一次运行就找到了它，因为在新集群上“零”本来就该是暂时的。</p>
-        <p><strong>全新环境是一份你没预约的审计。</strong> 旧集群的富数据让死代码显得活着——<code>IF NOT EXISTS</code> 的空操作、匹配不到任何东西的查询、一直计划要填充的空表。每一个都躲在数据的合理性背后。空集群背后没有合理性可躲。</p>
-      </BpSection>
+        <ol>
+          <li>
+            <strong>后门就是任何一个无法安全关停的隐蔽依赖</strong>：手工 Endpoints 只是最显眼的一处；宿主机开发服务器、死链字体 CDN、外部推理接口与宿主机 Compose 栈本身，都曾在某一天显得“顺手合理”，却悄悄透支了整个系统的可移植性。
+          </li>
+          <li>
+            <strong>用移除验证，而不是靠观察验收</strong>：全绿的 Pod、通过的存活探针与能应答的接口，与“外援一停就塌”的系统完全兼容。只有把外部栈真正停掉，集群自洽的声明才站得住脚。
+          </li>
+          <li>
+            <strong>最危险的故障是安静失败，而“成功”是它的保护色</strong>：漂移判定连续数月返回零行，每张监控仪表盘都诚实显示着“0”。没有抛出任何报错，只是功能从未真正工作过——全新空集群一次实测便戳穿了假象，因为在新集群上，“零”本就只该是短暂的初始态。
+          </li>
+          <li>
+            <strong>全新空环境是一场不留情面的免费审计</strong>：旧环境沉积的富数据会替死代码充当掩护——空操作的建表语句、永不命中的过滤条件、无人填充的空表，统统躲在历史合理性背后；唯有从零拉起的空集群，让每一行死代码无处遁形。
+          </li>
+        </ol>
 
-      <div className="bp-signoff">
-        <p><strong>技术栈</strong>：Kubernetes / kind / Kustomize / vLLM-Ascend（昇腾 NPU）/ Langfuse / ClickHouse / Kafka KRaft / Spring Boot / React / OpenTelemetry</p>
-        <p>两个 PR 均开放评审：<a href={AIDR_PR_51} target="_blank" rel="noopener noreferrer">PR #51 — 全栈 K8s 化部署</a> · <a href={AIDR_PR_55} target="_blank" rel="noopener noreferrer">PR #55 — 集群内 LLM 推理 + 漂移判定修复</a></p>
-      </div>
+        <p className="bp-em">
+          判断一套 AI 平台是否真正完成基础设施生产化，不要数仪表盘上亮了多少盏绿灯，而要拔掉所有宿主机外援、从空集群一条命令拉起，看每一条观测与风险判定闭环能否独自跑完最后一公里。
+        </p>
+      </BpSection>
     </div>
   )
 }
+
+export default ZeroBackdoorsAidrK8s

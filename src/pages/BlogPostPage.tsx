@@ -24,6 +24,8 @@ import '../blog-reader.css'
 
 const POST_BODIES: Record<string, LazyExoticComponent<ComponentType>> = {
   'interviewbuddy-system-overview': lazy(() => import('../components/blog/InterviewBuddySystemOverview')),
+  'aidr-system-overview': lazy(() => import('../components/blog/AidrSystemOverview')),
+  'squabble-system-overview': lazy(() => import('../components/blog/SquabbleSystemOverview')),
   'interviewbuddy-transparent-timeline-and-parallel-react': lazy(() => import('../components/blog/InterviewBuddyTransparentTimeline')),
   'interviewbuddy-context-cache-and-async-compaction': lazy(() => import('../components/blog/InterviewBuddyContextCache')),
   'interviewbuddy-rag-v3-ablation-and-production-architecture': lazy(() => import('../components/blog/InterviewBuddyRagV3')),

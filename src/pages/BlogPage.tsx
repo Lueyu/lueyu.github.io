@@ -72,7 +72,7 @@ function getProjectBadgeLabel(bp: BlogProjectBlueprint, count: number, en: boole
 function getProjectCtaLabel(bp: BlogProjectBlueprint, en: boolean): string {
   if (!en) return bp.overviewCta
   if (bp.overviewReady && bp.overviewSlug) {
-    return 'Read system overview (8 min) →'
+    return 'Read system overview →'
   }
   return 'Explore project architecture →'
 }
@@ -105,6 +105,10 @@ function orderMainlinePosts(
     if (pinnedDiff !== 0) return pinnedDiff
     const orderDiff = a.seriesOrder - b.seriesOrder
     if (orderDiff !== 0) return orderDiff
+    const projectDiff =
+      BLOG_PROJECT_ORDER.indexOf(getBlogTopicGroup(a)) -
+      BLOG_PROJECT_ORDER.indexOf(getBlogTopicGroup(b))
+    if (projectDiff !== 0) return projectDiff
     return a.slug.localeCompare(b.slug)
   })
 }

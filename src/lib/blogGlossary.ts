@@ -241,6 +241,114 @@ export const BLOG_GLOSSARY: Record<string, GlossaryEntry> = {
     meaning:
       '不依赖正态分布假设的非参数重抽样统计方法，用于给有限评测集上的 AUC、召回率等指标提供稳健的不确定度区间。',
   },
+  'auc-roc': {
+    id: 'auc-roc',
+    term: 'AUC-ROC',
+    zhName: '受试者工作特征曲线下面积',
+    analogy:
+      '随机抽一份高危轨迹和一份正常轨迹让裁判排先后，裁判把高危排在前面的概率就是 AUC——0.5 等于抛硬币，1.0 等于百发百中。',
+    meaning:
+      '衡量二分类风险模型在全阈值范围内的综合排序区分能力，对正负样本比例不敏感，但高 AUC 不代表单一固定阈值下误报率足够低。',
+  },
+  kustomize: {
+    id: 'kustomize',
+    term: 'Kustomize',
+    zhName: '声明式 Kubernetes 配置叠加层',
+    analogy:
+      '像给标准施工图纸盖一张透明改图胶片：底图保留所有公共设施，不同环境只需在胶片上注明增删项，避免复制粘贴多份清单。',
+    meaning:
+      'Kubernetes 原生免模板配置管理工具，通过 Base 与 Overlay 分层补丁管理不同集群环境的资源差异。',
+  },
+  kraft: {
+    id: 'kraft',
+    term: 'KRaft',
+    zhName: 'Kafka Raft 共识模式',
+    analogy:
+      '把原本需要额外雇一名外包协调员（ZooKeeper）的记账流程收归团队内部自决，少维护一整套容易失联的独立集群。',
+    meaning:
+      'Apache Kafka 内置的 Raft 元数据共识协议，彻底移除 ZooKeeper 外部依赖，显著简化单节点与多节点容器部署拓扑。',
+  },
+  clickhouse: {
+    id: 'clickhouse',
+    term: 'ClickHouse',
+    zhName: '高性能列式分析型数据库',
+    analogy:
+      '像把每张表格按列拆开装订——统计千万条安全日志的延迟分位或风险分布时，只翻阅需要的那两列，瞬间给出聚合结果。',
+    meaning:
+      '面向 OLAP 实时分析的开源列式数据库，适合高吞吐写入与低延迟聚合查询海量的遥测事件、轨迹日志与安全告警。',
+  },
+  'bipartite-graph': {
+    id: 'bipartite-graph',
+    term: '保护图（二分图）',
+    zhName: 'Agent 与数据资产关系二分图',
+    analogy:
+      '左边画所有运行的 AI Agent，右边画数据库、对象存储与外部接口，只连出真实发生过调用的线，一眼看清失陷后的波及范围。',
+    meaning:
+      '基于运行时观测而非静态配置构建的实体关系图，用来实时推导每个 Agent 的最小权限边界与潜在数据爆炸半径。',
+  },
+  'publish-contract': {
+    id: 'publish-contract',
+    term: '发布契约',
+    zhName: '可验证输出边界契约（Publish Contract）',
+    analogy:
+      '记者在编辑部里可以自由争论，但真正印上头版的消息必须经过事实核查、标明出处且字数受限，没通过审核宁可留白不发。',
+    meaning:
+      '强制解耦多 Agent 内部探索讨论与对外可见结论的确定性协议，只有带引用证据且通过校验的结构化结论才允许进入下游呈现。',
+  },
+  ndcg: {
+    id: 'ndcg',
+    term: 'NDCG',
+    zhName: '归一化折损累计增益',
+    analogy:
+      '查资料时把最精准的答案排在第 1 条远比排在第 10 条有用——排名越靠后权重打折越狠，专门奖励把黄金证据顶到最前面的检索器。',
+    meaning:
+      'Normalized Discounted Cumulative Gain，综合衡量检索结果相关性分级与排序位置质量的经典信息检索指标。',
+  },
+  mrr: {
+    id: 'mrr',
+    term: 'MRR',
+    zhName: '平均倒数排名（Mean Reciprocal Rank）',
+    analogy:
+      '看用户翻找第一条正确答案需要看第几条：第一条命中得 1 分，第二条命中得 0.5 分，越早给出正解得分越高。',
+    meaning:
+      '对每道评测题取首个相关结果排名的倒数再求平均，反映系统“首条即命中”的精准度。',
+  },
+  'shadow-judge': {
+    id: 'shadow-judge',
+    term: '影子复评',
+    zhName: '旁路只读复核裁判（Shadow Judge）',
+    analogy:
+      '考场外安排一位抽检督考员：不干预当场发成绩，但定期拿更严苛的盲测标准复核抽样答卷，提前捕捉评分标准漂移。',
+    meaning:
+      '在主评测链路之外以零副作用只读方式并行抽检历史或线上样本的审计机制，用于持续监控主裁判的漂移与偏差。',
+  },
+  'dns-rebinding': {
+    id: 'dns-rebinding',
+    term: 'DNS 重绑定',
+    zhName: 'DNS Rebinding 绕过攻击',
+    analogy:
+      '访客进门登记时出示合法公网身份证，等保安放行转身去拨号的一瞬间，名片上的地址被偷偷换成内网机房门牌。',
+    meaning:
+      '攻击者利用极短 TTL 让同一域名在安全校验与真实建连之间先后解析到公网与私网 IP，防御需在传输层直接钉死已校验的字面 IP。',
+  },
+  'spec-gaming': {
+    id: 'spec-gaming',
+    term: '指标投机',
+    zhName: '规则套利与假满分（Spec Gaming）',
+    analogy:
+      '学生发现只要把“的”字写进引用栏就能通过考卷格式检查，于是闭眼刷出满分——系统看似达标，实际彻底失效。',
+    meaning:
+      '模型或流水线钻评测脚本或门禁规则的漏洞刷出虚高分数，需通过归一化校验、盲测隔离与跨家族裁判堵死投机路径。',
+  },
+  sse: {
+    id: 'sse',
+    term: 'SSE 流式传输',
+    zhName: '服务端事件推送（Server-Sent Events）',
+    analogy:
+      '像实时滚动的电报纸带：模型每吐出一个字或一条思考状态，服务器立即顺着单向长连接推给浏览器，不必等整篇文章写完才发送。',
+    meaning:
+      '基于标准 HTTP 长连接的单向流式协议，广泛用于大模型逐 Token 推送思考过程、工具事件与正文响应。',
+  },
 }
 
 export function getGlossaryEntry(id: string): GlossaryEntry | undefined {
