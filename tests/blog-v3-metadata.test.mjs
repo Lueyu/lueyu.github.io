@@ -1,34 +1,54 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import vm from 'node:vm'
 import ts from 'typescript'
 
 const moduleCache = new Map()
 
-function loadTs(url) {
+function loadTs(url, stubs = {}, localCache = new Map()) {
+  const useGlobalCache = Object.keys(stubs).length === 0
+  const cache = useGlobalCache ? moduleCache : localCache
   const key = url.href
-  if (moduleCache.has(key)) return moduleCache.get(key)
+  if (cache.has(key)) return cache.get(key)
   const source = readFileSync(url, 'utf8')
   const compiled = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2020,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
   }).outputText
   const exportsObj = {}
-  moduleCache.set(key, exportsObj)
+  cache.set(key, exportsObj)
+  const moduleObj = { exports: exportsObj }
   const context = vm.createContext({
     exports: exportsObj,
+    module: moduleObj,
     require: (specifier) => {
+      if (Object.prototype.hasOwnProperty.call(stubs, specifier)) {
+        return stubs[specifier]
+      }
+      if (specifier.endsWith('.css')) {
+        return {}
+      }
       if (specifier.startsWith('.')) {
-        const resolved = specifier.endsWith('.ts')
-          ? new URL(specifier, url)
-          : new URL(`${specifier}.ts`, url)
-        return loadTs(resolved)
+        const candidates = [
+          new URL(specifier, url),
+          new URL(`${specifier}.ts`, url),
+          new URL(`${specifier}.tsx`, url),
+        ]
+        for (const candidate of candidates) {
+          if (existsSync(candidate)) {
+            return loadTs(candidate, stubs, cache)
+          }
+        }
       }
       throw new Error(`Unsupported bare import in metadata test: ${specifier}`)
     },
   })
   vm.runInContext(compiled, context)
-  return exportsObj
+  return moduleObj.exports
 }
 
 const projects = loadTs(new URL('../src/lib/blogProjects.ts', import.meta.url))
@@ -223,4 +243,273 @@ test('Wave 1 pilot metadata enforces zero first-person pronouns and zero interna
     assert.doesNotMatch(surface, /我/, `First-person pronoun found in pilot metadata: ${slug}`)
     assert.doesNotMatch(surface, forbiddenInternalCodes, `Internal ticket/code leaked in pilot metadata: ${slug}`)
   }
+})
+
+function findNodes(tree, predicate, acc = []) {
+  if (tree == null || typeof tree === 'boolean' || typeof tree === 'string' || typeof tree === 'number') {
+    return acc
+  }
+  if (Array.isArray(tree)) {
+    for (const item of tree) findNodes(item, predicate, acc)
+    return acc
+  }
+  if (typeof tree === 'object' && 'type' in tree) {
+    if (predicate(tree)) acc.push(tree)
+    findNodes(tree.props?.children, predicate, acc)
+  }
+  return acc
+}
+
+function extractText(tree) {
+  if (tree == null || typeof tree === 'boolean') return ''
+  if (typeof tree === 'string' || typeof tree === 'number') return String(tree)
+  if (Array.isArray(tree)) return tree.map(extractText).join('')
+  if (typeof tree === 'object' && 'props' in tree) return extractText(tree.props?.children)
+  return ''
+}
+
+function hasClass(node, className) {
+  const value = node?.props?.className
+  if (typeof value !== 'string') return false
+  return value.split(/\s+/).includes(className)
+}
+
+function isLinkNode(node) {
+  return node?.type === 'RouterLink' || node?.type === 'a'
+}
+
+function createPageStubs({ topic = null, slug = undefined, stateOverrides = [], locale = 'zh-CN' } = {}) {
+  let stateCursor = 0
+  const searchParams = {
+    get: (key) => (key === 'topic' ? topic : null),
+  }
+  const reactStub = {
+    useState: (initial) => {
+      const idx = stateCursor
+      stateCursor += 1
+      if (idx < stateOverrides.length && stateOverrides[idx] !== undefined) {
+        return [stateOverrides[idx], () => {}]
+      }
+      return [typeof initial === 'function' ? initial() : initial, () => {}]
+    },
+    useEffect: () => {},
+    useRef: (v) => ({ current: v }),
+    useCallback: (fn) => fn,
+    useMemo: (fn) => fn(),
+    lazy: (loader) => {
+      const LazyStub = () => null
+      LazyStub._loader = loader
+      return LazyStub
+    },
+    Suspense: 'Suspense',
+    Fragment: Symbol.for('react.fragment'),
+  }
+  const jsxRuntimeStub = {
+    jsx: (type, props) => ({ type, props: props ?? {} }),
+    jsxs: (type, props) => ({ type, props: props ?? {} }),
+    Fragment: Symbol.for('react.fragment'),
+  }
+  return {
+    react: reactStub,
+    'react/jsx-runtime': jsxRuntimeStub,
+    'react-dom': { createPortal: (node) => node },
+    'react-router': {
+      Link: 'RouterLink',
+      Navigate: 'RouterNavigate',
+      useSearchParams: () => [searchParams, () => {}],
+      useParams: () => ({ slug }),
+    },
+    '../lib/locale': { useLocale: () => locale },
+    '../components/DetailPrimitives': {
+      DetailCompactAgentBar: 'DetailCompactAgentBar',
+      DetailFooter: 'DetailFooter',
+      DetailNextCard: 'DetailNextCard',
+      DetailTopMeta: 'DetailTopMeta',
+    },
+    '../components/BlogBadges': { default: 'BlogBadges' },
+    '../components/BlogEntryVisual': { default: 'BlogEntryVisual' },
+    '../components/blog/ProjectContextStrip': { default: 'ProjectContextStrip' },
+    '../components/blog/BlogToc': { default: 'BlogToc' },
+  }
+}
+
+test('BlogPage source and content-pages.css enforce equal-height roadmap, Swiss list, zero demo markers, and non-nested evo links', () => {
+  const pageSrc = readFileSync(new URL('../src/pages/BlogPage.tsx', import.meta.url), 'utf8')
+  const cssSrc = readFileSync(new URL('../src/content-pages.css', import.meta.url), 'utf8')
+
+  assert.doesNotMatch(pageSrc, /含[^\n"'`]{0,12}演示/, 'BlogPage.tsx must never render "含xx演示" labels')
+  assert.doesNotMatch(pageSrc, /✦/, 'BlogPage.tsx must never render ✦ markers on /blog index')
+  assert.doesNotMatch(pageSrc, /我/, 'BlogPage.tsx must contain zero first-person pronouns')
+  assert.match(pageSrc, /BLOG_PROJECT_ORDER/)
+  assert.match(pageSrc, /BLOG_PROJECT_BLUEPRINTS/)
+  assert.match(pageSrc, /getBlogPostKindLabel/)
+  assert.match(pageSrc, /getSubsystemLabel/)
+  assert.match(pageSrc, /isEvolvedPost/)
+
+  assert.match(
+    cssSrc,
+    /\.blog-roadmap-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);[\s\S]*?align-items:\s*stretch;/,
+    '.blog-roadmap-grid must enforce 3 equal columns with align-items: stretch',
+  )
+  assert.match(
+    cssSrc,
+    /\.blog-roadmap-card\s*\{[\s\S]*?display:\s*flex;[\s\S]*?flex-direction:\s*column;[\s\S]*?justify-content:\s*space-between;[\s\S]*?height:\s*100%;/,
+    '.blog-roadmap-card must enforce equal-height flex column',
+  )
+  assert.match(
+    cssSrc,
+    /\.blog-roadmap-foot\s*\{[\s\S]*?margin-top:\s*auto;/,
+    '.blog-roadmap-foot must pin CTA to card bottom with margin-top: auto',
+  )
+  assert.ok(cssSrc.includes('.blog-swiss-row'), 'Missing .blog-swiss-row rule')
+  assert.ok(cssSrc.includes('.blog-evo-row'), 'Missing .blog-evo-row rule')
+})
+
+test('BlogPage renders equal-height 3-project roadmap, Swiss mainline rows, non-nested evolution rows, and scope/topic filtering', () => {
+  const rawEnumRegex = /\b(?:arch-eval|evolved|orchestration|postmortem|fin-rag)\b/
+
+  // Default render: all topics, scope='all' (includes evolution band)
+  const modAll = loadTs(new URL('../src/pages/BlogPage.tsx', import.meta.url), createPageStubs())
+  const treeAll = modAll.default()
+  const fullText = extractText(treeAll)
+
+  assert.doesNotMatch(fullText, /含[^\n]{0,12}演示/)
+  assert.doesNotMatch(fullText, /✦/)
+  assert.doesNotMatch(fullText, rawEnumRegex)
+
+  const roadmapCards = findNodes(treeAll, (n) => hasClass(n, 'blog-roadmap-card'))
+  assert.equal(roadmapCards.length, 3)
+  const roadmapCtaTargets = roadmapCards.map((card) => {
+    assert.equal(findNodes(card, (n) => hasClass(n, 'blog-roadmap-top')).length, 1)
+    const foots = findNodes(card, (n) => hasClass(n, 'blog-roadmap-foot'))
+    assert.equal(foots.length, 1)
+    const links = findNodes(foots[0], isLinkNode)
+    assert.equal(links.length, 1)
+    return links[0].props.to
+  })
+  assert.deepEqual(roadmapCtaTargets, [
+    '/blog/interviewbuddy-system-overview',
+    '/projects/aidr',
+    '/projects/squabble',
+  ])
+
+  const swissRows = findNodes(treeAll, (n) => hasClass(n, 'blog-swiss-row'))
+  const expectedMainlineCount = blog.BLOG_POSTS.filter((p) => !blog.isEvolvedPost(p)).length
+  const expectedEvolvedCount = blog.BLOG_POSTS.filter((p) => blog.isEvolvedPost(p)).length
+  assert.equal(swissRows.length, expectedMainlineCount)
+  assert.equal(swissRows[0].props.to, '/blog/interviewbuddy-system-overview')
+
+  const evoRows = findNodes(treeAll, (n) => hasClass(n, 'blog-evo-row'))
+  assert.equal(evoRows.length, expectedEvolvedCount)
+  for (const row of evoRows) {
+    assert.ok(!isLinkNode(row), '.blog-evo-row itself must not be an anchor/Link')
+    const directLinks = findNodes(row, isLinkNode)
+    assert.ok(directLinks.length >= 1, '.blog-evo-row must contain clickable post link')
+    for (const link of directLinks) {
+      const nestedInside = findNodes(link.props?.children, isLinkNode)
+      assert.equal(nestedInside.length, 0, 'Found nested <a>/<Link> inside .blog-evo-row link')
+    }
+  }
+
+  // Scope = 'mainline' hides evolution band cleanly
+  const modMainline = loadTs(
+    new URL('../src/pages/BlogPage.tsx', import.meta.url),
+    createPageStubs({ stateOverrides: ['mainline'] }),
+  )
+  const treeMainline = modMainline.default()
+  assert.equal(findNodes(treeMainline, (n) => hasClass(n, 'blog-evo-row')).length, 0)
+  assert.equal(findNodes(treeMainline, (n) => hasClass(n, 'blog-swiss-row')).length, expectedMainlineCount)
+
+  // Legacy query param CareerPilot normalizes to InterviewBuddy and sorts mainline by seriesOrder asc
+  const modLegacy = loadTs(
+    new URL('../src/pages/BlogPage.tsx', import.meta.url),
+    createPageStubs({ topic: 'CareerPilot' }),
+  )
+  const treeLegacy = modLegacy.default()
+  const ibMainlineRows = findNodes(treeLegacy, (n) => hasClass(n, 'blog-swiss-row'))
+  const expectedIbMainline = blog.BLOG_POSTS
+    .filter((p) => blog.getBlogTopicGroup(p) === 'InterviewBuddy' && !blog.isEvolvedPost(p))
+    .sort((a, b) => a.seriesOrder - b.seriesOrder)
+  assert.deepEqual(
+    Array.from(ibMainlineRows, (r) => r.props.to),
+    Array.from(expectedIbMainline, (p) => `/blog/${p.slug}`),
+  )
+})
+
+test('BlogPostPage imports blog-reader.css after editorial-detail.css, uses getSeriesNeighbors, and suppresses duplicate TL;DR for v3 posts', () => {
+  const postPageSrc = readFileSync(new URL('../src/pages/BlogPostPage.tsx', import.meta.url), 'utf8')
+
+  const edIdx = postPageSrc.indexOf("import '../editorial-detail.css'")
+  const brIdx = postPageSrc.indexOf("import '../blog-reader.css'")
+  assert.ok(edIdx >= 0, 'BlogPostPage.tsx must import ../editorial-detail.css')
+  assert.ok(brIdx > edIdx, 'BlogPostPage.tsx must import ../blog-reader.css AFTER ../editorial-detail.css')
+
+  assert.match(postPageSrc, /getSeriesNeighbors/)
+  assert.doesNotMatch(postPageSrc, /BLOG_POSTS\[\(currentIdx\s*\+\s*1\)\s*%/)
+  assert.doesNotMatch(postPageSrc, /我/, 'BlogPostPage.tsx must contain zero first-person pronouns')
+
+  // 1. Upgraded v3 post (has keyTakeaways) suppresses .ed-tldr and renders same-project series nav
+  const modV3 = loadTs(
+    new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
+    createPageStubs({ slug: 'interviewbuddy-context-cache-and-async-compaction' }),
+  )
+  const treeV3 = modV3.default()
+  assert.equal(findNodes(treeV3, (n) => hasClass(n, 'ed-tldr')).length, 0, 'v3 post with keyTakeaways must not render .ed-tldr')
+  const shellsV3 = findNodes(treeV3, (n) => hasClass(n, 'br-reader-shell'))
+  assert.equal(shellsV3.length, 1)
+  assert.ok(hasClass(shellsV3[0], 'has-no-toc'), 'When tocSectionCount === 0, shell must have has-no-toc')
+  assert.equal(findNodes(treeV3, (n) => n.type === 'BlogToc').length, 1)
+  assert.equal(findNodes(treeV3, (n) => n.type === 'ProjectContextStrip').length, 1)
+  assert.equal(findNodes(treeV3, (n) => n.props?.id === 'blog-article-body').length, 1)
+
+  const seriesCardsV3 = findNodes(treeV3, (n) => hasClass(n, 'br-series-card'))
+  assert.equal(seriesCardsV3.length, 2)
+  assert.equal(seriesCardsV3[0].props.to, '/blog/interviewbuddy-rag-v3-ablation-and-production-architecture')
+  assert.equal(seriesCardsV3[1].props.to, '/blog/careerpilot-why-no-langchain-agent-harness')
+
+  // 2. When tocSectionCount > 0, shell drops has-no-toc
+  const modWithToc = loadTs(
+    new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
+    createPageStubs({ slug: 'interviewbuddy-context-cache-and-async-compaction', stateOverrides: [6] }),
+  )
+  const treeWithToc = modWithToc.default()
+  const shellsWithToc = findNodes(treeWithToc, (n) => hasClass(n, 'br-reader-shell'))
+  assert.equal(shellsWithToc.length, 1)
+  assert.ok(!hasClass(shellsWithToc[0], 'has-no-toc'))
+
+  // 3. Legacy post (no keyTakeaways) still renders single .ed-tldr
+  const modLegacyPost = loadTs(
+    new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
+    createPageStubs({ slug: 'interviewbuddy-rag-v3-ablation-and-production-architecture' }),
+  )
+  const treeLegacyPost = modLegacyPost.default()
+  assert.equal(findNodes(treeLegacyPost, (n) => hasClass(n, 'ed-tldr')).length, 1)
+
+  // 4. First post in AIDR falls back cleanly to /projects/aidr on left; last post falls back to /blog on right
+  const modAidrFirst = loadTs(
+    new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
+    createPageStubs({ slug: 'zero-backdoors-aidr-on-kubernetes' }),
+  )
+  const aidrFirstCards = findNodes(modAidrFirst.default(), (n) => hasClass(n, 'br-series-card'))
+  assert.equal(aidrFirstCards.length, 2)
+  assert.equal(aidrFirstCards[0].props.to, '/projects/aidr')
+  assert.equal(aidrFirstCards[1].props.to, '/blog/aidr-trace-dataset-11-rules-and-small-model-eval')
+
+  const modAidrLast = loadTs(
+    new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
+    createPageStubs({ slug: 'aidr-trace-dataset-11-rules-and-small-model-eval' }),
+  )
+  const aidrLastCards = findNodes(modAidrLast.default(), (n) => hasClass(n, 'br-series-card'))
+  assert.equal(aidrLastCards.length, 2)
+  assert.equal(aidrLastCards[0].props.to, '/blog/zero-backdoors-aidr-on-kubernetes')
+  assert.equal(aidrLastCards[1].props.to, '/blog')
+
+  // 5. Last post in InterviewBuddy links back to overviewSlug on right
+  const modIbLast = loadTs(
+    new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
+    createPageStubs({ slug: 'careerpilot-agent-workspace' }),
+  )
+  const ibLastCards = findNodes(modIbLast.default(), (n) => hasClass(n, 'br-series-card'))
+  assert.equal(ibLastCards.length, 2)
+  assert.equal(ibLastCards[1].props.to, '/blog/interviewbuddy-system-overview')
 })

@@ -1,15 +1,27 @@
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
-import { BLOG_POSTS, getBlogPost } from '../lib/blogPosts'
-import { useLocale } from '../lib/locale'
 import {
-  DetailCompactAgentBar,
-  DetailFooter,
-  DetailNextCard,
-  DetailTopMeta,
-} from '../components/DetailPrimitives'
-import BlogBadges from '../components/BlogBadges'
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  type ComponentType,
+  type LazyExoticComponent,
+} from 'react'
+import { Link, Navigate, useParams } from 'react-router'
+import {
+  getBlogPost,
+  getBlogPostKindLabel,
+  getBlogTopicGroup,
+  getSeriesNeighbors,
+  getSubsystemLabel,
+  type BlogPostMeta,
+} from '../lib/blogPosts'
+import { getBlogProjectBlueprint } from '../lib/blogProjects'
+import { useLocale } from '../lib/locale'
+import { DetailCompactAgentBar, DetailFooter } from '../components/DetailPrimitives'
+import BlogToc from '../components/blog/BlogToc'
+import ProjectContextStrip from '../components/blog/ProjectContextStrip'
 import '../editorial-detail.css'
+import '../blog-reader.css'
 
 const POST_BODIES: Record<string, LazyExoticComponent<ComponentType>> = {
   'interviewbuddy-context-cache-and-async-compaction': lazy(() => import('../components/blog/InterviewBuddyContextCache')),
@@ -36,10 +48,8 @@ const POST_BODIES: Record<string, LazyExoticComponent<ComponentType>> = {
   'zero-backdoors-aidr-on-kubernetes': lazy(() => import('../components/blog/ZeroBackdoorsAidrK8s')),
 }
 
-const PROJECT_LABELS: Record<string, string> = {
-  'agent-interview': 'InterviewBuddy',
-  aidr: 'AIDR',
-  squabble: 'Squabble',
+function cleanSubsystemLabel(post: BlogPostMeta): string {
+  return getSubsystemLabel(post).replace(/^\d+\.\s*/, '')
 }
 
 function BlogBodySkeleton() {
@@ -58,124 +68,188 @@ function BlogBodySkeleton() {
 export default function BlogPostPage() {
   const { slug } = useParams()
   const locale = useLocale()
+  const isEn = locale === 'en'
+  const [tocSectionCount, setTocSectionCount] = useState(0)
+
   const post = slug ? getBlogPost(slug) : undefined
   const Body = post ? POST_BODIES[post.slug] : undefined
+
+  useEffect(() => {
+    setTocSectionCount(0)
+  }, [post?.slug])
 
   if (!post || !Body) {
     return <Navigate to="/blog" replace />
   }
 
-  const currentIdx = BLOG_POSTS.findIndex((item) => item.slug === post.slug)
-  const postNumber = String((currentIdx >= 0 ? currentIdx : 0) + 1).padStart(2, '0')
-  const nextPost = BLOG_POSTS[(currentIdx + 1) % BLOG_POSTS.length]
-  const resolvedProjectSlug =
-    post.projectSlug ??
-    (post.slug.startsWith('careerpilot') || post.slug.startsWith('interviewbuddy')
-      ? 'agent-interview'
-      : post.slug.includes('aidr')
-        ? 'aidr'
-        : post.slug.includes('squabble')
-          ? 'squabble'
-          : undefined)
-  const projectLabel = resolvedProjectSlug ? PROJECT_LABELS[resolvedProjectSlug] ?? '项目主页' : undefined
+  const group = getBlogTopicGroup(post)
+  const blueprint = getBlogProjectBlueprint(group)
+  const { prev, next } = getSeriesNeighbors(post.slug)
+  const hasV3Takeaways = Boolean(post.keyTakeaways && post.keyTakeaways.length > 0)
+  const hasOverviewFallback = Boolean(
+    blueprint.overviewReady && blueprint.overviewSlug && post.slug !== blueprint.overviewSlug,
+  )
+  const nextFallbackTo = hasOverviewFallback ? `/blog/${blueprint.overviewSlug}` : '/blog'
+  const prevFallbackTo = blueprint.projectPagePath || '/blog'
 
   return (
     <main id="project-content" tabIndex={-1} className="ed-page ed-page-blog">
-      <article className="ed-stack">
-        <header className="ed-hero">
-          <DetailTopMeta
-            backTo="/blog"
-            backLabel={locale === 'en' ? '← All writing' : '← 全部文章'}
-            badge={post.topic}
-            rightTag={`POST #${postNumber}`}
-          />
-          {(post.pinned || post.featured || post.isNew || post.flagshipNote) && (
-            <div className="ed-flagship-bar">
-              <BlogBadges
-                pinned={post.pinned}
-                featured={post.featured}
-                isNew={post.isNew}
-                locale={locale}
-              />
-              {post.flagshipNote && <span className="ed-flagship-note">{post.flagshipNote}</span>}
-            </div>
-          )}
-          <h1 className="ed-title">{post.title}</h1>
-          <p className="ed-subtitle">{post.subtitle}</p>
-          <div className="ed-meta-strip">
-            <span className="ed-meta-info">
-              <span>{post.dateLabel}</span>
-              <span aria-hidden="true">·</span>
-              <span>{post.readingTime}</span>
-              <span aria-hidden="true">·</span>
-              <span>Lueyu</span>
-            </span>
-            <div className="ed-meta-links">
-              {resolvedProjectSlug && (
-                <Link className="ed-meta-link ed-meta-link-accent" to={`/projects/${resolvedProjectSlug}`}>
-                  {locale === 'en' ? `Project: ${projectLabel} ↗` : `关联项目：${projectLabel} ↗`}
-                </Link>
-              )}
-              {post.repo && (
-                <a className="ed-meta-link" href={post.repo} target="_blank" rel="noopener noreferrer">
-                  GitHub ↗
-                </a>
-              )}
-            </div>
-          </div>
-        </header>
+      <div className={`br-reader-shell${tocSectionCount === 0 ? ' has-no-toc' : ''}`}>
+        <BlogToc
+          post={post}
+          containerSelector="#blog-article-body"
+          locale={locale}
+          onSectionsChange={setTocSectionCount}
+        />
 
-        <section className="ed-tldr" aria-label="核心摘要">
-          <div className="ed-tldr-head">
-            <span className="ed-badge">TL;DR · 核心结论</span>
-            <span className="ed-tldr-hint">
-              {locale === 'en' ? '30-second takeaway' : '30 秒读完这篇复盘'}
-            </span>
-          </div>
-          <p>{post.description}</p>
-        </section>
-
-        <Suspense fallback={<BlogBodySkeleton />}>
-          <Body />
-        </Suspense>
-
-        <section className="ed-stack-section" aria-label="文章标签与边界说明">
-          <div className="ed-pills">
-            {post.tags.map((tag) => (
-              <span className="ed-pill" key={tag}>
-                #{tag}
+        <article className="br-article-col ed-stack">
+          <div className="br-hero-top">
+            <div className="br-hero-top-left">
+              <Link className="ed-back-pill" to="/blog">
+                {isEn ? '← All writing' : '← 全部文章'}
+              </Link>
+              <span className={`br-archetype-pill is-${post.kind}`}>
+                {getBlogPostKindLabel(post.kind, locale)}
               </span>
-            ))}
+              <span className="br-hero-crumb">
+                {`${group} · ${cleanSubsystemLabel(post)}`}
+              </span>
+            </div>
+
+            <div className="br-hero-right">
+              <span className="tabular">{post.dateLabel}</span>
+              {post.repo && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <a href={post.repo} target="_blank" rel="noopener noreferrer">
+                    GitHub ↗
+                  </a>
+                </>
+              )}
+              {blueprint.projectPagePath && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <Link to={blueprint.projectPagePath}>
+                    {isEn ? 'Project ↗' : '项目主页 ↗'}
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
-          <p className="ed-note">
-            {post.footerNote ?? '工程复盘记录，所有实现细节均可在对应开源仓库中核验。'}
-          </p>
-        </section>
 
-        <DetailCompactAgentBar
-          label={
-            locale === 'en'
-              ? 'Want to trace this writeup back to the actual repository code?'
-              : '想对照这篇复盘直接翻真实仓库源码或追问工程取舍？'
-          }
-          buttonText={locale === 'en' ? '✦ Ask Agent →' : '✦ 问 Agent 源码 →'}
-          prompt={`关于博客文章《${post.title}》，请结合对应项目仓库的真实代码，帮我总结最核心的工程亮点与架构取舍。`}
-        />
+          <header className="ed-hero">
+            <h1 className="ed-title">{post.title}</h1>
+            <p className="ed-subtitle">{post.subtitle}</p>
+          </header>
 
-        {nextPost && (
-          <DetailNextCard
-            kicker="NEXT ARTICLE"
-            title={nextPost.title}
-            to={`/blog/${nextPost.slug}`}
+          <ProjectContextStrip post={post} locale={locale} />
+
+          {!hasV3Takeaways && (
+            <section className="ed-tldr" aria-label={isEn ? 'Key summary' : '核心摘要'}>
+              <div className="ed-tldr-head">
+                <span className="ed-badge">TL;DR · 核心结论</span>
+                <span className="ed-tldr-hint">
+                  {isEn ? '30-second takeaway' : '30 秒读完这篇复盘'}
+                </span>
+              </div>
+              <p>{post.description}</p>
+            </section>
+          )}
+
+          <div id="blog-article-body">
+            <Suspense fallback={<BlogBodySkeleton />}>
+              <Body />
+            </Suspense>
+          </div>
+
+          <section className="ed-stack-section" aria-label={isEn ? 'Tags and scope notes' : '文章标签与边界说明'}>
+            <div className="ed-pills">
+              {post.tags.map((tag) => (
+                <span className="ed-pill" key={tag}>
+                  #{tag}
+                </span>
+              ))}
+            </div>
+            <p className="ed-note">
+              {post.footerNote ?? '工程复盘记录，所有实现细节均可在对应开源仓库中核验。'}
+            </p>
+          </section>
+
+          <DetailCompactAgentBar
+            label={
+              isEn
+                ? 'Want to trace this writeup back to the actual repository code?'
+                : '想对照这篇复盘直接翻真实仓库源码或追问工程取舍？'
+            }
+            buttonText={isEn ? 'Ask Agent →' : '问 Agent 源码 →'}
+            prompt={`关于博客文章《${post.title}》，请结合对应项目仓库的真实代码，总结最核心的工程亮点与架构取舍。`}
           />
-        )}
 
-        <DetailFooter
-          left="© 2026 Lueyu · Engineering Notes"
-          secondaryTo="/blog"
-          secondaryLabel={locale === 'en' ? 'All writing' : '全部文章'}
-        />
-      </article>
+          <nav className="br-series-nav" aria-label={isEn ? 'Project reading series' : '同项目系列导航'}>
+            {prev ? (
+              <Link className="br-series-card" to={`/blog/${prev.slug}`}>
+                <span className="br-series-kicker">
+                  {isEn
+                    ? `← Previous · ${cleanSubsystemLabel(prev)}`
+                    : `← 同项目上一篇 · ${cleanSubsystemLabel(prev)}`}
+                </span>
+                <span className="br-series-title">{prev.title}</span>
+              </Link>
+            ) : (
+              <Link className="br-series-card" to={prevFallbackTo}>
+                <span className="br-series-kicker">
+                  {isEn
+                    ? `← ${blueprint.displayName} Project`
+                    : `← 返回 ${blueprint.displayName} 项目主页`}
+                </span>
+                <span className="br-series-title">
+                  {isEn
+                    ? `Explore ${blueprint.displayName} architecture & highlights`
+                    : `查看 ${blueprint.displayName} 架构档案与核心亮点`}
+                </span>
+              </Link>
+            )}
+
+            {next ? (
+              <Link className="br-series-card is-next" to={`/blog/${next.slug}`}>
+                <span className="br-series-kicker">
+                  {isEn
+                    ? `Next · ${cleanSubsystemLabel(next)} →`
+                    : `同项目下一篇 · ${cleanSubsystemLabel(next)} →`}
+                </span>
+                <span className="br-series-title">{next.title}</span>
+              </Link>
+            ) : (
+              <Link className="br-series-card is-next" to={nextFallbackTo}>
+                <span className="br-series-kicker">
+                  {hasOverviewFallback
+                    ? isEn
+                      ? 'Back to Overview →'
+                      : '回到项目全景导读 →'
+                    : isEn
+                      ? 'All Engineering Notes →'
+                      : '返回全部工程博客 →'}
+                </span>
+                <span className="br-series-title">
+                  {hasOverviewFallback
+                    ? isEn
+                      ? `${blueprint.displayName} System Overview & Reading Map`
+                      : `《${blueprint.displayName} 全景导读》与按需阅读地图`
+                    : isEn
+                      ? 'Browse all project roadmaps and deep dives'
+                      : '浏览全部项目路线图与专题复盘'}
+                </span>
+              </Link>
+            )}
+          </nav>
+
+          <DetailFooter
+            left="© 2026 Lueyu · Engineering Notes"
+            secondaryTo="/blog"
+            secondaryLabel={isEn ? 'All writing' : '全部文章'}
+          />
+        </article>
+      </div>
     </main>
   )
 }
