@@ -4,7 +4,7 @@ export type KvCacheMode = 'old' | 'new'
 export type KvZoneStatus = 'cached' | 'partial' | 'fresh'
 
 export interface KvZoneState {
-  id: 'z1' | 'z2' | 'z3' | 'z4'
+  id: 'z0' | 'z1' | 'z2' | 'z3'
   label: string
   status: KvZoneStatus
   statusText: string
@@ -13,7 +13,7 @@ export interface KvZoneState {
 export interface KvCacheSimResult {
   mode: KvCacheMode
   turn: number
-  zone1Mutated: boolean
+  zone0Mutated: boolean
   isCliff: boolean
   isSyncCompactionTurn: boolean
   hitRatePct: number
@@ -36,36 +36,36 @@ const NEW_BILL_ANCHORS: ReadonlyArray<readonly [number, number]> = [
 
 const OLD_BILL_ANCHORS: ReadonlyArray<readonly [number, number]> = [
   [1, 0.0012],
-  [8, 0.0167],
-  [20, 0.1376],
-  [30, 0.2651],
+  [8, 0.0172],
+  [20, 0.1311],
+  [30, 0.2293],
 ]
 
 const NEW_HIT_ANCHORS: ReadonlyArray<readonly [number, number]> = [
-  [2, 72.0],
-  [8, 81.5],
-  [13, 83.2],
-  [20, 85.6],
-  [30, 85.6],
+  [2, 74.0],
+  [8, 86.1],
+  [15, 86.1],
+  [20, 80.0],
+  [30, 83.3],
 ]
 
 const OLD_PRE_CLIFF_NORMAL_HIT_ANCHORS: ReadonlyArray<readonly [number, number]> = [
-  [2, 74.0],
-  [8, 79.7],
-  [11, 70.5],
+  [2, 72.0],
+  [8, 77.3],
+  [11, 68.5],
 ]
 
 const OLD_PRE_CLIFF_SYNC_HIT_ANCHORS: ReadonlyArray<readonly [number, number]> = [
-  [3, 58.0],
-  [6, 56.5],
-  [9, 54.0],
+  [3, 56.0],
+  [6, 54.0],
+  [9, 52.0],
   [12, 50.2],
 ]
 
 const OLD_CLIFF_HIT_ANCHORS: ReadonlyArray<readonly [number, number]> = [
-  [13, 30.8],
-  [20, 30.1],
-  [30, 26.7],
+  [13, 31.0],
+  [20, 31.0],
+  [30, 28.7],
 ]
 
 const SLIDER_TICKS: ReadonlyArray<{ turn: number; label: string; isCliff?: boolean }> = [
@@ -103,55 +103,62 @@ function computeUnitPrice(hitRatePct: number): number {
   return roundTo(h * CACHE_DISCOUNT + (1 - h), 2)
 }
 
+function getOldSyncSpikeMs(turn: number): number {
+  if (turn <= 9) return 5064
+  if (turn <= 21) return 9191
+  return 18040
+}
+
 export function computeKvCacheSim(
   mode: KvCacheMode,
   rawTurn: number,
-  zone1Mutated: boolean,
+  zone0Mutated: boolean,
 ): KvCacheSimResult {
-  const turn = Math.min(30, Math.max(1, Math.round(rawTurn)))
+  const safeTurn = Number.isFinite(rawTurn) ? rawTurn : 1
+  const turn = Math.min(30, Math.max(1, Math.round(safeTurn)))
   const isCliff = mode === 'old' && turn >= 13
   const isSyncCompactionTurn = mode === 'old' && turn >= 3 && turn % 3 === 0
-  const syncBlockingMs = isSyncCompactionTurn ? (turn >= 12 ? 10450 : 5440) : 0
+  const syncBlockingMs = isSyncCompactionTurn ? getOldSyncSpikeMs(turn) : 0
   const baseBill = interpolateAnchors(turn, mode === 'new' ? NEW_BILL_ANCHORS : OLD_BILL_ANCHORS)
 
-  if (zone1Mutated) {
+  if (zone0Mutated) {
     const mutatedBill =
       turn === 1 ? roundTo(baseBill, 4) : roundTo(baseBill * (mode === 'new' ? 3.15 : 1.24), 4)
     return {
       mode,
       turn,
-      zone1Mutated: true,
+      zone0Mutated: true,
       isCliff,
       isSyncCompactionTurn,
       hitRatePct: 0,
       effectiveUnitPrice: 1,
       syncBlockingMs,
       cumulativeBillCny: mutatedBill,
-      stateTag: 'Zone 1 改动 · 全线失效',
+      stateTag: 'Zone 0 改动 · 全线失效',
       statusBanner:
-        '改动第 0 字节起的工具列表后，整条前缀哈希从 Zone 1 到 Zone 4 瞬间 100% 作废，全部历史按 1.00× 原价重算。',
+        '改动第 0 字节起的工具列表后，整条前缀哈希从 Zone 0 到 Zone 3 瞬间 100% 作废，全部历史按 1.00× 原价重算。',
       zones: [
         {
-          id: 'z1',
-          label: 'Zone 1 · 冻结工具与系统提示',
+          id: 'z0',
+          label: 'Zone 0 · 工具定义与系统提示',
           status: 'fresh',
           statusText: '前缀被改动 · 原价重算',
         },
         {
+          id: 'z1',
+          label: 'Zone 1 · 整代锁定摘要与禁令',
+          status: 'fresh',
+          statusText: '级联失效 · 原价重算',
+        },
+        {
           id: 'z2',
-          label: 'Zone 2 · 整代锁定摘要与禁令',
+          label: 'Zone 2 · 近期纯追加原文流',
           status: 'fresh',
           statusText: '级联失效 · 原价重算',
         },
         {
           id: 'z3',
-          label: 'Zone 3 · 近期完整对话流',
-          status: 'fresh',
-          statusText: '级联失效 · 原价重算',
-        },
-        {
-          id: 'z4',
-          label: 'Zone 4 · 本轮新问',
+          label: 'Zone 3 · 本轮新问与动态尾注',
           status: 'fresh',
           statusText: '本轮新增 · 原价重算',
         },
@@ -163,7 +170,7 @@ export function computeKvCacheSim(
     return {
       mode,
       turn,
-      zone1Mutated: false,
+      zone0Mutated: false,
       isCliff: false,
       isSyncCompactionTurn: false,
       hitRatePct: 0,
@@ -172,29 +179,29 @@ export function computeKvCacheSim(
       cumulativeBillCny: roundTo(baseBill, 4),
       stateTag: '第 1 轮冷启动',
       statusBanner:
-        '首轮请求尚无可复用前缀，全部 4 区按原价完成首次预填充；从第 2 轮起前缀开始进入缓存核对。',
+        '首轮请求尚无可复用前缀，Zone 0–3 按原价完成首次预填充；从第 2 轮起前缀开始进入缓存核对。',
       zones: [
         {
-          id: 'z1',
-          label: 'Zone 1 · 冻结工具与系统提示',
+          id: 'z0',
+          label: 'Zone 0 · 工具定义与系统提示',
           status: 'fresh',
           statusText: '首轮建仓 · 原价',
         },
         {
-          id: 'z2',
-          label: 'Zone 2 · 整代锁定摘要与禁令',
+          id: 'z1',
+          label: 'Zone 1 · 整代锁定摘要与禁令',
           status: 'fresh',
           statusText: '尚无摘要 · 原价',
         },
         {
-          id: 'z3',
-          label: 'Zone 3 · 近期完整对话流',
+          id: 'z2',
+          label: 'Zone 2 · 近期纯追加原文流',
           status: 'fresh',
           statusText: '首轮建仓 · 原价',
         },
         {
-          id: 'z4',
-          label: 'Zone 4 · 本轮新问',
+          id: 'z3',
+          label: 'Zone 3 · 本轮新问与动态尾注',
           status: 'fresh',
           statusText: '本轮新增 · 原价',
         },
@@ -209,7 +216,7 @@ export function computeKvCacheSim(
     return {
       mode,
       turn,
-      zone1Mutated: false,
+      zone0Mutated: false,
       isCliff: false,
       isSyncCompactionTurn: false,
       hitRatePct,
@@ -218,30 +225,30 @@ export function computeKvCacheSim(
       cumulativeBillCny: roundTo(baseBill, 4),
       stateTag: isEpochFrozen ? '整代冻结 · 异步旁路' : '零压缩热区 · 稳态命中',
       statusBanner: isEpochFrozen
-        ? 'Zone 1–2 整代字节冻结、Zone 3 纯追加，异步单次压缩在回答流结束后旁路完成，首字边界阻塞恒为 +0 ms。'
-        : '短中会话停留在零压缩热区，Zones 1–3 全段稳定命中 0.1 折前缀缓存，仅本轮新问按原价计算。',
+        ? 'Zone 0–1 整代字节冻结、Zone 2 纯追加，异步单次压缩在回答流结束后旁路完成，首字边界阻塞恒为 +0 ms。'
+        : '短中会话停留在零压缩热区，Zone 0–2 全段稳定命中 0.1 折前缀缓存，仅 Zone 3 动态尾注与本轮新问按原价计算。',
       zones: [
         {
-          id: 'z1',
-          label: 'Zone 1 · 冻结工具与系统提示',
+          id: 'z0',
+          label: 'Zone 0 · 工具定义与系统提示',
           status: 'cached',
           statusText: '0.1 折命中',
         },
         {
-          id: 'z2',
-          label: 'Zone 2 · 整代锁定摘要与禁令',
+          id: 'z1',
+          label: 'Zone 1 · 整代锁定摘要与禁令',
           status: 'cached',
           statusText: isEpochFrozen ? '整代冻结 · 0.1 折' : '热区稳态 · 0.1 折',
         },
         {
-          id: 'z3',
-          label: 'Zone 3 · 近期完整对话流',
+          id: 'z2',
+          label: 'Zone 2 · 近期纯追加原文流',
           status: 'cached',
           statusText: '纯追加 · 0.1 折',
         },
         {
-          id: 'z4',
-          label: 'Zone 4 · 本轮新问',
+          id: 'z3',
+          label: 'Zone 3 · 本轮新问与动态尾注',
           status: 'fresh',
           statusText: '原价计算',
         },
@@ -249,14 +256,14 @@ export function computeKvCacheSim(
     }
   }
 
-  // mode === 'old' && !zone1Mutated && turn >= 2
+  // mode === 'old' && !zone0Mutated && turn >= 2
   if (isCliff) {
     const hitRatePct = roundTo(interpolateAnchors(turn, OLD_CLIFF_HIT_ANCHORS), 1)
     const effectiveUnitPrice = computeUnitPrice(hitRatePct)
     return {
       mode,
       turn,
-      zone1Mutated: false,
+      zone0Mutated: false,
       isCliff: true,
       isSyncCompactionTurn,
       hitRatePct,
@@ -265,30 +272,30 @@ export function computeKvCacheSim(
       cumulativeBillCny: roundTo(baseBill, 4),
       stateTag: isSyncCompactionTurn ? '滑窗悬崖 + 同步阻塞尖峰' : '第 13 轮滑窗悬崖',
       statusBanner: isSyncCompactionTurn
-        ? '旧滑窗每轮挤掉最老 2 条消息令 Zone 2–4 全线原价重算，本轮恰好撞上每 3 轮同步双调用压缩，首字额外卡顿 +10,450 ms。'
-        : '进入第 13 轮滑窗悬崖：Zone 3 头部每轮左移，导致 Zone 1 之后全部缓存 100% 击穿（且每 3 轮额外叠压 +10,450 ms 阻塞）。',
+        ? `旧滑窗每轮挤掉最老 2 条消息令 Zone 1–3 全线原价重算，本轮恰好撞上每 3 轮同步双调用压缩，首字额外卡顿 +${syncBlockingMs.toLocaleString('en-US')} ms。`
+        : '进入第 13 轮滑窗悬崖：Zone 2 头部每轮左移，导致 Zone 0 之后全部缓存 100% 击穿（且每 3 轮额外叠加 +9,191 至 +18,040 ms 阻塞）。',
       zones: [
         {
-          id: 'z1',
-          label: 'Zone 1 · 冻结工具与系统提示',
+          id: 'z0',
+          label: 'Zone 0 · 工具定义与系统提示',
           status: 'cached',
           statusText: '仅首段 0.1 折',
         },
         {
-          id: 'z2',
-          label: 'Zone 2 · 整代锁定摘要与禁令',
+          id: 'z1',
+          label: 'Zone 1 · 整代锁定摘要与禁令',
           status: 'fresh',
           statusText: '动态尾区 · 原价重算',
         },
         {
-          id: 'z3',
-          label: 'Zone 3 · 近期完整对话流',
+          id: 'z2',
+          label: 'Zone 2 · 近期纯追加原文流',
           status: 'fresh',
           statusText: '头部左移 · 100% 击穿',
         },
         {
-          id: 'z4',
-          label: 'Zone 4 · 本轮新问',
+          id: 'z3',
+          label: 'Zone 3 · 本轮新问与动态尾注',
           status: 'fresh',
           statusText: '原价计算',
         },
@@ -308,7 +315,7 @@ export function computeKvCacheSim(
   return {
     mode,
     turn,
-    zone1Mutated: false,
+    zone0Mutated: false,
     isCliff: false,
     isSyncCompactionTurn,
     hitRatePct,
@@ -318,29 +325,29 @@ export function computeKvCacheSim(
     stateTag: isSyncCompactionTurn ? '每 3 轮同步压缩阻塞' : '滑窗前 · 摘要重复计费',
     statusBanner: isSyncCompactionTurn
       ? `第 ${turn} 轮触发旧版每 3 轮同步双调用压缩：摘要塞在动态尾区原地覆写，首字前被迫同步阻塞 +${syncBlockingMs.toLocaleString('en-US')} ms。`
-      : '尚未撞上第 13 轮滑窗悬崖，但滚动摘要仍塞在动态尾区且未过滤已压缩旧文，Zone 2 持续原价重算。',
+      : '尚未撞上第 13 轮滑窗悬崖，但滚动摘要仍塞在动态尾区且未过滤已压缩旧文，Zone 1 持续原价重算。',
     zones: [
       {
-        id: 'z1',
-        label: 'Zone 1 · 冻结工具与系统提示',
+        id: 'z0',
+        label: 'Zone 0 · 工具定义与系统提示',
         status: 'cached',
         statusText: '0.1 折命中',
       },
       {
-        id: 'z2',
-        label: 'Zone 2 · 整代锁定摘要与禁令',
+        id: 'z1',
+        label: 'Zone 1 · 整代锁定摘要与禁令',
         status: 'fresh',
         statusText: isSyncCompactionTurn ? '每 3 轮改写 · 原价' : '尾区漂移 · 原价',
       },
       {
-        id: 'z3',
-        label: 'Zone 3 · 近期完整对话流',
+        id: 'z2',
+        label: 'Zone 2 · 近期纯追加原文流',
         status: isSyncCompactionTurn ? 'fresh' : 'partial',
         statusText: isSyncCompactionTurn ? '同步压缩 · 原价重算' : '部分命中 · 含重复旧文',
       },
       {
-        id: 'z4',
-        label: 'Zone 4 · 本轮新问',
+        id: 'z3',
+        label: 'Zone 3 · 本轮新问与动态尾注',
         status: 'fresh',
         statusText: '原价计算',
       },
@@ -351,9 +358,9 @@ export function computeKvCacheSim(
 export default function KVCacheLab() {
   const [mode, setMode] = useState<KvCacheMode>('new')
   const [turn, setTurn] = useState<number>(20)
-  const [zone1Mutated, setZone1Mutated] = useState<boolean>(false)
+  const [zone0Mutated, setZone0Mutated] = useState<boolean>(false)
 
-  const sim = computeKvCacheSim(mode, turn, zone1Mutated)
+  const sim = computeKvCacheSim(mode, turn, zone0Mutated)
 
   const hitTone =
     sim.hitRatePct >= 70
@@ -371,12 +378,12 @@ export default function KVCacheLab() {
 
   const blockingTone = sim.syncBlockingMs === 0 ? 'br-lab-readout-green' : 'br-lab-readout-coral'
   const billTone =
-    !sim.zone1Mutated && sim.mode === 'new' ? 'br-lab-readout-green' : 'br-lab-readout-coral'
+    !sim.zone0Mutated && sim.mode === 'new' ? 'br-lab-readout-green' : 'br-lab-readout-coral'
 
   const stateTagTone =
-    sim.zone1Mutated || sim.isCliff || sim.isSyncCompactionTurn
+    sim.zone0Mutated || sim.isCliff || sim.isSyncCompactionTurn
       ? 'is-coral'
-      : sim.turn === 1
+      : sim.turn === 1 || sim.mode === 'old'
         ? 'is-blue'
         : 'is-green'
 
@@ -463,7 +470,7 @@ export default function KVCacheLab() {
             aria-valuetext={`第 ${sim.turn} 轮`}
             onChange={(event) => setTurn(Number(event.target.value))}
           />
-          <div className="br-lab-ticks" aria-label="快速跳转轮次节点">
+          <div className="br-lab-ticks" role="group" aria-label="快速跳转轮次节点">
             {SLIDER_TICKS.map((tick) => (
               <button
                 key={tick.turn}
@@ -471,6 +478,7 @@ export default function KVCacheLab() {
                 className={`br-lab-tick${sim.turn === tick.turn ? ' is-current' : ''}${
                   tick.isCliff ? ' is-cliff' : ''
                 }`}
+                aria-pressed={sim.turn === tick.turn}
                 onClick={() => setTurn(tick.turn)}
               >
                 {tick.label}
@@ -482,11 +490,11 @@ export default function KVCacheLab() {
         <div className="br-lab-controls">
           <button
             type="button"
-            className={`br-lab-action${zone1Mutated ? ' is-active' : ''}`}
-            aria-pressed={zone1Mutated}
-            onClick={() => setZone1Mutated((prev) => !prev)}
+            className={`br-lab-action${zone0Mutated ? ' is-active' : ''}`}
+            aria-pressed={zone0Mutated}
+            onClick={() => setZone0Mutated((prev) => !prev)}
           >
-            {zone1Mutated ? '已改动 Zone 1（恢复稳定前缀）' : '模拟改动 Zone 1 工具列表'}
+            {zone0Mutated ? '已改动 Zone 0（恢复稳定前缀）' : '模拟改动 Zone 0 工具列表'}
           </button>
           <p className="br-lab-status-note" aria-live="polite">
             {sim.statusBanner}
@@ -522,7 +530,7 @@ export default function KVCacheLab() {
       </div>
 
       <p className="br-lab-footnote">
-        演示参数锚定自文中 8 / 20 / 30 轮 BLIND 真实流式压测表（缓存折价按 0.1 折计）。
+        演示数值严格锚定自后文第 05 节 DeepSeek 0.1 折 BLIND 8 / 20 / 30 轮正面 PK 实测表（Arm 2 旧版同步 vs Arm 3 新版四区异步）。
       </p>
     </section>
   )
