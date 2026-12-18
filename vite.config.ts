@@ -47,8 +47,9 @@ export default defineConfig({
           'blog/interviewbuddy-context-cache-and-async-compaction',
           'blog/interviewbuddy-system-overview',
           'blog/interviewbuddy-transparent-timeline-and-parallel-react',
+          'blog/aidr-system-overview',
           'blog/aidr-trace-dataset-11-rules-and-small-model-eval',
-          'blog/aidr-trace-dataset-11-rules-and-small-model-eval',
+          'blog/squabble-system-overview',
         ]) {
           const route = join(output, path)
           mkdirSync(route, { recursive: true })
