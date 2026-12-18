@@ -1,7 +1,6 @@
 import {
   lazy,
   Suspense,
-  useEffect,
   useState,
   type ComponentType,
   type LazyExoticComponent,
@@ -74,10 +73,6 @@ export default function BlogPostPage() {
   const post = slug ? getBlogPost(slug) : undefined
   const Body = post ? POST_BODIES[post.slug] : undefined
 
-  useEffect(() => {
-    setTocSectionCount(0)
-  }, [post?.slug])
-
   if (!post || !Body) {
     return <Navigate to="/blog" replace />
   }
@@ -102,7 +97,7 @@ export default function BlogPostPage() {
           onSectionsChange={setTocSectionCount}
         />
 
-        <article className="br-article-col ed-stack">
+        <article className="br-article-column ed-stack">
           <div className="br-hero-top">
             <div className="br-hero-top-left">
               <Link className="ed-back-pill" to="/blog">
@@ -147,7 +142,9 @@ export default function BlogPostPage() {
           {!hasV3Takeaways && (
             <section className="ed-tldr" aria-label={isEn ? 'Key summary' : '核心摘要'}>
               <div className="ed-tldr-head">
-                <span className="ed-badge">TL;DR · 核心结论</span>
+                <span className="ed-badge">
+                  {isEn ? 'TL;DR · Summary' : 'TL;DR · 核心结论'}
+                </span>
                 <span className="ed-tldr-hint">
                   {isEn ? '30-second takeaway' : '30 秒读完这篇复盘'}
                 </span>

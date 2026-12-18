@@ -278,7 +278,13 @@ function isLinkNode(node) {
   return node?.type === 'RouterLink' || node?.type === 'a'
 }
 
-function createPageStubs({ topic = null, slug = undefined, stateOverrides = [], locale = 'zh-CN' } = {}) {
+function createPageStubs({
+  topic = null,
+  slug = undefined,
+  stateOverrides = [],
+  locale = 'zh-CN',
+  onUseEffect = undefined,
+} = {}) {
   let stateCursor = 0
   const searchParams = {
     get: (key) => (key === 'topic' ? topic : null),
@@ -292,7 +298,9 @@ function createPageStubs({ topic = null, slug = undefined, stateOverrides = [], 
       }
       return [typeof initial === 'function' ? initial() : initial, () => {}]
     },
-    useEffect: () => {},
+    useEffect: (fn, deps) => {
+      if (onUseEffect) onUseEffect(fn, deps)
+    },
     useRef: (v) => ({ current: v }),
     useCallback: (fn) => fn,
     useMemo: (fn) => fn(),
@@ -323,11 +331,7 @@ function createPageStubs({ topic = null, slug = undefined, stateOverrides = [], 
     '../components/DetailPrimitives': {
       DetailCompactAgentBar: 'DetailCompactAgentBar',
       DetailFooter: 'DetailFooter',
-      DetailNextCard: 'DetailNextCard',
-      DetailTopMeta: 'DetailTopMeta',
     },
-    '../components/BlogBadges': { default: 'BlogBadges' },
-    '../components/BlogEntryVisual': { default: 'BlogEntryVisual' },
     '../components/blog/ProjectContextStrip': { default: 'ProjectContextStrip' },
     '../components/blog/BlogToc': { default: 'BlogToc' },
   }
@@ -348,17 +352,27 @@ test('BlogPage source and content-pages.css enforce equal-height roadmap, Swiss 
 
   assert.match(
     cssSrc,
-    /\.blog-roadmap-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);[\s\S]*?align-items:\s*stretch;/,
+    /\.blog-roadmap-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);[^}]*align-items:\s*stretch;/,
     '.blog-roadmap-grid must enforce 3 equal columns with align-items: stretch',
   )
   assert.match(
     cssSrc,
-    /\.blog-roadmap-card\s*\{[\s\S]*?display:\s*flex;[\s\S]*?flex-direction:\s*column;[\s\S]*?justify-content:\s*space-between;[\s\S]*?height:\s*100%;/,
+    /\.blog-roadmap-card\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*justify-content:\s*space-between;[^}]*height:\s*100%;/,
     '.blog-roadmap-card must enforce equal-height flex column',
   )
   assert.match(
     cssSrc,
-    /\.blog-roadmap-foot\s*\{[\s\S]*?margin-top:\s*auto;/,
+    /\.blog-roadmap-head\s*\{[^}]*flex-wrap:\s*wrap;/,
+    '.blog-roadmap-head must wrap gracefully so count pill never overflows at narrow desktop widths',
+  )
+  assert.match(
+    cssSrc,
+    /\.blog-roadmap-cta::after\s*\{[^}]*border-radius:\s*inherit;/,
+    '.blog-roadmap-cta::after should inherit card border-radius',
+  )
+  assert.match(
+    cssSrc,
+    /\.blog-roadmap-foot\s*\{[^}]*margin-top:\s*auto;/,
     '.blog-roadmap-foot must pin CTA to card bottom with margin-top: auto',
   )
   assert.ok(cssSrc.includes('.blog-swiss-row'), 'Missing .blog-swiss-row rule')
@@ -446,19 +460,36 @@ test('BlogPostPage imports blog-reader.css after editorial-detail.css, uses getS
 
   assert.match(postPageSrc, /getSeriesNeighbors/)
   assert.doesNotMatch(postPageSrc, /BLOG_POSTS\[\(currentIdx\s*\+\s*1\)\s*%/)
+  assert.doesNotMatch(postPageSrc, /useEffect\s*\([\s\S]*?setTocSectionCount/, 'BlogPostPage must not register a competing useEffect resetting tocSectionCount')
   assert.doesNotMatch(postPageSrc, /我/, 'BlogPostPage.tsx must contain zero first-person pronouns')
 
-  // 1. Upgraded v3 post (has keyTakeaways) suppresses .ed-tldr and renders same-project series nav
+  const rawEnumRegex = /\b(?:arch-eval|evolved|orchestration|postmortem|fin-rag)\b/
+
+  // 1. Upgraded v3 post (has keyTakeaways) suppresses .ed-tldr, wires BlogToc without competing effect, and renders same-project series nav
+  let effectCalls = 0
   const modV3 = loadTs(
     new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
-    createPageStubs({ slug: 'interviewbuddy-context-cache-and-async-compaction' }),
+    createPageStubs({
+      slug: 'interviewbuddy-context-cache-and-async-compaction',
+      onUseEffect: () => {
+        effectCalls += 1
+      },
+    }),
   )
   const treeV3 = modV3.default()
+  assert.equal(effectCalls, 0, 'BlogPostPage must not register competing useEffect hooks that clobber BlogToc')
+  assert.doesNotMatch(extractText(treeV3), rawEnumRegex)
   assert.equal(findNodes(treeV3, (n) => hasClass(n, 'ed-tldr')).length, 0, 'v3 post with keyTakeaways must not render .ed-tldr')
   const shellsV3 = findNodes(treeV3, (n) => hasClass(n, 'br-reader-shell'))
   assert.equal(shellsV3.length, 1)
   assert.ok(hasClass(shellsV3[0], 'has-no-toc'), 'When tocSectionCount === 0, shell must have has-no-toc')
-  assert.equal(findNodes(treeV3, (n) => n.type === 'BlogToc').length, 1)
+  assert.equal(findNodes(treeV3, (n) => hasClass(n, 'br-article-column')).length, 1)
+
+  const tocNodes = findNodes(treeV3, (n) => n.type === 'BlogToc')
+  assert.equal(tocNodes.length, 1)
+  assert.equal(tocNodes[0].props.containerSelector, '#blog-article-body')
+  assert.equal(typeof tocNodes[0].props.onSectionsChange, 'function')
+
   assert.equal(findNodes(treeV3, (n) => n.type === 'ProjectContextStrip').length, 1)
   assert.equal(findNodes(treeV3, (n) => n.props?.id === 'blog-article-body').length, 1)
 
@@ -477,13 +508,24 @@ test('BlogPostPage imports blog-reader.css after editorial-detail.css, uses getS
   assert.equal(shellsWithToc.length, 1)
   assert.ok(!hasClass(shellsWithToc[0], 'has-no-toc'))
 
-  // 3. Legacy post (no keyTakeaways) still renders single .ed-tldr
+  // 3. Legacy post (no keyTakeaways) still renders single .ed-tldr and localizes badge in EN
   const modLegacyPost = loadTs(
     new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
     createPageStubs({ slug: 'interviewbuddy-rag-v3-ablation-and-production-architecture' }),
   )
   const treeLegacyPost = modLegacyPost.default()
   assert.equal(findNodes(treeLegacyPost, (n) => hasClass(n, 'ed-tldr')).length, 1)
+  assert.doesNotMatch(extractText(treeLegacyPost), rawEnumRegex)
+
+  const modLegacyEn = loadTs(
+    new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
+    createPageStubs({ slug: 'interviewbuddy-rag-v3-ablation-and-production-architecture', locale: 'en' }),
+  )
+  const treeLegacyEn = modLegacyEn.default()
+  const tldrEn = findNodes(treeLegacyEn, (n) => hasClass(n, 'ed-tldr'))
+  assert.equal(tldrEn.length, 1)
+  assert.match(extractText(tldrEn[0]), /TL;DR · Summary/)
+  assert.doesNotMatch(extractText(treeLegacyEn), rawEnumRegex)
 
   // 4. First post in AIDR falls back cleanly to /projects/aidr on left; last post falls back to /blog on right
   const modAidrFirst = loadTs(
