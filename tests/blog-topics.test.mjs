@@ -60,8 +60,8 @@ test('blog topic grouping and counts accurately partition all posts', () => {
     Array.from(counts, (c) => [c.group, c.count]),
     [
       ['InterviewBuddy', 19],
-      ['Squabble', 3],
-      ['AIDR', 2],
+      ['Squabble', 4],
+      ['AIDR', 3],
     ],
   )
   const pinned = blog.BLOG_POSTS.filter((p) => p.pinned)

@@ -85,14 +85,14 @@ test('all 3 project blueprints define plain-language summary, valid paths, and s
 
   assert.equal(aidr.subsystems.length, 3)
   assert.equal(aidr.tone, 'coral')
-  assert.equal(aidr.overviewReady, false)
-  assert.equal(aidr.overviewSlug, undefined)
+  assert.equal(aidr.overviewReady, true)
+  assert.equal(aidr.overviewSlug, 'aidr-system-overview')
   assert.equal(aidr.projectPagePath, '/projects/aidr')
 
   assert.equal(squabble.subsystems.length, 4)
   assert.equal(squabble.tone, 'green')
-  assert.equal(squabble.overviewReady, false)
-  assert.equal(squabble.overviewSlug, undefined)
+  assert.equal(squabble.overviewReady, true)
+  assert.equal(squabble.overviewSlug, 'squabble-system-overview')
   assert.equal(squabble.projectPagePath, '/projects/squabble')
 })
 
@@ -403,8 +403,8 @@ test('BlogPage renders equal-height 3-project roadmap, Swiss mainline rows, non-
   })
   assert.deepEqual(roadmapCtaTargets, [
     '/blog/interviewbuddy-system-overview',
-    '/projects/aidr',
-    '/projects/squabble',
+    '/blog/aidr-system-overview',
+    '/blog/squabble-system-overview',
   ])
 
   const swissRows = findNodes(treeAll, (n) => hasClass(n, 'blog-swiss-row'))
@@ -508,34 +508,24 @@ test('BlogPostPage imports blog-reader.css after editorial-detail.css, uses getS
   assert.equal(shellsWithToc.length, 1)
   assert.ok(!hasClass(shellsWithToc[0], 'has-no-toc'))
 
-  // 3. Legacy post (no keyTakeaways) still renders single .ed-tldr and localizes badge in EN
-  const modLegacyPost = loadTs(
+  // 3. All 26 posts now have keyTakeaways and suppress duplicate .ed-tldr cleanly in ZH and EN
+  const modAllV3En = loadTs(
     new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
-    createPageStubs({ slug: 'interviewbuddy-rag-v3-ablation-and-production-architecture' }),
+    createPageStubs({ slug: 'squabble-system-overview', locale: 'en' }),
   )
-  const treeLegacyPost = modLegacyPost.default()
-  assert.equal(findNodes(treeLegacyPost, (n) => hasClass(n, 'ed-tldr')).length, 1)
-  assert.doesNotMatch(extractText(treeLegacyPost), rawEnumRegex)
+  const treeAllV3En = modAllV3En.default()
+  assert.equal(findNodes(treeAllV3En, (n) => hasClass(n, 'ed-tldr')).length, 0)
+  assert.doesNotMatch(extractText(treeAllV3En), rawEnumRegex)
 
-  const modLegacyEn = loadTs(
-    new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
-    createPageStubs({ slug: 'interviewbuddy-rag-v3-ablation-and-production-architecture', locale: 'en' }),
-  )
-  const treeLegacyEn = modLegacyEn.default()
-  const tldrEn = findNodes(treeLegacyEn, (n) => hasClass(n, 'ed-tldr'))
-  assert.equal(tldrEn.length, 1)
-  assert.match(extractText(tldrEn[0]), /TL;DR · Summary/)
-  assert.doesNotMatch(extractText(treeLegacyEn), rawEnumRegex)
-
-  // 4. First post in AIDR falls back cleanly to /projects/aidr on left; last post falls back to /blog on right
+  // 4. First post in AIDR (overview) links to /projects/aidr on left; last post links back to /blog/aidr-system-overview on right
   const modAidrFirst = loadTs(
     new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
-    createPageStubs({ slug: 'zero-backdoors-aidr-on-kubernetes' }),
+    createPageStubs({ slug: 'aidr-system-overview' }),
   )
   const aidrFirstCards = findNodes(modAidrFirst.default(), (n) => hasClass(n, 'br-series-card'))
   assert.equal(aidrFirstCards.length, 2)
   assert.equal(aidrFirstCards[0].props.to, '/projects/aidr')
-  assert.equal(aidrFirstCards[1].props.to, '/blog/aidr-trace-dataset-11-rules-and-small-model-eval')
+  assert.equal(aidrFirstCards[1].props.to, '/blog/zero-backdoors-aidr-on-kubernetes')
 
   const modAidrLast = loadTs(
     new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
@@ -544,7 +534,7 @@ test('BlogPostPage imports blog-reader.css after editorial-detail.css, uses getS
   const aidrLastCards = findNodes(modAidrLast.default(), (n) => hasClass(n, 'br-series-card'))
   assert.equal(aidrLastCards.length, 2)
   assert.equal(aidrLastCards[0].props.to, '/blog/zero-backdoors-aidr-on-kubernetes')
-  assert.equal(aidrLastCards[1].props.to, '/blog')
+  assert.equal(aidrLastCards[1].props.to, '/blog/aidr-system-overview')
 
   // 5. Last post in InterviewBuddy links back to overviewSlug on right
   const modIbLast = loadTs(
@@ -956,5 +946,135 @@ test('every blog post slug is registered in vite.config.ts static sub-routes', (
       viteSource.includes(`'blog/${post.slug}'`),
       `Missing static sub-route in vite.config.ts: blog/${post.slug}`,
     )
+  }
+})
+
+test('whole-site 26-post Blog v3 editorial, glossary, link, visual, and SVG hygiene gate', () => {
+  assert.equal(blog.BLOG_POSTS.length, 26, 'Expected all 26 blog posts across 3 projects')
+
+  const postPageSrc = readFileSync(new URL('../src/pages/BlogPostPage.tsx', import.meta.url), 'utf8')
+  const importMap = new Map()
+  for (const m of postPageSrc.matchAll(
+    /['"]([a-z0-9-]+)['"]\s*:\s*lazy\(\(\)\s*=>\s*import\(['"]\.\.\/components\/blog\/([A-Za-z0-9]+)['"]\)\)/g,
+  )) {
+    importMap.set(m[1], m[2])
+  }
+  assert.equal(importMap.size, 26, 'Expected 26 lazy post body imports in BlogPostPage.tsx')
+
+  const allSlugs = new Set(blog.BLOG_POSTS.map((p) => p.slug))
+  const forbiddenPrAdr = /\b(?:PR\s*#\d+|ADR\s*\d{4})\b/i
+  const sourceFileExt = /\b[A-Za-z0-9_-]+\.(?:py|tsx?|jsx?|jsonl?|sql|ya?ml|sh)\b/i
+
+  for (const post of blog.BLOG_POSTS) {
+    assert.ok(post.repo && post.repo.startsWith('https://'), `Post ${post.slug} must define repo URL`)
+    assert.ok(post.projectSlug && post.projectSlug.length > 0, `Post ${post.slug} must define projectSlug`)
+    assert.ok(
+      Array.isArray(post.keyTakeaways) && post.keyTakeaways.length === 4,
+      `Post ${post.slug} must have 4 keyTakeaways`,
+    )
+    const metaSurface = [
+      post.title,
+      post.subtitle,
+      post.description,
+      post.footerNote ?? '',
+      ...post.keyTakeaways.map((k) => `${k.value} ${k.label}`),
+    ].join('\n')
+    assert.doesNotMatch(metaSurface, /我/, `First-person pronoun in blogPosts.ts metadata for ${post.slug}`)
+    assert.doesNotMatch(metaSurface, forbiddenPrAdr, `PR/ADR ID leaked in blogPosts.ts metadata for ${post.slug}`)
+    assert.doesNotMatch(metaSurface, sourceFileExt, `Source filename leaked in blogPosts.ts metadata for ${post.slug}`)
+
+    const compName = importMap.get(post.slug)
+    assert.ok(compName, `Missing POST_BODIES entry for ${post.slug}`)
+    const fileUrl = new URL(`../src/components/blog/${compName}.tsx`, import.meta.url)
+    assert.ok(existsSync(fileUrl), `Missing body file ${compName}.tsx`)
+    const src = readFileSync(fileUrl, 'utf8')
+
+    assert.doesNotMatch(src, /我/, `First-person pronoun leaked in ${compName}.tsx`)
+    assert.doesNotMatch(src, /bp-summary/, `Legacy .bp-summary found in ${compName}.tsx`)
+    assert.doesNotMatch(src, forbiddenPrAdr, `PR/ADR ID leaked in ${compName}.tsx`)
+    assert.doesNotMatch(src, sourceFileExt, `Source file extension leaked in ${compName}.tsx`)
+    assert.match(src, /<BpTakeaways\b/, `Missing <BpTakeaways> in ${compName}.tsx`)
+    assert.match(src, /<BpBoundary\b/, `Missing <BpBoundary> in ${compName}.tsx`)
+    assert.match(src, /Figure\b|<BpFigure\b/, `Missing visual figure/screenshot in ${compName}.tsx`)
+
+    for (const m of src.matchAll(/<BpTerm\s+[^>]*id=["']([^"']+)["']/g)) {
+      assert.ok(glossary.getGlossaryEntry(m[1]), `Invalid <BpTerm id="${m[1]}"> in ${compName}.tsx`)
+    }
+    for (const m of src.matchAll(/<Link\s+[^>]*to=["']\/blog\/([^"'#?]+)["']/g)) {
+      assert.ok(allSlugs.has(m[1]), `Broken /blog/${m[1]} link in ${compName}.tsx`)
+    }
+  }
+
+  // Verify all 17 Blog v3 4-piece Figma SVG asset directories (68 SVGs) are valid XML and free of first-person / PR-ADR leaks
+  const decodeXml = (xml) =>
+    xml
+      .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+      .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number.parseInt(dec, 10)))
+
+  const svgDirs = [
+    'interviewbuddy-overview',
+    'hybrid-routing',
+    'aidr-overview',
+    'aidr-k8s-topology',
+    'squabble-overview',
+    'squabble-contract',
+    'squabble-fin-rag',
+    'ib-harness-dag',
+    'ib-react-hitl',
+    'ib-judge-cal',
+    'ib-rsi-flywheel',
+    'ib-outbox-sec',
+    'ib-otel-obs',
+    'ib-chat19-postmortem',
+    'ib-rag-v2',
+    'ib-token-econ',
+    'ib-memory-tiers',
+  ]
+  for (const dir of svgDirs) {
+    for (const variant of ['desktop-light.svg', 'desktop-dark.svg', 'mobile-light.svg', 'mobile-dark.svg']) {
+      const p = new URL(`../src/assets/${dir}/${variant}`, import.meta.url)
+      assert.ok(existsSync(p), `Missing SVG asset: ${dir}/${variant}`)
+      const raw = readFileSync(p, 'utf8')
+      assert.match(raw, /^<svg\b[^>]*\bviewBox="[^"]+"[^>]*>[\s\S]*<\/svg>\s*$/, `Malformed SVG: ${dir}/${variant}`)
+      const decoded = decodeXml(raw)
+      assert.doesNotMatch(decoded, /我/, `First-person pronoun leaked in SVG: ${dir}/${variant}`)
+      assert.doesNotMatch(decoded, forbiddenPrAdr, `PR/ADR ID leaked in SVG: ${dir}/${variant}`)
+      assert.doesNotMatch(decoded, sourceFileExt, `Source filename leaked in SVG: ${dir}/${variant}`)
+    }
+  }
+})
+
+test('AidrThresholdLab and RagFusionLab simulations satisfy anchor grounding, bounds safety, and theme hygiene', () => {
+  const aidrLabPath = new URL('../src/components/blog/labs/AidrThresholdLab.tsx', import.meta.url)
+  const ragLabPath = new URL('../src/components/blog/labs/RagFusionLab.tsx', import.meta.url)
+  for (const [label, p] of [
+    ['AidrThresholdLab.tsx', aidrLabPath],
+    ['RagFusionLab.tsx', ragLabPath],
+  ]) {
+    const src = readFileSync(p, 'utf8')
+    assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b/, `${label} must not hardcode hex colors`)
+    assert.doesNotMatch(src, /我/, `${label} must contain zero first-person pronouns`)
+  }
+
+  const aidrMod = loadTs(aidrLabPath, createPageStubs())
+  assert.equal(typeof aidrMod.computeAidrThresholdSim, 'function')
+  const aLow = aidrMod.computeAidrThresholdSim('agentdog2', Number.NaN)
+  assert.equal(aLow.tau, 0.55)
+  const aAtFpr5 = aidrMod.computeAidrThresholdSim('agentdog2', 0.85)
+  assert.ok(aAtFpr5.directBlockFprPct <= 5.05)
+  assert.ok(Math.abs(aAtFpr5.directBlockTprPct - 26.4) < 0.2)
+  const pAtFpr5 = aidrMod.computeAidrThresholdSim('piccolo', 0.8)
+  assert.ok(pAtFpr5.directBlockFprPct <= 5.05)
+  assert.ok(Math.abs(pAtFpr5.directBlockTprPct - 26.2) < 0.2)
+  assert.equal(aidrMod.computeAidrThresholdSim('ensemble', 0.55).model.measuredAuc, '0.768')
+
+  const ragMod = loadTs(ragLabPath, createPageStubs())
+  assert.equal(typeof ragMod.computeRagFusionSim, 'function')
+  for (const strategy of ['bm25', 'naive-hybrid', 'calibrated-rrf']) {
+    for (const query of ['exact', 'colloquial', 'ood']) {
+      const sim = ragMod.computeRagFusionSim(strategy, query)
+      assert.ok(sim && Array.isArray(sim.candidates) && sim.candidates.length >= 3)
+      assert.ok(Array.isArray(sim.kpis) && sim.kpis.length === 4)
+    }
   }
 })

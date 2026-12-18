@@ -1,155 +1,241 @@
-import { BpSection, BpQuote, BpCode, BpFigure, BpFlow, BpTable } from './bp'
+import { Link } from 'react-router'
+import {
+  BpBoundary,
+  BpCode,
+  BpDeepDive,
+  BpFigure,
+  BpFlow,
+  BpQuote,
+  BpSection,
+  BpTable,
+  BpTakeaways,
+  BpTerm,
+} from './bp'
 
 const IMG = '/images/blog/careerpilot-streaming'
 
 export default function CareerPilotStreamingPolish() {
   return (
     <div className="bp-article">
-      <p>InterviewBuddy 是我在维护的一个 AI 面试教练：它读你的真实作答，按失分项讲知识点，用独立新题验证你有没有真的学会。对话是它的主战场——学习者问一句，助教回答一段。这一轮我盯的是这段回答本身：<strong>从提问到第一个字出现，用户要等多久；字出现之后，又是怎么“吐”出来的。</strong></p>
-      <div className="bp-summary">
-        <strong>成果速览</strong>
-        <ul>
-          <li><strong>首个可见反馈从 30–60 秒的“空白等待”变成“思考面板先亮起”</strong>——此前用户点发送后屏幕上没有任何文字反馈，观感上就是“假流式/卡死了”；首段正文 p50 仍约 10.9–12.8 秒（真实模型配对测量）</li>
-          <li><strong>把模型的思考过程实时推给用户</strong>：一个“思考中…（N 字 · Xs）”面板，边想边显示，正文出现后自动折叠</li>
-          <li><strong>吐字从“0.5 秒一大块”变成 30–60ms 的细粒度流式</strong>，配合前端 rAF 批处理、纯文本轻渲染与打字机光标，消除一卡一卡的感觉</li>
-          <li>顺带修掉了三个真实故障：思考型模型把输出预算吃满导致“未返回完整内容”高频失败、笔记整理点击后零反馈、引文校验逐字匹配误判</li>
-          <li>全量回归 <strong>839 passed / 1 failed（预存环境问题）</strong>，前端 typecheck + build 通过，浏览器端到端验证真实模型链路</li>
-        </ul>
-      </div>
-      <p>这篇文章按“先量、再拆、后修”的顺序记录整个过程——尤其是<strong>推理模型（reasoning model）对流式体验的隐形影响</strong>，这是最容易踩也最少被写下来的坑。</p>
+      <p>
+        点击发送后屏幕死寂 30–60 秒，随后文字一块一块卡顿蹦出——排查发现并非假流式，而是推理模型把首分钟全耗在隐形思考上，流式解析器却把思考内容当噪音直接丢弃。
+      </p>
+      <p>
+        下文按“先量、再拆、后修”复盘{' '}
+        <a href="https://interview-buddy.com/" target="_blank" rel="noopener noreferrer">
+          InterviewBuddy
+        </a>{' '}
+        如何用三把尺子定位推理模型流式卡点，落地思考面板秒级亮起、60ms 细粒度吐字与异步任务反馈闭环。
+      </p>
 
-      <BpSection number="01" title="症状：等 30–60 秒才见字">
-        <p>第一轮交付上线后，反馈很快来了，而且是三个叠加的抱怨：</p>
+      <BpTakeaways
+        note="本机真实推理模型链路实测 · 三把尺子定位 + 839 项后端回归与浏览器端到端验证"
+        items={[
+          { value: '30–60s → ~1s', label: '首屏可见反馈（空白等待→思考面板亮起）', tone: 'green' },
+          { value: '30–60 ms', label: '进程内推送细粒度流式吐字节奏', tone: 'blue' },
+          { value: '10.9–12.8s', label: '真实模型配对首段正文 P50（诚实披露）', tone: 'coral' },
+          { value: '839 项通过', label: '后端全量回归 + 真实流式浏览器验证', tone: 'green' },
+        ]}
+        bullets={[
+          <>
+            <strong>推理思考是核心信号而非噪音</strong>：流式解析器实时透传思考增量并在前端展示「思考中…（字数 · 耗时）」面板，正文流出后自动折叠；思考内容仅驻留连接内存，不污染持久化记录。
+          </>,
+          <>
+            <strong>根除半秒跳块与整段 Markdown 重渲染卡顿</strong>：进程内队列以 30–60ms 节流直推浏览器，配合帧同步批处理、流式期纯文本轻渲染与组件记忆隔离，将每帧开销压至 O(追加文本)。
+          </>,
+          <>
+            <strong>一并清除三颗真实联动暗雷</strong>：放宽推理模型总输出 Token 预算消灭截断重试，补全笔记整理全生命周期反馈桥，并将引文核验升级为折叠空白比对以消除排版误杀。
+          </>,
+        ]}
+      />
+
+      <BpSection number="01" title="症状与三把尺子：为什么 30–60 秒空白不是网络慢？">
+        <p>
+          InterviewBuddy 的核心交互战场是伴学对话：读取候选人真实作答，按失分项讲透知识点，再出独立新题验证掌握度。首轮上线后很快收到三条叠加反馈：
+        </p>
         <ul>
           <li>“流式回复要等差不多 30–60 秒才返回结果，这中间发生了什么，不会是假的流式回复吧？”</li>
-          <li>“回复的效果很卡顿。”——字不是连续吐的，而是一块一块地跳。</li>
-          <li>“思考过程不够清晰。”——要么什么都没有，要么一上来就是完整答案。</li>
+          <li>“回复的效果很卡顿”——文字不是连续流出，而是隔一阵突然跳出一整块。</li>
+          <li>“思考过程不够清晰”——屏幕要么毫无反应，要么突然蹦出完整答案。</li>
         </ul>
-        <p>三个症状指向同一条链路：<strong>SSE 端点 → 生成服务 → 模型网关 → 前端渲染</strong>。我没有直接猜哪里慢，而是先给这条链路的每一段装上了“尺子”。</p>
-      </BpSection>
+        <p>
+          三个症状同指一条链路：<strong><BpTerm id="sse">SSE 流式传输</BpTerm> 端点 → 生成服务 → 模型网关 → 前端渲染</strong>。动手改代码前，先在链路的三段节点分别挂上客观计量尺：
+        </p>
+        <p>
+          <strong>第一把尺子：HTTP 流式直连模型网关</strong>。跳过全部业务代码，直接向 DeepSeek 推理档发起一道简单提问并逐帧记录到达时间：
+        </p>
 
-      <BpSection number="02" title="先量：网关流本身就不是你以为的样子">
-        <p>第一条尺子是直接打网关。用 httpx 流式请求 <code>deepseek-v4-pro</code>，只问一个简单问题，记录每个 SSE 事件的到达时间：</p>
         <BpTable
-          headers={['指标', '数值', '含义']}
+          headers={['实测观测项', '直连实测数值', '工程含义']}
           rows={[
-            ['首个事件', '4.01s（role + reasoning_content）', '模型先进入思考，不吐正文'],
-            ['first_content', 'None', '整条流里一个 content token 都没出现'],
-            ['reasoning_chars', '765', '全部 token 预算都花在了推理上'],
-            ['elapsed', '13.19s 后流结束', '预算耗尽，未产出任何可展示的正文'],
+            ['首个流式事件到达', '4.01 s（仅含角色与思考流增量）', '模型完成预填充后先进入内部思考，不输出正文'],
+            ['首个正文字符到达', '未出现（空）', '整条响应流里一个正文 Token 都未产出'],
+            ['累计内部思考字数', '765 字', '本次调用的全部输出 Token 预算均消耗在推理思考'],
+            ['整条流总耗时', '13.19 s 后终止', '预算耗尽触发长度截断，最终零正文输出'],
           ]}
         />
-        <p>第二把尺子是浏览器端的 SSE 帧计时。新建会话提问，逐帧记录内容长度：</p>
-        <BpCode label="SSE 帧时间线（修复前）">{`frame #1   t=0.14s   status=generating  stage=routing   len=0
-frame #2   t=9.34s   status=generating  stage=generating len=0
-frame #3   t=59.56s  status=generating  len=3      ← 第一个非空 content
-frame #4   t=60.09s  len=84
-frame #5   t=60.64s  len=155`}</BpCode>
-        <p>第三把尺子是数据库侧。消息行的 <code>content</code> 与 <code>coach.trace.stage</code> 每一秒轮询一次：<code>t=0.05s stage=queued → t=0.22s stage=generating → t=31.86s content=2 → t=42.88s completed</code>。</p>
-        <p>三把尺子给出同一个结论：<strong>延迟不是网络、不是排队、也不是数据库，而是模型在“思考”的 30–60 秒里，前端什么都看不到。</strong></p>
+
+        <p>
+          <strong>第二把尺子：浏览器端 SSE 帧时间线</strong>。新建对话发起真实提问，在浏览器网络层逐帧记录正文累计长度：
+        </p>
+
+        <BpCode label="浏览器 SSE 帧时间线（修复前实测）">{`frame #1   t=0.14s   状态=生成中   阶段=意图路由   正文长度=0
+frame #2   t=9.34s   状态=生成中   阶段=模型生成   正文长度=0
+frame #3   t=59.56s  状态=生成中   正文长度=3      ← 第一个可见正文字符
+frame #4   t=60.09s  正文长度=84                   (+530ms 跳块)
+frame #5   t=60.64s  正文长度=155                  (+550ms 跳块)`}</BpCode>
+
+        <p>
+          <strong>第三把尺子：数据库侧每秒轮询追踪</strong>。按 1 秒间隔观测消息正文与执行阶段：<code>t=0.05s</code> 进入排队 → <code>t=0.22s</code> 开始生成 → <code>t=31.86s</code> 正文才出现前 2 个字符 → <code>t=42.88s</code> 标记完成。
+        </p>
+        <p>
+          三把尺子交叉印证了同一个结论：<strong>漫长空白既非网络拥塞，也非队列堆积或写库缓慢，而是推理模型完成 <BpTerm id="prefill">预填充（Prefill）</BpTerm> 后埋头思考的 30–60 秒里，整条工程链路让屏幕保持了彻底静默。</strong>
+        </p>
       </BpSection>
 
-      <BpSection number="03" title="根因：三个叠加的真相">
-        <h3>真相一：推理模型的 thinking 被当成噪音丢掉了</h3>
-        <p>网关返回的 SSE 里，推理过程在 <code>delta.reasoning_content</code> 字段里，正文在 <code>delta.content</code>。流式解析器（<code>llm_stream.py</code>）的取舍是：</p>
-        <BpCode label="llm_stream.py 修复前">{`# All other fields, including reasoning/reasoning_content,
-# are discarded.
-content = delta.get('content')`}</BpCode>
-        <p>对普通模型这是对的——省内存、省带宽。但 <code>deepseek-v4-pro</code> 是推理模型：它先花 30–60 秒输出 reasoning_content，之后才输出 content。解析器把前 30–60 秒全部丢弃，数据库里的 content 一直是空字符串，SSE 帧全是 <code>len=0</code>。用户看到的就是“点了发送，60 秒没有任何动静”。</p>
-        <h3>真相二：思考 token 计入输出预算，把 max_tokens 吃满</h3>
-        <p>生成服务给每次调用设了输出上限：快速档 <code>allowance=min(budget, available, 2300)</code>。对推理模型，这 2300 个 token 会先被思考过程消耗——思考结束，预算已尽，模型被截断（<code>finish_reason=length</code>），正文一个字都出不来。</p>
-        <BpCode label="一次失败调用的 trace">{`call 1: generation=1  elapsed=57.8s  tokens=2300  error=invalid_response
-call 2: generation=2  elapsed=80.8s  tokens=5264  ok (escalation=1)`}</BpCode>
-        <p>更糟的是失败会触发“升级重试”：快速档失败 → 换深度档重来一遍。用户看到的不是 60 秒，而是 57.8 + 80.8 ≈ 138 秒，最后可能还是 <code>failed</code>。</p>
-        <h3>真相三：0.5 秒的数据库轮询 + 前端整段重渲染</h3>
-        <p>就算 content 开始出现，SSE 端点也是每 0.5 秒去数据库读一次快照，内容以 0.5 秒的粒度“一大块一大块”地冒出来；前端每个 SSE 事件都对整段 markdown 重新解析（react-markdown + KaTeX + highlight）。内容变长后每帧都是 O(全文) 的解析——这就是“卡顿”的来源。</p>
+      <BpSection number="02" title="根因拆解：叠加引爆“假流式”与卡顿的三重真相">
+        <h3>真相一：推理模型的思考流被解析器当成噪音直接丢弃</h3>
+        <p>
+          模型网关返回的流式帧将内部推理增量与正文增量放在两个独立字段里。旧版流式解析器为了省内存与带宽，只提取正文增量字段，将其余所有字段（包括思考流）悉数丢弃。对传统直出模型这种取舍无伤大雅，但推理模型在吐出正文前会先用 30–60 秒连续输出思考内容——解析器把这段思考流全数扔进黑洞，数据库正文长期为空，前端收到的帧长度全是 0，用户眼里的观感便是“点完发送卡死一分钟”。
+        </p>
+
+        <h3>真相二：思考 Token 计入总输出上限，吃满预算引发截断与升级重试</h3>
+        <p>
+          旧版生成服务把轻量快速档的输出上限硬编码钳死在预算、剩余额度与 <code>2,300</code> Token 三者的最小值。推理模型的思考过程同样计入总输出额度，<code>2,300</code> Token 很快被推理链消耗殆尽，思考刚收尾便触发长度截断，正文一字未吐。更雪上加霜的是，解析失败随后触发自动“升级重试”——快速档失败后切深度档从头再跑一遍：真实调用记录里，首轮耗时 <code>57.8 s</code> 耗尽 <code>2,300</code> Token 报错中止，第二轮升级重跑再花 <code>80.8 s</code> 输出 <code>5,264</code> Token 才成功，用户端总等待被拉长到近 <code>139 s</code>，极端情况下甚至两轮俱败。
+        </p>
+
+        <h3>真相三：0.5 秒数据库轮询叠加前端整段 Markdown 重解析</h3>
+        <p>
+          即便正文终于开始输出，旧版 SSE 端点仍是每 <code>0.5 s</code> 轮询数据库读取一次文本快照，文字天生只能每隔半秒“吐一大块”；而浏览器每收到一帧增量，又把整段累计文本重新塞进 Markdown、数学公式与代码高亮渲染管线全量重算。回复越长，每帧计算开销越逼近 O(全文)，直接表现为肉眼可见的卡顿掉帧。
+        </p>
       </BpSection>
 
-      <BpSection number="04" title="修复：让思考先可见，让正文细粒度">
-        <h3>把 reasoning 从噪音变成信号</h3>
-        <p>第一步，流式解析器不再丢弃 <code>reasoning_content</code>，而是累积起来并新增 <code>on_reasoning</code> 回调（内存中保留、不进数据库、不进 trace 日志——它只活在连接的生命周期里）：</p>
-        <BpCode label="llm_stream.py 修复后">{`reasoning = delta.get('reasoning_content')
-if reasoning is not None and not isinstance(reasoning, str):
-    self.fail('invalid_content')
-if reasoning:
-    size = len(reasoning.encode('utf-8'))
-    if self.reasoning_bytes + size > self.limits.content_bytes:
-        self.fail('content_limit')
-    self.reasoning_bytes += size
-    self.reasoning_chars += len(reasoning)
-    self.reasoning_parts.append(reasoning)
-    self.meta.setdefault('first_reasoning_ms', self.elapsed())`}</BpCode>
-        <h3>进程内队列：把“轮询数据库”升级成“事件推送”</h3>
-        <p>生成服务和 SSE 端点在同一个 API 进程里。于是我不再让 SSE 去轮询数据库，而是搭了一个轻量 pub/sub：生成侧每 30–60ms 把最新快照（含 reasoning 与 content）推给订阅这个 message_id 的队列，SSE 端点优先消费队列，数据库轮询降级为断线重连后的兜底：</p>
+      <BpSection number="03" title="链路修复：思考先可见、进程内事件推流与预算放宽">
+        <p>
+          定位三处真凶后，服务端从流式解析、传输通道与输出预算三个切面同步改造：
+        </p>
+        <ol>
+          <li>
+            <strong>把思考增量从丢弃噪音升级为实时信号</strong>：流式解析器不再丢弃思考字段，而是新增独立的思考增量回调，在连接内存中做类型核验与有界累积（施加与正文同级的 UTF-8 字节上限保护），并精准记录思考首字到达耗时。思考文本仅存活在当前流式连接生命周期内，不写入数据库消息正文，也不污染持久化追溯日志。
+          </li>
+          <li>
+            <strong>进程内轻量发布/订阅取代 0.5 秒查库轮询</strong>：生成服务与 SSE 推送端点运行在同一 API 进程内，围绕当前消息建立隔离的内存异步队列。生成侧以 <code>30–60 ms</code> 节流间隔向订阅队列推送包含最新思考与正文的增量快照，SSE 端点优先直消费内存事件，数据库轮询退居断线重连后的兜底角色。
+          </li>
+          <li>
+            <strong>放宽推理模型输出上限与证据检索超时</strong>：废除写死的 <code>2,300 / 4,500</code> Token 硬限制，改为可配置的充裕预算——轻量档提升至 <code>6,000</code> Token、深度档提升至 <code>12,000</code> Token，为推理与正文同时留足余量；同步把项目证据检索超时钳位从 <code>15 s</code> 放宽到 <code>120 s</code>，杜绝慢检索中途被误掐的假超时。
+          </li>
+        </ol>
+
         <BpFlow
-          label="数据流"
-          steps={['模型网关 SSE', 'on_content / on_reasoning', 'asyncio.Queue（60ms 节流）', 'SSE 端点', '浏览器 rAF 渲染']}
+          label="修复后端到端流式推送数据流"
+          steps={['模型网关流式响应', '正文 / 思考双路回调', '进程内异步队列（30–60ms 节流）', 'SSE 推送端点', '浏览器帧同步渲染']}
         />
-        <h3>预算与截断：给思考留出空间</h3>
-        <p>把输出预算从写死的 <code>2300/4500</code> 改成配置项：<code>study_flash_output_tokens=6000</code>、<code>study_strong_output_tokens=12000</code>，让思考过程和正文都有足够的 token；同时把项目证据检索的钳位从 15 秒放宽到 120 秒，避免“检索没结束就被掐断”的假超时。</p>
-        <p>这三个改动合起来的效果：</p>
-        <BpCode label="SSE 帧时间线（修复后，示意）">{`frame #1   t≈1s     status=generating  reasoning 先到，思考面板亮起
-...         正文 60ms 级递增
-（首段正文 p50 ≈ 11s，配对样本见 Auto 路由笔记）`}</BpCode>
-        <BpQuote>等待从 30–60 秒的空白，变成“思考面板先亮起来，正文随后细粒度流出”；首段正文 p50 约 11 秒。</BpQuote>
+
+        <BpQuote>
+          首屏可见反馈从 30–60 秒的彻底空白，变为约 1 秒内思考面板亮起、正文随后按 60ms 级细粒度流出；同时真实模型配对测量下，首段正文的{' '}
+          <BpTerm id="ttft">首字响应延迟（TTFT）</BpTerm> P50 仍约 <strong>10.9–12.8 秒</strong>（配对样本见{' '}
+          <Link to="/blog/careerpilot-auto-routing">Auto 路由实测记录</Link>），优化解决的是“黑屏假死”与跳块卡顿，而非凭空压缩推理物理耗时。
+        </BpQuote>
+
+        <BpDeepDive
+          title="展开协议与容错明细 · 双轮截断账本、有界内存护栏与 SSE 指数退避恢复"
+          subtitle="修复前后时间线对照、进程内队列防 OOM 边界与断线重连降级策略"
+        >
+          <h4>1. 修复前截断升级重试实测账本</h4>
+          <BpCode label="单次失败升级重试耗时记录（修复前）">{`第 1 轮（快速档）：耗时 57.8s · 消耗 2,300 Token · 因长度截断无正文报错
+第 2 轮（升级深度档）：耗时 80.8s · 消耗 5,264 Token · 最终成功
+合计等待：≈ 138.6s（用户侧长期无可见输出）`}</BpCode>
+
+          <h4>2. 修复后协议帧节拍与有界护栏</h4>
+          <p>
+            修复后，首个流式帧约在 <code>1 s</code> 内即送达前端并点亮思考面板，随后正文按 <code>30–60 ms</code> 粒度平滑递增。解析层对思考流执行严格字符串校验与累计 UTF-8 字节封顶——一旦异常长推理突破安全阈值即刻可控中止，防止纯内存缓存引发进程内存膨胀。
+          </p>
+
+          <h4>3. SSE 断线指数退避重连</h4>
+          <p>
+            旧版客户端一旦遇到流式连接中断便直接退化为 1 秒一次轮询，本地开发热更新或代理瞬时抖动都会把整段对话降级回卡顿模式。新版先执行两次指数退避自动重连（<code>400 ms → 800 ms</code>），连续两次重连失败才平稳降级至轮询兜底，显著提升长流稳定性。
+          </p>
+        </BpDeepDive>
       </BpSection>
 
-      <BpSection number="05" title="渲染：把“卡顿”拆掉">
-        <p>后端推得快了，前端也要接得住。四件事把渲染开销按数量级降下来：</p>
+      <BpSection number="04" title="前端渲染瘦身与顺手拔除的三颗暗雷">
+        <p>
+          后端推流提速到 60ms 级后，前端渲染必须同步减负，否则高频增量反而会拖垮主线程。四项改动把前端开销按数量级压低：
+        </p>
         <ul>
-          <li><strong>rAF 批处理</strong>：SSE 事件不再直接 setState，而是攒进 ref，由 <code>requestAnimationFrame</code> 每帧合并渲染一次（原来固定 80ms 定时器，现在跟随显示器的帧率，不固定延迟、不丢帧）。</li>
-          <li><strong>流式期间纯文本渲染</strong>：<code>StudyText</code> 在 <code>streaming</code> 状态输出 <code>&lt;pre&gt;</code> 纯文本（不再每帧跑 react-markdown + KaTeX），内容结束、状态变为 completed 后才切回完整 Markdown 渲染。渲染成本从 O(全文重解析) 变成 O(追加文本)。</li>
-          <li><strong>memo 隔离</strong>：RunDetails、Sources 等与流式内容无关的组件用 <code>React.memo</code> 包裹，流式事件只重渲染真正变化的子树。</li>
-          <li><strong>打字机光标</strong>：流式中的文本末尾加一个 CSS 动画的光标，用户一眼就知道“还在吐字”。</li>
+          <li>
+            <strong>浏览器帧同步批处理（requestAnimationFrame）</strong>：流式事件到达后先写入内存引用缓冲，不再每次直接触发状态更新，改由浏览器刷新帧统一合并渲染，取代原固定 <code>80 ms</code> 定时器，兼顾低延迟与零丢帧。
+          </li>
+          <li>
+            <strong>流式期纯文本轻渲染</strong>：消息处于生成中状态时直接以轻量纯文本容器追加输出，暂停每帧重复执行 Markdown、公式与代码高亮解析；待流结束转为已保存态后一次性切换完整富文本渲染，每帧复杂度从 O(全文重解析) 降为 O(追加文本)。
+          </li>
+          <li>
+            <strong>无关子树记忆隔离（React.memo）</strong>：将运行详情、参考来源等静态附属面板用组件记忆包裹隔离，确保流式推字仅重绘真正变化的正文与思考子树。
+          </li>
+          <li>
+            <strong>思考面板清晰化与打字机光标</strong>：思考面板自动滚底、实时跳动累计字数与耗时，并支持手动折叠展开；正文首字到达瞬间自动收起思考面板让出视野，正文末尾叠加 CSS 打字机光标明确传达“仍在持续生成”。
+          </li>
         </ul>
+
         <BpFigure
           src={`${IMG}/generating.webp`}
           caption="生成中：思考中…（1421 字 · 实时增长）面板 + 跳动圆点 + 内容流式 + 打字机光标，标题行显示「生成中」高亮。"
           alt="InterviewBuddy 学习聊天生成中界面：思考面板、流式正文与打字机光标"
         />
-        <p>思考过程本身也做了“清晰化”处理：一个新的 <code>ThinkingPanel</code> 组件，自动滚底、显示字数与已用时长的实时计数、摘要可点击折叠；正文一旦开始出现，思考面板自动收起，避免抢占注意力：</p>
         <BpFigure
           src={`${IMG}/completed.webp`}
-          caption="完成态：思考面板自动折叠，正文以完整 Markdown（含代码块高亮）渲染，标题行「已保存」。"
+          caption="完成态：思考面板自动折叠，正文以完整 Markdown（含代码块高亮）渲染，标题行显示「已保存」。"
           alt="InterviewBuddy 学习聊天完成态：完整 Markdown 渲染与思考面板收起"
         />
-        <h3>断线重连：别让一次抖动毁掉整段流</h3>
-        <p>原来 SSE 一旦断开就直接退化为 1 秒轮询。现在先指数退避重连两次（400ms → 800ms），两次都失败才降级轮询——本地开发时 Vite 热更新、代理抖动都不再打断流式体验。</p>
-      </BpSection>
 
-      <BpSection number="06" title="顺带挖出的三个坑">
-        <h3>坑一：“整理这条回复”点了像卡死</h3>
-        <p>学习聊天里每个回答下面有“整理这条回复”——把对话沉淀成笔记。用户点了之后 30–60 秒没有任何反馈，看起来像卡死。真相：笔记生成是后台任务（入队只要 0.16 秒，生成要 30–60 秒），但主界面只在“整理成卡片”那条路径上有状态提示，普通整理路径点击后什么都不显示。</p>
-        <p>修复：点击后按钮立即变「整理中…」；输入区上方出现状态行——进行中显示跳动点 +「正在整理笔记…（已冻结 N 条消息）」；失败显示「整理失败」+ 具体原因 + 重试按钮；成功出现「笔记已收录这条回复 / 打开笔记」。</p>
+        <p>
+          沿着同一条真实模型链路做全流程走查时，还顺带挖出并根治了三颗隐藏已久的联动故障：
+        </p>
+        <ol>
+          <li>
+            <strong>暗雷一：“整理这条回复”点击后长达 30–60 秒零反馈</strong>：把对话沉淀为学习笔记本质是异步后台任务（入队仅需 <code>0.16 s</code>，模型生成耗时 <code>30–60 s</code>），但旧界面只在“整理成复习卡”路径上做了状态提示，普通笔记整理点击后按钮毫无变化，体感宛如卡死。修复后建立完整异步反馈契约：点击瞬间按钮切为「整理中…」，输入区上方弹出实时状态栏——进行中显示跳动指示点与「正在整理笔记…（已冻结 N 条消息）」，失败明确展示根因与重试按钮，成功渲染「笔记已收录这条回复 · 打开笔记 · 对照原聊」。
+          </li>
+          <li>
+            <strong>暗雷二：笔记与复习卡高频报“未返回完整内容”</strong>：与主对话如出一辙——结构化 JSON 生成调用未显式指定输出上限，被推理思考吃满默认预算后未吐出有效 JSON 即告失败。为笔记生成显式配置 <code>8,000</code> Token 上限、复习卡配置 <code>4,000</code> Token 上限后，单次重试即稳定成功。
+          </li>
+          <li>
+            <strong>暗雷三：引文核验把换行与多空格误判为“原文不一致”</strong>：旧校验要求模型引文与原文做严格逐字子串匹配，思考型模型偶发多出一个换行或连续空格便被误杀拦截。改为核验前对双侧统一折叠连续空白字符再比对，在不放宽语义忠实度的前提下彻底消除排版误报。
+          </li>
+        </ol>
+
         <BpFigure
           src={`${IMG}/note-succeeded.webp`}
-          caption="整理笔记完成态：按钮复原，「笔记已收录这条回复 · 打开笔记 · 对照原聊」出现。"
+          caption="整理笔记完成态：按钮复原，「笔记已收录这条回复 · 打开笔记 · 对照原聊」状态桥出现。"
           alt="InterviewBuddy 整理笔记成功后的消息桥"
           narrow
         />
-        <h3>坑二：笔记生成高频“未返回完整内容”</h3>
-        <p>和聊天同一个根因：笔记生成调 <code>read_json</code> 时没传 <code>output_limit</code>，推理模型把默认预算吃满后不吐 JSON，任务直接失败。给笔记生成 8000、复习卡 4000 的显式输出上限后，重试一次即成功。</p>
-        <h3>坑三：引文校验把换行当成“不一致”</h3>
-        <p>笔记里的引用要逐字匹配原文（<code>quote in text</code>）。思考型模型生成的引文偶尔多一个换行或连续空格，逐字匹配就误判失败。改成两侧先折叠空白（<code>" ".join(text.split())</code>）再比较，语义不变、容忍排版差异。</p>
       </BpSection>
 
-      <BpSection number="07" title="工程质量：把“打磨”锁进测试">
-        <ul>
-          <li>每个修复先写失败测试再改实现：<code>test_llm_stream_transport.py</code> 新增 reasoning 捕获与回调测试（断言 reasoning 不落 meta、有界、<code>first_reasoning_ms</code> 记录）；<code>test_study_chat_stream.py</code> 新增实时推理帧转发测试；<code>test_study_notes.py</code> 新增引文空白容忍测试。</li>
-          <li>全量后端 <strong>839 passed, 1 failed</strong>（唯一失败是预存环境问题：<code>deploy/restore.ps1</code> 被 PowerShell 执行策略拦截，与本次改动无关，单独验证过）。</li>
-          <li>前端 <code>tsc --noEmit</code> + <code>npm run build</code> 双绿。</li>
-          <li>端到端用真实模型验证：浏览器里发送问题 → 观察思考面板实时增长 → 正文流式 → 完成后自动收起；SSE 请求确认为 <code>text/event-stream</code> 200。</li>
-        </ul>
-      </BpSection>
+      <BpSection number="05" title="回归锁固、工程经验与边界声明">
+        <p>
+          每一处打磨均先落失败用例再改实现：自动化回归新增了三组关键断言——流式解析层的思考捕获与有界回调（校验思考首字计时、UTF-8 字节上限及不落持久化元数据）、进程内实时推理帧转发，以及引文空白折叠容忍度。全量后端测试取得 <strong>839 项通过、1 项失败</strong>（唯一失败为与本次改动无关的预存环境限制：本地备份恢复脚本受系统 PowerShell 执行策略拦截，已单独核实）；前端类型检查与生产构建双绿。浏览器端到端直连真实模型确认响应为标准 <code>text/event-stream</code>（HTTP 200），完整跑通思考面板增长、细粒度正文吐字与完成后自动收起切换富文本。
+        </p>
+        <p>
+          回看整条链路排查，四条经验具备跨项目复用价值：<strong>先量再猜</strong>（三把尺子避免了对不存在的网络瓶颈瞎优化）；<strong>推理模型改写了流式传输语义</strong>（首段流式产出是思考而非正文，丢弃它就等于制造一分钟空白）；<strong>输出上限是对推理模型的总预算而非正文预算</strong>；<strong>耗时异步任务必须绑定明确的前端状态契约</strong>（进行中、可重试失败、可直达成功缺一不可）。
+        </p>
 
-      <BpSection number="08" title="这条链路教我的事">
-        <ul>
-          <li><strong>先量再猜。</strong>三把尺子（网关直测、SSE 帧计时、数据库轮询）把“卡”定位到了模型思考阶段，而不是网络或前端——如果没有网关直测，我可能会去优化一个并不存在的瓶颈。</li>
-          <li><strong>推理模型把“流式”的语义改了。</strong>对推理模型，流式的第一段内容不是正文而是思考；凡是丢弃 reasoning 的解析器，都会把“思考的 60 秒”变成“用户眼前的 60 秒空白”。要么展示它，要么至少把它算进延迟预算。</li>
-          <li><strong>max_tokens 是对推理模型输出的总预算，不是正文预算。</strong>不放大预算，模型会“思考完就截断”，表现为莫名其妙的 invalid_response。</li>
-          <li><strong>异步任务必须有反馈契约。</strong>入队 0.16 秒、完成 60 秒的操作，用户眼里就是“卡死”，除非你在中间把状态演给他看：进行中 / 失败可重试 / 成功可打开。</li>
-        </ul>
-        <p className="bp-em">流式体验的终点不是“字在动”，而是用户每一毫秒都知道系统在想什么、在做什么、接下来会发生什么。</p>
+        <BpBoundary title="工程边界与实测说明 · 什么改善了，什么尚未改变">
+          <ul>
+            <li>
+              <strong>本地个人实例验证边界</strong>：本文所有帧计时、配对统计与端到端浏览器实测均在本地个人实例直连真实推理模型完成，尚未覆盖多租户高并发公网压测环境。
+            </li>
+            <li>
+              <strong>首段正文物理延迟仍在 11 秒量级</strong>：思考面板秒级亮起与 60ms 细粒度吐字大幅改善了等待体感，但真实模型配对测量下首段正文 P50 仍在 <strong>10.9–12.8 秒</strong>区间；若业务需要压低正文绝对首字耗时，仍须在模型档位路由层将简单直答与深度推理分流。
+            </li>
+            <li>
+              <strong>进程内事件队列的单进程前提</strong>：进程内异步队列利用了生成服务与 SSE 端点同进程部署的拓扑优势；若未来演进为多节点水平扩容或 Web/Worker 跨进程分离架构，需将实时推送通道替换为跨进程事件总线，并保留数据库快照作为断线兜底。
+            </li>
+          </ul>
+        </BpBoundary>
+
+        <p className="bp-em">
+          流式体验的终点不是“字在动”，而是每一毫秒都让用户清楚系统正在思考什么、执行到哪一步，以及下一步会发生什么。
+        </p>
       </BpSection>
     </div>
   )

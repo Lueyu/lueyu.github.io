@@ -1,165 +1,167 @@
 import { Link } from 'react-router'
-import { BpCode, BpFlow, BpQuote, BpSection, BpTable } from './bp'
+import IbRagV2Figure from '../IbRagV2Figure'
+import { BpBoundary, BpDeepDive, BpFlow, BpQuote, BpSection, BpTable, BpTakeaways, BpTerm } from './bp'
 
 export default function CareerPilotHybridRagV2() {
   return (
     <div className="bp-article">
       <p>
-        12 月 2 日，我刚给 InterviewBuddy 的第一版混合检索跑完评测：72 道题，Recall@12 达到 0.9899，MRR 达到 0.9914，超纲拒答精确率 1.0000。数字漂亮得像论文表格。第二天做深水区源码复审，我把那份报告亲手归档进了 <code>archive_v1_synthetic/</code>，并在文档顶部写了一行红字：严禁再引用这个数字。
+        初代混合检索在 72 题自测中跑出 0.9914 <BpTerm id="mrr">MRR</BpTerm> 与 0.9899 Recall@12，却在次日源码复审时因 37 维自指词表与伪精排公式被当场作废归档。
       </p>
       <p>
-        原因很简单：那套 v1 检索在源码前 130 行就经不起追问——用 PostgreSQL <code>ts_rank_cd</code> 冒充 BM25、用 37 维全是 InterviewBuddy 自己术语的手写词表哈希充当语义向量、用 9 权重线性公式冒充 Cross-Encoder、只在 69 篇小语料上自测。这篇记录我如何推翻「假满分」，从多格式版面感知解析、父子异步索引、精确 Okapi BM25、<code>pgvector</code> HNSW 迭代扫描到真神经网络 Cross-Encoder，把资料库 RAG 重做了一遍，并在 160 篇跨领域真语料、100 题零泄题盲测集上交出诚实消融数据。
+        下文复盘 InterviewBuddy 如何推翻 <BpTerm id="spec-gaming">指标投机</BpTerm>，落地 9 格式父子索引、精确{' '}
+        <BpTerm id="bm25">Okapi BM25</BpTerm> 与真神经精排，并在 160 篇盲测集上诚实暴露 3.98 秒延迟瓶颈。
       </p>
 
-      <div className="bp-summary">
-        <strong>推倒重做后，在 160 篇 / 2,028 子块零泄题盲测上量到了什么</strong>
-        <ul>
-          <li>
-            <strong>彻底去水分</strong>：删除全部 37 维自指 <code>_CONCEPT_AXES</code>、词面哈希伪向量、9 权重伪精排与查询热路径同步写库；语料覆盖 9 种真实文件格式（1,030 父块 / 2,028 子块），<code>careerpilot_self_referential_leakage = false</code>。
-          </li>
-          <li>
-            <strong>五阶消融实证（100 题 SHA-256 锁定 Blind Test）</strong>：Recall@5 从混合未精排的 <code>0.7805</code> → 加 Cross-Encoder <code>0.8293</code> → 加门控改写与 Small-to-Big <strong><code>0.8780</code></strong>（超越单路 Okapi BM25 的 <code>0.8659</code> 与稠密向量的 <code>0.6585</code>）。
-          </li>
-          <li>
-            <strong>长尾与防幻觉质变</strong>：多轮指代追问 Recall@12 从 <code>0.5833</code> 升至 <strong><code>0.9167</code></strong>；否定对立题 MRR 达 <code>0.9022</code>；超纲拒答空引精确率从单路 BM25 的 <code>0.1111</code> 升至 <strong><code>1.0000</code>（18/18 零误引）</strong>；3 篇跨租户诱饵文档 <strong><code>0</code> 泄漏</strong>。
-          </li>
-          <li>
-            <strong>诚实暴露的代价</strong>：本地 CPU ONNX 跑 <code>BAAI/bge-reranker-base</code> 把精排后 P50 延迟拉到了 <code>3.43s–3.98s</code>（P95 <code>9.11s</code>），这直接倒逼出后续的远端 HTTP Provider 抽象与延迟治理。
-          </li>
-        </ul>
-      </div>
+      <BpTakeaways
+        note="禁外网真实 ONNX + 隔离 PostgreSQL 16 · 160 篇多格式语料 / 2,028 子块 / 100 题 SHA-256 锁定盲测"
+        items={[
+          { value: '0.8780', label: '100 题盲测 Recall@5', tone: 'green' },
+          { value: '0.9167', label: '多轮指代 Recall@12', tone: 'blue' },
+          { value: '18 / 18', label: '超纲拒答空引精确率 100%', tone: 'green' },
+          { value: '3.98 s', label: '本地 CPU 精排 P50 代价', tone: 'coral' },
+        ]}
+        bullets={[
+          <>
+            <strong>彻底去水分</strong>：删除全部 37 维自指概念轴、词面哈希伪向量、9 权重伪精排与查询热路径同步写库；跨领域语料覆盖 9 种真实文件格式（1,030 父块 / 2,028 子块），零自指词表泄漏。
+          </>,
+          <>
+            <strong>五阶消融实证</strong>：Recall@5 从混合未精排的 <code>0.7805</code> 经交叉精排升至 <code>0.8293</code>，叠加门控改写与父子聚合后达 <strong><code>0.8780</code></strong>，反超单路 Okapi BM25（<code>0.8659</code>）与稠密向量（<code>0.6585</code>）。
+          </>,
+          <>
+            <strong>长尾与隔离防线</strong>：多轮指代追问 Recall@12 从 <code>0.5833</code> 跃升至 <strong><code>0.9167</code></strong>，否定对立题 MRR 达 <code>0.9022</code>，超纲拒答从 <code>0.1111</code> 升至 <strong><code>1.0000</code></strong>，3 篇跨租户诱饵文档 <strong><code>0</code> 泄漏</strong>。
+          </>,
+          <>
+            <strong>诚实暴露的瓶颈</strong>：本地 CPU 推理 <code>BAAI/bge-reranker-base</code> 将精排 P50 拉高至 <code>3.43s–3.98s</code>（P95 <code>9.11s</code>），直接倒逼出后续向 RAG v3 远端精排与加权融合的代际升级。
+          </>,
+        ]}
+      />
 
-      <BpSection number="01" title="背景：为什么 v1 的 0.9914 是一个危险的假象">
+      <BpSection number="01" title="事故复盘：为什么 0.9914 MRR 是一个危险的假满分？">
         <p>
-          先交代功能层：InterviewBuddy 的资料库要接住求职者塞进来的各种材料——技术 PDF、PPT 演讲稿（含演讲者备注）、Word 面经、Excel 对比表、Jupyter Notebook、源码和 Markdown 笔记——让学习助手在问答和追问时，精准召回原文段落与定位锚点，材料里没有就老实说不知道。
+          InterviewBuddy 的资料库需要承接求职者上传的异构材料——技术 PDF、带演讲者备注的 PPTX、Word 面经、Excel 对比表、Jupyter Notebook、源码与 Markdown 笔记——在问答和追问时精准召回原文段落与定位锚点，材料缺失则坦诚拒答。
         </p>
         <p>
-          我在复盘 v1 实现时，一口气挖出四个会被资深面试官一针击穿的硬伤：
+          12 月 2 日初代混合检索在 69 篇小语料、72 道题上跑出 <code>0.9899</code> Recall@12、<code>0.9914</code> MRR 与 <code>1.0000</code> 超纲拒答精确率。但次日深水区源码复审在最初百余行内就挖出四处硬伤，迫使该份合成评测被整体封存并严禁再引用：
         </p>
         <ol>
           <li>
-            <strong>词表泄题</strong>：旧版 256 维向量里塞了 37 个写死的概念轴，几乎全是 InterviewBuddy 自己 <code>KNOWN_ISSUES</code> 里的词（如 <code>fencing</code>、<code>outbox</code>、<code>rubric</code>），相当于拿着考纲去给考卷打分。
+            <strong>37 维自指词表泄题</strong>：旧版 256 维向量内置了 37 个硬编码概念轴，几乎全是系统自身已知问题清单里的专有词（如隔离令牌、发件箱、评分细则），相当于拿着考纲词典去给自家考卷打分。
           </li>
           <li>
-            <strong>名不副实</strong>：用 PG 内置 <code>ts_rank_cd</code> 叫「BM25」，实际没有全局语料文档频次 DF 与平均长度归一化；用 9 个手工权重凑出来的公式叫「Cross-Encoder」，根本看不懂否定句与跨词语义。
+            <strong>伪 BM25 与伪精排名不副实</strong>：用 PostgreSQL 内置短语排序函数 <code>ts_rank_cd</code> 冒充 BM25，既没有全局文档频次（DF）也没有平均文档长度归一化；用 9 个手工权重凑出的线性公式冒充交叉精排，根本读不懂否定句与跨词语义。
           </li>
           <li>
-            <strong>热路径写库与解析脆裂</strong>：查询时顺手同步切块写表，并发一来尾延迟飙升；纯文本抽 PDF 把双栏顺序、标题层级和跨页表格表头全打碎了。
+            <strong>热路径同步写库与版面碎裂</strong>：在线查询时顺手同步切块写表，并发稍高尾延迟即失控；纯文本抽 PDF 直接打碎了双栏阅读顺序、标题层级与跨页表格表头。
           </li>
           <li>
-            <strong>代码检索硬剪枝（A7）</strong>：旧代码证据检索写死 <code>if self.identifiers and not exact: return 0</code>——用户顺手带一个大小写微差的英文词，整份源码直接归零；而且只按文件名排序取前 100 就截断。
+            <strong>代码检索硬剪枝归零</strong>：旧版代码证据检索把提问里任意英文标识符当作硬门槛，哪怕只有一个大小写微差未精确命中，整份源码得分瞬间归零，且按文件名排序取前 100 份就草率截断。
           </li>
         </ol>
         <p>
-          所以我把 v2 的成功标准重写成四条硬红线：<strong>语料必须跨领域且零自指词表</strong>；<strong>Dev 调参与 Blind Test 必须物理隔离并锁 SHA-256</strong>；<strong>多租户隔离 0 泄漏且超纲题零误引</strong>；<strong>每加一个模块必须跑出真实消融数字，哪怕暴露延迟代价</strong>。
+          因此 v2 重构确立了四条不可妥协的评测红线：<strong>语料跨领域且零自指词表</strong>；<strong>开发调参与盲测集物理隔离并锁定 SHA-256</strong>；<strong>多租户隔离零泄漏且超纲题零误引</strong>；<strong>每增加一个组件必须拿出真实消融数字，哪怕暴露严峻延迟代价</strong>。
         </p>
       </BpSection>
 
-      <BpSection number="02" title="设计层：读写解耦、父子索引与四阶段纯只读流水线">
+      <BpSection number="02" title="架构重构：读写解耦、父子索引与四阶段纯只读流水线">
         <p>
-          v2 的核心设计是把「摄取建索引」和「在线检索」彻底拆成两条互不干扰的链路，同时守住「检索路径零写库、多租户强制过滤」两条不变量。
+          RAG v2 的核心是将“离线摄取建索引”与“在线纯只读检索”物理拆分为两条独立链路，同时死守两条系统不变量：查询热路径零数据库写入、全链路强制按工作空间租户隔离。
         </p>
+
+        <IbRagV2Figure caption="图 1：InterviewBuddy RAG v2 读写解耦架构全景——离线受限子进程 9 格式父子建索引、在线精确 Okapi BM25 并行 HNSW 迭代扫描与交叉精排，以及促使 RAG v3 诞生的本地 CPU 延迟瓶颈（自动适配浅/深主题与手机竖屏）。" />
+
         <BpFlow
-          label="离线异步摄取（A8 + H4）"
+          label="离线异步摄取流水线"
           steps={[
-            '无密钥受限子进程解析 Markdown',
-            '保留标题树/页码/备注/表格',
-            'Worker SKIP LOCKED + fencing_token',
-            '父块 ~1500 字 + 子块 ~310 字',
-            '跨块自动复写表头 + 事务维护 DF',
+            '无密钥受限子进程多格式解析',
+            '保留标题树 / 页码 / 备注 / 表格',
+            '后台队列跳过锁行 + 隔离令牌',
+            '父块 ~1,500 字 + 子块 ~310 字',
+            '跨块复写表头 + 事务维护全局 DF',
           ]}
         />
         <BpFlow
-          label="在线纯只读四阶段检索（A9）"
+          label="在线四阶段纯只读检索"
           steps={[
-            '1. 门控多轮指代改写（首轮 0ms）',
+            '1. 门控多轮指代改写（首轮 0 ms）',
             '2. 精确 Okapi BM25 ∥ 512d HNSW',
-            '3. 文档级 MaxP RRF(k=20)',
+            '3. 文档级 MaxP RRF（k=20）',
             '4. Cross-Encoder 精排 + 阈值拒答',
             '5. 回表聚合 ≤3 互补父块',
           ]}
         />
+
         <p>
-          这里有三个特别关键的设计边界判断：
+          整套管线围绕三项关键边界设计展开：
         </p>
         <ul>
           <li>
-            <strong>哪些交给 LLM，哪些写死算法？</strong> 只有多轮对话里出现代词/省略（「它和前面那个方案比呢？」）时，才由门控判断触发轻量改写（<code>ai/rag/query_rewriter.py</code>），首轮单句提问 <strong>0ms 直通不调模型</strong>；切块、BM25 打分、向量召回、RRF 融合、Cross-Encoder 阈值拒答、跨租户过滤全部由确定性管线与本地/远端专用模型完成，不把检索决策赌在主对话 LLM 的自由发挥上。
+            <strong>确定性算法与模型调用的清晰分工</strong>：仅在多轮对话出现代词或省略（例如“它和前面那个方案比呢？”）时，门控才触发轻量改写，首轮独立提问 <strong>0 ms 直通</strong>；切块、BM25 打分、向量检索、<BpTerm id="rrf">RRF 融合</BpTerm>、<BpTerm id="cross-encoder">Cross-Encoder 精排</BpTerm>拒答与租户过滤全部由确定性管线与专用模型完成，不赌主对话大模型的自由发挥。
           </li>
           <li>
-            <strong>为什么用 Small-to-Big 父子分离，且强行复写表头？</strong> 切太大（1,500 字），向量语义被稀释、精排看不清具体那一行；切太小（310 字），表格切到第二块丢了第一行表头，LLM 拿到一堆无列名的数字直接瞎猜。解法是在 <code>knowledge_indexer/chunk_builder.py</code> 里按 ~310 字 + 15% 句界重叠生成子块用于检索，遇跨块 Markdown 表格自动把表头复写进每个子块，命中后再回表取对应 ~1,500 字父块（同文档最多聚 3 个互补父块）送进上下文。
+            <strong><BpTerm id="parent-child-chunking">父子切块（Small-to-Big）</BpTerm>与跨块表头复写</strong>：单块切到 1,500 字会稀释向量语义、模糊精排焦点；切到 310 字又会把跨块表格截断成失去列名的孤立数字。索引构建阶段按约 310 字与 15% 句界重叠切分子块供召回，遇到跨块 Markdown 表格时自动把首行表头复写进每一个子块；命中后再回表聚合所属约 1,500 字父块（同文档最多取 3 个互补父块）送入上下文。
           </li>
           <li>
-            <strong>为什么必须开 <code>hnsw.iterative_scan = &apos;relaxed_order&apos;</code>？</strong> 这是多租户 <code>pgvector</code> 最经典也最隐蔽的坑：HNSW 先在全表找 <code>ef_search</code> 个近邻，再按 <code>WHERE workspace_id = ?</code> 后过滤。如果当前工作空间文档少、别的租户文档多，后过滤完可能一条不剩（空洞现象）。升级 <code>pgvector 0.8+</code> 并显式开启迭代扫描后，索引会在过滤不足 <code>limit</code> 时继续沿图扩展，彻底根治租户稀疏召回塌陷。
+            <strong><BpTerm id="hnsw">HNSW 索引</BpTerm>松弛序迭代扫描根治多租户空洞</strong>：多租户场景下，常规图索引先在全表搜出固定数量近邻再按工作空间过滤；一旦目标租户文档较少而其他租户文档极多，后过滤极易返回空集。升级 <code>pgvector 0.8+</code> 并开启松弛序迭代扫描（<code>ef_search=80</code>）后，索引在过滤数量不足时自动沿图扩展，彻底消除稀疏租户召回塌陷。
           </li>
         </ul>
       </BpSection>
 
-      <BpSection number="03" title="技术对比：为什么坚持 PG16 + 混合检索 + 宽松协议解析">
+      <BpSection number="03" title="技术选型对比：单机 PG16 底座与宽松协议多格式解析">
         <p>
-          做 RAG 选型时，面试官最常追问三组对比：检索策略、向量底座、多格式解析库。下表记录了我当时在单机 Local-First + 商用合规约束下的完整取舍：
+          在本地优先与商用合规双重约束下，RAG v2 对检索策略、词法引擎、向量底座与文档解析栈做了明确取舍：
         </p>
         <BpTable
-          headers={['决策维度', '备选方案对比', '最终选择与理由', '放弃了什么 / 付出的代价']}
+          headers={['决策维度', '备选方案对比', 'v2 最终选择', '放弃的能力 / 真实代价']}
           rows={[
             [
               '检索策略',
               '纯 BM25 vs 纯稠密向量 vs 混合 RRF vs 混合 + Cross-Encoder',
-              '精确 Okapi BM25（k1=1.2, b=0.75）∥ bge-small-zh-v1.5 512d HNSW + 文档级 MaxP RRF(k=20) + bge-reranker-base 精排',
-              '纯 BM25 几乎不拒答（超纲空引 0.1111）；纯向量对精确标识符与表格极弱（Recall@5 仅 0.6585）；加 Cross-Encoder 换来拒答 1.0000，但代价是本地 CPU 延迟涨至 ~3.4s',
+              '精确 Okapi BM25（k1=1.2, b=0.75）∥ 512d bge-small-zh-v1.5 HNSW + 文档级 MaxP RRF(k=20) + bge-reranker-base 精排',
+              '纯 BM25 几乎不拒答（超纲空引 0.1111）；纯向量对精确术语与表格偏弱（Recall@5 0.6585）；加本地 CPU 精排虽换来 100% 拒答，代价是延迟飙至 ~3.4s',
             ],
             [
               '词法实现',
-              'PG ts_rank_cd vs Elasticsearch vs PG 自维护全局 DF 精确 Okapi BM25',
-              'PG tsvector GIN 粗筛 + 事务增量维护 search_term_df / search_workspace_stats 精确算 Okapi BM25',
-              '省掉一套 ES 集群与双写一致性债；代价是索引写入时必须带事务增量更新词项 DF 计数，且只适合中小规模知识库',
+              'PG 内置 ts_rank_cd vs 独立 Elasticsearch vs PG 自维护全局 DF',
+              'PG 倒排粗筛 + 事务增量维护工作空间统计量与词项文档频次，按标准公式计算 Okapi BM25',
+              '省去独立搜索集群与双写一致性债；代价是写入必须事务更新频次表，仅面向中小规模知识库',
             ],
             [
               '向量底座',
               '独立向量库（Milvus / Qdrant）vs PostgreSQL pgvector HNSW',
-              'pgvector 0.8+ HNSW（m=16, ef_construction=64, ef_search=80, iterative_scan）',
-              '放弃了十亿级分布式向量扩展能力，换来文档权限、工作区删除、父子表与向量在同一 ACID 事务内零漂移',
+              'pgvector 0.8+ HNSW（m=16, ef_construction=64, ef_search=80，开启迭代扫描）',
+              '放弃十亿级分布式向量扩展，换来文档权限、工作区删除、父子块与向量在同一 ACID 事务内零漂移',
             ],
             [
               '文档解析',
               'PyMuPDF (fitz) vs 100% 宽松协议组合（pdfplumber + pypdfium2 + RapidOCR + MarkItDown）',
-              '宽松协议组合（MIT / Apache-2.0 / BSD）跑在无密钥受限子进程内',
-              '放弃了 PyMuPDF 的 C 级极速解析，换来零 AGPL 开源传染风险与扫描件/PPTX 演讲者备注/双栏表格统一结构化',
+              '纯宽松协议组合（MIT / Apache-2.0 / BSD）运行于无密钥受限子进程',
+              '放弃 C 级极速解析，换来零 AGPL 传染风险，以及扫描件 OCR、PPTX 演讲者备注与双栏表格统一结构化',
             ],
           ]}
         />
+
+        <BpDeepDive
+          title="展开工程实现明细 · 9 格式受限解析、精确 BM25 标定与双态调试脱敏"
+          subtitle="包含受限子进程安全边界、开发集阈值标定常数及跨角色权限隔离机制"
+        >
+          <ul>
+            <li>
+              <strong>绝不信任外部文件的多格式解析沙箱</strong>：所有上传材料在无环境变量密钥的受限子进程内解析，强制施加 50 MB 体积上限、300 页页数上限、50 万字符截断上限与 ZIP 压缩膨胀比闸门。PDF 通过 <code>pdfplumber</code> 按字号层级还原标题树、重排双栏文本并抽取 GFM 表格，扫描页自动回退至 <code>pypdfium2</code> 150 DPI 栅格化与 <code>RapidOCR</code>；PPTX 同步抽取正文、表格与演讲者备注；代码文件按抽象语法树（AST）符号边界切分，全格式保留页码、幻灯片编号、工作表名与行号定位锚点。
+            </li>
+            <li>
+              <strong>关系库内精确 Okapi BM25 与开发集门控常数</strong>：检索阶段先由倒排索引快速圈定候选子块，再联合事务维护的工作空间文档总数、平均长度与精确词项文档频次执行标准 Robertson-Walker 公式打分（<code>k1=1.2</code>、<code>b=0.75</code>），与 512 维 HNSW 结果做文档级最大段落 <code>RRF(k=20)</code> 融合。精排 Sigmoid 阈值严格仅在 40 题隔离开发集标定（保留下限 <code>0.018</code>、可答下限 <code>0.20</code>），盲测集全程零触碰。
+            </li>
+            <li>
+              <strong>普通用户零黑话，开发者调试全透视</strong>：常规阅读接口由后端剥离全部内部调试字段，前台只呈现干净原文与高亮定位；仅当请求携带站点所有者签发的 <code>HMAC-SHA256</code> 开发者令牌且访问本人所属工作空间时，才解锁深色调试抽屉，逐阶展示改写前后提问以及词法、向量、融合、精排四路原始分数与拒答判定。
+            </li>
+          </ul>
+        </BpDeepDive>
       </BpSection>
 
-      <BpSection number="04" title="工程层：精确 Okapi BM25、多格式子进程与双角色脱敏">
+      <BpSection number="04" title="实测结果：160 篇跨领域真语料五阶消融与反直觉发现">
         <p>
-          真正把 RAG 从「能跑」推到「能上生产」的，是三处工程细节：
-        </p>
-        <p>
-          第一，<strong>文档摄取绝不信任外部文件</strong>。多格式解析跑在 <code>KNOWLEDGE_POLICY</code> 受限子进程内（50MB、300 页、50 万字符上限与 ZIP 膨胀比闸门）：PDF 用 <code>pdfplumber</code> 按字号层级还原标题树、做双栏重排并提取 GFM 表格，扫描页回退 <code>pypdfium2</code> 150 DPI 栅格化 + <code>RapidOCR</code>；PPTX 除了正文和表格，还专门抽出演讲者备注；代码文件按 AST 符号边界切分。全部注入页码/幻灯片/工作表/行号锚点。
-        </p>
-        <p>
-          第二，<strong>真正的 Okapi BM25 在关系库里怎么落</strong>。<code>ai/rag/knowledge_v2.py</code> 不依赖 <code>ts_rank_cd</code>，而是用 GIN 索引快速筛出候选子块，再结合事务维护的 <code>search_workspace_stats</code>（文档总数 <code>N</code>、平均长度 <code>avgdl</code>）与 <code>search_term_df</code>（精确词项文档频次 <code>df</code>）按标准 Robertson-Walker 公式打分，随后与 512d HNSW 召回结果做文档级 MaxP <code>RRF(k=20)</code> 融合：
-        </p>
-        <BpCode label="server/app/ai/rag/knowledge_v2.py 关键配置与门控常数">{`# 精确 Okapi BM25 + pgvector HNSW + Cross-Encoder 阈值（40 题 Dev 集网格标定）
-BM25_K1 = 1.2
-BM25_B = 0.75
-RRF_K = 20
-
-# 多租户防后过滤空洞（pgvector 0.8+）
-SET LOCAL hnsw.iterative_scan = 'relaxed_order';
-SET LOCAL hnsw.ef_search = 80;
-
-# Cross-Encoder Sigmoid 门控（仅在 Dev 集标定，Blind Test 零触碰）
-MIN_CE_KEEP_SCORE = 0.018
-MIN_CE_ANSWERABLE_SCORE = 0.20`}</BpCode>
-        <p>
-          第三，<strong>普通用户界面零黑话，开发者调试有全透视（H9）</strong>。知识库阅读页对普通求职者只呈现干净文档与原文高亮定位，响应体由后端剥离 <code>_debug</code>；只有持有 Owner 签发 <code>HMAC-SHA256</code> 开发者令牌且访问本人 <code>workspace_id</code> 时，前端才解锁深色 <code>DeveloperRagDrawer</code>，逐阶展示改写前后 Query、BM25 / HNSW / RRF / Cross-Encoder 每一路原始分数与拒答门控判定。
-        </p>
-      </BpSection>
-
-      <BpSection number="05" title="结果：160 篇多格式真语料五阶消融与关键发现">
-        <p>
-          评测器 <code>server/acceptance/rag_benchmark_v2.py</code> 在禁外网条件下灌入 <strong>160 篇跨领域真实文档</strong>（55 篇 Markdown、26 篇 DOCX、25 篇 PDF、25 篇 PPTX、25 篇 XLSX，以及 HTML/IPYNB/CSV/Python，共 1,030 父块 / 2,028 子块 + 3 篇跨租户诱饵），涵盖 PostgreSQL、Redis、Kafka、Raft、K8s、vLLM、PRD 与金融风控等领域。40 题 <code>dev_split</code> 专门校准 Cross-Encoder 阈值，100 题六分层 <code>blind_test_split</code> 锁定 SHA-256 仅跑一次出分（回执 <code>docs/benchmarks/rag-a1-industrial-v2-20261203.json</code>）：
+          评测在禁外网环境下灌入 <strong>160 篇跨领域真实文档</strong>——含 55 篇 Markdown、26 篇 DOCX、25 篇 PDF、25 篇 PPTX、25 篇 XLSX 以及 HTML、Jupyter Notebook、CSV 与 Python 源码，共切分出 <strong>1,030 个父块与 2,028 个子块</strong>，外加 3 篇跨租户诱饵文档，覆盖 PostgreSQL、Redis、Kafka、Raft、K8s、vLLM、产品需求文档与金融风控等主题。40 题开发集校准阈值，<strong>100 题六分层盲测集</strong>锁定 SHA-256 指纹单次出分：
         </p>
         <BpTable
           headers={['消融阶段', 'Recall@5', 'MRR', '多轮 Recall@12', '超纲空引精确率', 'P50 延迟']}
@@ -172,61 +174,61 @@ MIN_CE_ANSWERABLE_SCORE = 0.20`}</BpCode>
           ]}
         />
         <p>
-          这张消融表里藏着三个非常反直觉、也极具实战价值的发现：
+          此外，完整管线在否定对立题上取得 <strong><code>0.9022</code> MRR</strong>，3 篇跨租户诱饵文档实现 <strong><code>0</code> 泄漏</strong>，端到端 P95 延迟为 <strong><code>9.11s</code></strong>。五阶数据揭示了三条极具实战意义的反直觉规律：
         </p>
         <ol>
           <li>
-            <strong>「混合 RRF」不加精排，反而比单路 BM25 低（0.7805 vs 0.8659）！</strong> 因为纯稠密向量在精确技术术语和表格上 Recall@5 只有 0.6585，直接做倒数秩融合会把大量语义沾边但细节错位的文档抬进前 5。混合召回的真正意义是把候选池做全，<strong>必须配 Cross-Encoder 交叉注意力精排才能兑现超越任一单路的收益</strong>。
+            <strong>不加精排的等权混合 RRF 反而比单路 BM25 低（<code>0.7805</code> vs <code>0.8659</code>）</strong>：单路稠密向量在精确技术术语与表格上 Recall@5 仅 <code>0.6585</code>，直接等权倒数融合会把语义沾边但细节错位的文档抬进前五。混合召回的作用是扩全候选池，必须配合交叉精排（或后续 RAG v3 的加权融合校准）才能反超单路。
           </li>
           <li>
-            <strong>拒答能力完全由 Cross-Encoder 阈值决定。</strong> BM25 和余弦相似度对「库里压根没有的超纲题」照样会硬凑 Top-K，空引精确率只有 <code>0.1111</code> 和 <code>0.0000</code>；加上 Dev 集标定的 Sigmoid 门控后，18 道纯中文专有超纲题全部准确拒答（<code>1.0000</code>）。
+            <strong>超纲拒答能力几乎完全由交叉精排阈值托底</strong>：面对资料库中完全不存在的 18 道纯中文专有超纲题，单路 BM25 与纯向量照样会硬凑前 K 条结果，空引精确率分别只有 <code>0.1111</code> 与 <code>0.0000</code>；引入开发集标定的精排 Sigmoid 门控后，拒答精确率跃升至 <strong><code>1.0000</code>（18/18 零误引）</strong>。
           </li>
           <li>
-            <strong>没有多轮改写，Cross-Encoder 反而会把指代追问杀掉（0.8333 → 0.5833）。</strong> 用户第二轮只问「那它在网络分区时怎么处理？」，孤立送进交叉编码器得分极低，直接被拒答阈值误杀；加上门控指代改写补全主语后，多轮 Recall@12 立刻跳升到 <code>0.9167</code>。
+            <strong>缺少多轮改写时，交叉精排会误杀指代追问（<code>0.8333</code> → <code>0.5833</code>）</strong>：第二轮提问如“那它在网络分区时怎么处理？”脱离主语送入交叉编码器得分极低，直接撞上拒答线；叠加门控指代改写补齐主语后，多轮 Recall@12 反弹至 <strong><code>0.9167</code></strong>。
           </li>
         </ol>
+
+        <BpDeepDive
+          title="展开生产踩坑实录 · 标识符硬归零与热路径 8 秒超时死循环"
+          subtitle="除初代假满分之外，线上线下排查出的两处高隐蔽度检索缺陷"
+        >
+          <ul>
+            <li>
+              <strong>未引号标识符一刀切归零</strong>：旧版代码检索将提问里任意带驼峰或下划线的英文词当作必须精确匹配的硬条件，细微拼写或大小写偏差即令整份文件归零。重构后拆分为“显式引号精确标识符”与“软性标识符高权重加分”，并将面经与笔记的全表内存扫描下推到数据库索引，池化 Recall@5 从 <code>83.3%</code> 提升至 <code>86.1%</code>。
+            </li>
+            <li>
+              <strong>热路径串行 CPU 向量化引发 100% 8 秒超时死循环</strong>：部署至云主机后，内置 243 道题库从未预热向量，首次检索在查询热路径内串行计算 243 次 CPU ONNX 嵌入，每次稳定撞上 8 秒超时触发整事务回滚，下一次请求再原样重算陷入死循环。改为单次批量向量化与启动后 3 秒后台非阻塞预热后，题库检索 P50 骤降至 <code>918 ms</code>（完整定位过程见{' '}
+              <Link to="/blog/careerpilot-rsi-self-improvement-flywheel">离线自进化飞轮复盘</Link>）。
+            </li>
+          </ul>
+        </BpDeepDive>
       </BpSection>
 
-      <BpSection number="06" title="踩过的坑：从标识符归零到热路径 8 秒超时">
-        <p>
-          除了 v1 的假满分，检索线上线下还实打实挖出过两个大坑：
-        </p>
-        <ul>
-          <li>
-            <strong>未引号标识符一刀切归零（A7）</strong>：旧代码检索把提问里任意带驼峰或下划线的词当硬标识符，只要没精确匹配就整文件返回 0 分。后来拆成「显式引号标识符」与「软性标识符高权重加分」，同时把面经/笔记全表拉内存扫描下推到 PG 索引，<code>auto_quality_v1</code> 池化 Recall@5 从 <code>83.3%</code> 升到 <code>86.1%</code>。
-          </li>
-          <li>
-            <strong>热路径串行 ONNX 嵌入导致 100% 8 秒超时（后由 RSI Cycle 2 捕获）</strong>：上线 ECS 后，内置 243 道题库从未预热索引，第一次调 <code>search_bank</code> 时在查询链路里串行算 243 次 CPU ONNX 嵌入，每次稳定撞上 8 秒超时后整个事务回滚，下一次再重算死循环。改为单次批量向量化 + 启动后 3 秒后台非阻塞预热后，查询 P50 降到了 <code>918ms</code>（详见 <Link to="/blog/careerpilot-rsi-self-improvement-flywheel">RSI 自进化复盘</Link>）。
-          </li>
-        </ul>
-      </BpSection>
+      <BpSection number="05" title="代价清单、演进动因与结语">
+        <BpQuote tone="bad">
+          <strong>v2 亲手测出的最残酷数字，正是它被下一代取代的原因：</strong>全链路 P50 <code>3.98 秒</code> 中，有超过 <code>3.2 秒</code> 烧在本地 CPU 跑 Cross-Encoder，P95 更攀升至 <code>9.11 秒</code>；同时等权混合在弱向量拖累下埋下的隐患，也在跨语料扩大后进一步暴露。
+        </BpQuote>
 
-      <BpSection number="07" title="代价清单与复核条件">
-        <div className="bp-boundary">
-          <p>
-            <strong>1. CPU ONNX 精排延迟高：</strong> 全链路 P50 <code>3.98s</code> 里超过 <code>3.2s</code> 花在本地 CPU 跑 Cross-Encoder；在无 GPU 的小核 ECS 上必须切到远端 HTTP Embedding/Rerank Provider（PR #138 已支持 <code>Qwen3-Embedding-0.6B</code> / <code>bge-reranker-v2-m3</code>），并做好 <code>reranker is None</code> 的显式降级防护。
-          </p>
-          <p>
-            <strong>2. 表格/幻灯片仍有 13.3% 漏召回：</strong> 五阶表中 <code>table_slide_recall_at_12 = 0.8667</code>，略低于纯 BM25 的 <code>1.0</code>——跨页复杂合并单元格在精排阶段仍偶尔被正文段落挤出 Top-K。
-          </p>
-          <p>
-            <strong>3. 复核条件：</strong> 当单工作区子块规模超过 50 万或跨文档多跳推理成为高频需求时，再评估独立向量引擎或引入轻量 GraphRAG 实体链接，目前单机 PG16 架构性价比最高。
-          </p>
-        </div>
-      </BpSection>
+        <BpBoundary title="代价清单 · v2 留下的三项缺口与向 RAG v3 的演进">
+          <ul>
+            <li>
+              <strong>本地 CPU 精排成为绝对延迟瓶颈</strong>：在无 GPU 的小核云主机上，本地 ONNX 交叉精排导致 <code>3.43s–3.98s</code> P50 与 <code>9.11s</code> P95 延迟。为此后续先抽象了远端 HTTP 嵌入与精排提供方（支持 <code>Qwen3-Embedding-0.6B</code> / <code>bge-reranker-v2-m3</code> 及显式空精排降级防护），并最终推动引擎全面升级为{' '}
+              <Link to="/blog/interviewbuddy-rag-v3-ablation-and-production-architecture">
+                RAG v3 加权融合与云地双轨架构
+              </Link>
+              （将端到端精排压至 0.54 秒、Recall@5 推至 97.5%）。
+            </li>
+            <li>
+              <strong>表格与幻灯片仍有 13.3% 漏召回</strong>：完整管线在表格与幻灯片切片上的 Recall@12 为 <code>0.8667</code>，低于单路 BM25 的 <code>1.0</code>——跨页复杂合并单元格在精排阶段仍偶发被正文长段挤出前排。
+            </li>
+            <li>
+              <strong>底座规模复核条件</strong>：当单工作区子块突破 50 万或跨文档多跳推理成为高频刚需时，再评估独立向量引擎或轻量图检索，现阶段单机 PostgreSQL 16 事务一致性仍是性价比最优解。
+            </li>
+          </ul>
+        </BpBoundary>
 
-      <BpSection number="08" title="反思：没有消融和拒答率，RAG 优化就是在盲飞">
-        <p>
-          <strong>先质疑自己的高分，再谈模型调优。</strong> 看到 0.99 这种数字第一反应不该是高兴，而该去查有没有测试集泄漏、有没有自指词表、有没有拿同一批题既调参又测分。
-        </p>
-        <p>
-          <strong>RAG 的成败一半在切块与版面，一半在精排与拒答。</strong> 表格丢表头、多租户后过滤空洞、多轮指代被 Cross-Encoder 误杀——这些都不是换一个更大的 Embedding 模型能解决的工程问题。
-        </p>
-        <p>
-          <strong>永远把延迟和召回放在同一张表里读。</strong> 精排把超纲拒答从 11% 拉到 100%，同时也把 P50 从 212ms 拉到 3.4s——看清这笔交易的真实标价，才知道下一步该把算力省在哪。
-        </p>
         <p className="bp-em">
-          一份诚实暴露 3.98 秒瓶颈的 0.878 盲测消融表，比十份自导自演的 0.99 满分报告更有说服力。
+          一份诚实暴露 3.98 秒瓶颈的 0.878 盲测消融表，比十份自导自演的 0.99 满分报告更有工程价值。
         </p>
       </BpSection>
     </div>
