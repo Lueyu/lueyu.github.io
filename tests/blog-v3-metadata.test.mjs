@@ -555,3 +555,120 @@ test('BlogPostPage imports blog-reader.css after editorial-detail.css, uses getS
   assert.equal(ibLastCards.length, 2)
   assert.equal(ibLastCards[1].props.to, '/blog/interviewbuddy-system-overview')
 })
+
+test('computeKvCacheSim models prefix invalidation, new 4-zone steady state, and old turn-13 sliding-window cliff accurately', () => {
+  const labMod = loadTs(
+    new URL('../src/components/blog/labs/KVCacheLab.tsx', import.meta.url),
+    createPageStubs(),
+  )
+  assert.equal(typeof labMod.computeKvCacheSim, 'function')
+  assert.equal(typeof labMod.default, 'function')
+
+  const { computeKvCacheSim } = labMod
+
+  // 1. Mutating Zone 1 always invalidates all 4 zones from Token 0 onward (0% hit, 1.00x price)
+  for (const mode of ['new', 'old']) {
+    for (const turn of [1, 8, 13, 20, 30]) {
+      const sim = computeKvCacheSim(mode, turn, true)
+      assert.equal(sim.hitRatePct, 0, `Expected 0% hit when zone1Mutated (${mode}, turn ${turn})`)
+      assert.equal(sim.effectiveUnitPrice, 1, `Expected 1.00x unit price when zone1Mutated (${mode}, turn ${turn})`)
+      assert.equal(sim.zones.length, 4)
+      assert.ok(
+        sim.zones.every((z) => z.status === 'fresh'),
+        `Expected all 4 zones invalidated when zone1Mutated (${mode}, turn ${turn})`,
+      )
+    }
+  }
+
+  // 2. New 4-zone async compaction: cold start at turn 1, steady >= 82% hit & +0 ms blocking at turns 20 & 30
+  const newT1 = computeKvCacheSim('new', 1, false)
+  assert.equal(newT1.hitRatePct, 0)
+  assert.equal(newT1.syncBlockingMs, 0)
+  assert.ok(newT1.zones.every((z) => z.status === 'fresh'))
+
+  for (const turn of [20, 30]) {
+    const sim = computeKvCacheSim('new', turn, false)
+    assert.equal(sim.syncBlockingMs, 0, `New mode must keep +0 ms sync blocking at turn ${turn}`)
+    assert.ok(sim.hitRatePct >= 82, `New mode hit rate should be >= 82% at turn ${turn}, got ${sim.hitRatePct}`)
+    assert.equal(sim.zones[0].status, 'cached')
+    assert.equal(sim.zones[1].status, 'cached')
+    assert.equal(sim.zones[2].status, 'cached')
+    assert.equal(sim.zones[3].status, 'fresh')
+    assert.ok(sim.effectiveUnitPrice <= 0.27)
+  }
+
+  const newT20 = computeKvCacheSim('new', 20, false)
+  const newT30 = computeKvCacheSim('new', 30, false)
+  assert.equal(newT20.hitRatePct, 85.6)
+  assert.equal(newT20.effectiveUnitPrice, 0.23)
+  assert.ok(Math.abs(newT30.cumulativeBillCny - 0.051) < 0.001, `Expected new turn-30 bill ~0.051, got ${newT30.cumulativeBillCny}`)
+
+  // 3. Old fixed-window sync compaction: turn 13+ cliff (<= 31% hit, zones 2-4 invalidated) & sync spike on turn % 3 === 0
+  for (const turn of [13, 15, 20, 21, 30]) {
+    const sim = computeKvCacheSim('old', turn, false)
+    assert.equal(sim.isCliff, true, `Old mode should be in sliding-window cliff at turn ${turn}`)
+    assert.ok(sim.hitRatePct <= 31, `Old mode hit rate should collapse <= 31% at turn ${turn}, got ${sim.hitRatePct}`)
+    assert.equal(sim.zones[0].status, 'cached')
+    assert.equal(sim.zones[1].status, 'fresh')
+    assert.equal(sim.zones[2].status, 'fresh')
+    assert.equal(sim.zones[3].status, 'fresh')
+  }
+
+  for (const turn of [3, 6, 9, 12, 15, 18, 21, 24, 27, 30]) {
+    const sim = computeKvCacheSim('old', turn, false)
+    assert.equal(sim.isSyncCompactionTurn, true)
+    assert.ok(sim.syncBlockingMs > 0, `Expected non-zero sync blocking on old compaction turn ${turn}`)
+  }
+  assert.equal(computeKvCacheSim('old', 14, false).syncBlockingMs, 0)
+
+  const oldT20 = computeKvCacheSim('old', 20, false)
+  const oldT30 = computeKvCacheSim('old', 30, false)
+  assert.ok(Math.abs(oldT20.cumulativeBillCny - 0.1376) < 0.001, `Expected old turn-20 bill ~0.1376, got ${oldT20.cumulativeBillCny}`)
+  assert.ok(Math.abs(oldT30.cumulativeBillCny - 0.2651) < 0.001, `Expected old turn-30 bill ~0.2651, got ${oldT30.cumulativeBillCny}`)
+
+  // 4. Component renders cleanly with all 4 zones and zero first-person pronouns
+  const tree = labMod.default()
+  assert.equal(findNodes(tree, (n) => hasClass(n, 'br-lab-card')).length, 1)
+  assert.equal(findNodes(tree, (n) => hasClass(n, 'br-lab-zone')).length, 4)
+  assert.doesNotMatch(extractText(tree), /我/)
+})
+
+test('InterviewBuddyContextCache.tsx complies with Blog v3 editorial, glossary, progressive disclosure, and lab standards', () => {
+  const src = readFileSync(
+    new URL('../src/components/blog/InterviewBuddyContextCache.tsx', import.meta.url),
+    'utf8',
+  )
+  const labSrc = readFileSync(
+    new URL('../src/components/blog/labs/KVCacheLab.tsx', import.meta.url),
+    'utf8',
+  )
+
+  const forbiddenInternalCodes = /\b(?:B2|B9|B10|K4-\d+|PR\s*#\d+|ADR\s*\d+)\b|routing-b10-live|b9-workflow-signals/i
+  const rawInternalEnums = /\b(?:negative_taboo|superseded_decision|arch-eval|fin-rag)\b/
+
+  assert.doesNotMatch(src, /我/, 'InterviewBuddyContextCache.tsx must contain zero first-person pronouns')
+  assert.doesNotMatch(labSrc, /我/, 'KVCacheLab.tsx must contain zero first-person pronouns')
+  assert.doesNotMatch(src, /bp-summary/, 'InterviewBuddyContextCache.tsx must remove legacy .bp-summary double summary')
+  assert.doesNotMatch(src, forbiddenInternalCodes, 'Internal ticket/code leaked in InterviewBuddyContextCache.tsx')
+  assert.doesNotMatch(src, rawInternalEnums, 'Raw internal enum string leaked in InterviewBuddyContextCache.tsx')
+
+  assert.match(src, /<BpTakeaways\b/)
+  assert.match(src, /<KVCacheLab\s*\/>/)
+  assert.match(src, /<BpDeepDive\b/)
+  assert.match(src, /<BpBoundary\b/)
+
+  for (const termId of [
+    'prefix-kv-cache',
+    'ttft',
+    'prefill',
+    'react',
+    'observation-masking',
+    'heterogeneous-judge',
+  ]) {
+    assert.match(
+      src,
+      new RegExp(`<BpTerm\\s+id=["']${termId}["']`),
+      `Missing <BpTerm id="${termId}" /> in InterviewBuddyContextCache.tsx`,
+    )
+  }
+})
