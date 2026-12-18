@@ -1,6 +1,43 @@
+import { getBlogProjectBlueprint } from './blogProjects'
+
 export type BlogBadgeKind = 'pinned' | 'featured' | 'new'
 
+export type BlogPostKind = 'overview' | 'arch-eval' | 'design' | 'postmortem'
+
+export interface BlogPostLineage {
+  status: 'current' | 'evolved'
+  supersededBy?: string
+  note?: string
+}
+
+export interface BlogKeyTakeaway {
+  value: string
+  label: string
+  tone: 'green' | 'blue' | 'coral'
+}
+
+export const BLOG_POST_KIND_LABELS: Record<BlogPostKind, string> = {
+  overview: '全景导读',
+  'arch-eval': '架构与评测',
+  design: '功能与设计',
+  postmortem: '生产复盘',
+}
+
+export function getBlogPostKindLabel(kind: BlogPostKind, locale: 'zh-CN' | 'en' = 'zh-CN'): string {
+  if (locale === 'en') {
+    const enMap: Record<BlogPostKind, string> = {
+      overview: 'Overview',
+      'arch-eval': 'Architecture & Eval',
+      design: 'Design Rationale',
+      postmortem: 'Postmortem',
+    }
+    return enMap[kind]
+  }
+  return BLOG_POST_KIND_LABELS[kind]
+}
+
 export type BlogVisualKind =
+  | 'system-overview'
   | 'context-cache'
   | 'rag-v3'
   | 'aidr-eval'
@@ -48,24 +85,57 @@ export interface BlogPostMeta {
   isNew?: boolean
   flagshipNote?: string
   heroMetrics?: BlogHeroMetric[]
+  keyTakeaways?: BlogKeyTakeaway[]
   visualKind: BlogVisualKind
+  kind: BlogPostKind
+  subsystemId: string
+  seriesOrder: number
+  lineage: BlogPostLineage
 }
 
 export const BLOG_POSTS: BlogPostMeta[] = [
   {
+    slug: 'interviewbuddy-system-overview',
+    title: 'InterviewBuddy 全景导读：从零散题库到生产级 AI 面试 Agent 的架构蓝图',
+    subtitle: '陌生人第一站：6 大子系统如何拼装、为什么放弃重框架自建内核，以及其余 17 篇专题的按需阅读地图',
+    topic: 'INTERVIEWBUDDY · 项目全景导读',
+    date: '2026-12-18',
+    dateLabel: '2026.12.18',
+    readingTime: '约 8 分钟',
+    description:
+      '面向首次接触项目的读者建立全局心智模型：拆解 InterviewBuddy 如何由 6 大子系统拼装为生产级 AI 面试准备 Agent，说明放弃重型编排框架自建四层无环内核的顶层取舍，并提供 12 篇主力架构专题与 5 篇演进记录的按需阅读地图。',
+    tags: ['INTERVIEWBUDDY', 'SYSTEM OVERVIEW', 'ARCHITECTURE', 'AI AGENTS', 'READING MAP'],
+    repo: 'https://github.com/Lueyu/InterviewBuddy',
+    projectSlug: 'agent-interview',
+    footerNote: '系统全景与实测指标汇总自 InterviewBuddy 生产架构各专题实测记录，完整消融、边界坏例与交互演示见对应专题。',
+    featured: true,
+    isNew: true,
+    keyTakeaways: [
+      { value: '6 大模块', label: '单向无环生产架构', tone: 'blue' },
+      { value: '97.5%', label: 'RAG v3 盲测召回率', tone: 'green' },
+      { value: '85.6%', label: '长对话热缓存命中', tone: 'blue' },
+      { value: '97.2%', label: '三级混合路由准确率', tone: 'coral' },
+    ],
+    visualKind: 'system-overview',
+    kind: 'overview',
+    subsystemId: 'overview',
+    seriesOrder: 1,
+    lineage: { status: 'current' },
+  },
+  {
     slug: 'interviewbuddy-context-cache-and-async-compaction',
-    title: '从 6.4× 成本倒挂与 18 秒首字卡顿，到 85% 缓存命中与 100% 长对话约束达成：Agent 上下文与异步压缩重构实录',
-    subtitle: '为什么越压缩反而越贵越慢、滑动窗口如何逐轮击穿前缀缓存，以及三道关实测、DEV 网格校准与 4 区缓存优先架构',
+    title: '为什么多轮 Agent 越压缩越贵越慢？四区前缀缓存与异步压缩重构实录',
+    subtitle: '拆解滑动窗口如何逐轮击穿前缀缓存、制造 18 秒首字卡顿与 6.4× 成本倒挂，以及如何在零阻塞下达成 85.6% 缓存命中与 100% 长对话约束',
     topic: 'INTERVIEWBUDDY · 上下文与前缀缓存',
     date: '2026-12-17',
     dateLabel: '2026.12.17',
     readingTime: '约 13 分钟',
     description:
-      '穿透旧版会话压缩在 20–30 轮流式压测中暴露的 6.4×–7.3× 成本倒挂、18.6 秒同步首字尖峰与第 13 轮滑窗缓存悬崖，重建 L1 字节契约 + L2 四选手盲测 + L3 国际公开基准（PrefEval ICLR 2025 & MultiChallenge）三道关评测体系；在隔离 DEV 集网格校准 6,000 历史 Token 水位、留 8 条原文与 8,000 字 ReAct 批量屏蔽线，零新表落地缓存优先四区布局、回答流后异步单次合并压缩（显式建模负向禁令与已废弃反转决策）与分支安全检查点树，在盲测 20/30 轮达成 100% 约束全通过、热缓存命中 82.9%–85.6%、边界阻塞 +0ms、成本直降 77.7%，PrefEval 隐式偏好反超纯追加 +30 个百分点。',
+      '剖析旧版会话压缩在 20–30 轮流式压测中暴露的成本倒挂、18.6 秒同步首字尖峰与第 13 轮滑窗缓存悬崖；通过字节契约、四方案盲测与国际公开基准（PrefEval ICLR 2025 与 MultiChallenge）重建诚实评测体系，在隔离开发集校准水位参数，落地四区缓存优先布局、回答流后异步单次合并压缩与分支安全检查点树，在 20/30 轮长对话中实现 100% 约束达成、热前缀缓存命中 85.6%、边界阻塞 +0ms、成本直降 77.7%。',
     tags: ['INTERVIEWBUDDY', 'CONTEXT', 'PREFIX-CACHE', 'COMPACTION', 'EVALUATION', 'MEMORY'],
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
-    footerNote: '全部盲测、跨厂商验证与国际公开基准数据均来自真实 PostgreSQL 16 与真实公网流式 API 实测（每臂 Token 0 独立 Nonce、跨家族异构裁判、0 降级），含 PostgreSQL JSONB 键序重排等三大生产真坑复盘。',
+    footerNote: '全部盲测、跨厂商验证与国际公开基准数据均来自真实 PostgreSQL 16 与真实公网流式 API 实测（每组独立随机前缀、跨家族异构裁判、零静默降级）。',
     featured: true,
     isNew: true,
     heroMetrics: [
@@ -73,7 +143,17 @@ export const BLOG_POSTS: BlogPostMeta[] = [
       { value: '85.6%', label: '热前缀缓存命中', tone: 'blue' },
       { value: '+0ms', label: '边界同步阻塞尖峰', tone: 'coral' },
     ],
+    keyTakeaways: [
+      { value: '100%', label: '20/30 轮约束达成率', tone: 'green' },
+      { value: '85.6%', label: '热前缀缓存命中率', tone: 'blue' },
+      { value: '+0ms', label: '压缩边界同步阻塞', tone: 'coral' },
+      { value: '-77.7%', label: '30 轮等效输入成本', tone: 'green' },
+    ],
     visualKind: 'context-cache',
+    kind: 'arch-eval',
+    subsystemId: 'context',
+    seriesOrder: 3,
+    lineage: { status: 'current' },
   },
   {
     slug: 'interviewbuddy-rag-v3-ablation-and-production-architecture',
@@ -98,6 +178,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
       { value: '100%', label: '异构生成忠实度', tone: 'coral' },
     ],
     visualKind: 'rag-v3',
+    kind: 'arch-eval',
+    subsystemId: 'rag',
+    seriesOrder: 2,
+    lineage: { status: 'current' },
   },
   {
     slug: 'aidr-trace-dataset-11-rules-and-small-model-eval',
@@ -116,6 +200,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     featured: true,
     isNew: true,
     visualKind: 'aidr-eval',
+    kind: 'arch-eval',
+    subsystemId: 'guard',
+    seriesOrder: 3,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-chat19-harness-postmortem',
@@ -133,6 +221,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     footerNote: '基于 2026 年 12 月 7–8 日阿里云 ECS 生产会话 /chat/19 真实日志、库记录与 PR #179/#181 验收闭环整理。',
     featured: true,
     visualKind: 'postmortem',
+    kind: 'postmortem',
+    subsystemId: 'reliability',
+    seriesOrder: 11,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-otel-genai-observability-and-dev-lens',
@@ -149,6 +241,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'agent-interview',
     footerNote: '文中 Jaeger 回环与双 OS 进程指标来自 2026-12-06/07 隔离 PG16 与真实 Jaeger 容器实测回执（k5-otlp-jaeger / g11-multiprocess-metrics）。',
     visualKind: 'otel',
+    kind: 'arch-eval',
+    subsystemId: 'reliability',
+    seriesOrder: 10,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-token-economics-prefix-cache-ttft',
@@ -165,6 +261,14 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'agent-interview',
     footerNote: '全部基准数据来自零 MockTransport、零 asyncio.sleep 的真实上游 API 与隔离 PG16 实测回执（c10-prefix-cache-live / e6-ttft-live）。',
     visualKind: 'token-cache',
+    kind: 'arch-eval',
+    subsystemId: 'context',
+    seriesOrder: 16,
+    lineage: {
+      status: 'evolved',
+      supersededBy: 'interviewbuddy-context-cache-and-async-compaction',
+      note: '本文记录首版前缀缓存基线与 TTFT 瓶颈排查；后续已演进为四区冻结布局与回答流后异步压缩架构。',
+    },
   },
   {
     slug: 'careerpilot-three-tier-memory-and-long-context',
@@ -181,22 +285,40 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'agent-interview',
     footerNote: '跨行业记忆 NLI 与 96 轮长对话数据来自真实 deepseek-v4-flash + 隔离 PG16 实测回执（c8-memory-nli / c9-long-context-live）。',
     visualKind: 'memory',
+    kind: 'arch-eval',
+    subsystemId: 'context',
+    seriesOrder: 17,
+    lineage: {
+      status: 'evolved',
+      supersededBy: 'interviewbuddy-context-cache-and-async-compaction',
+      note: '本文记录三层记忆与早期长对话约束保留；长上下文压缩与前缀缓存治理已由四区异步压缩架构接替。',
+    },
   },
   {
     slug: 'careerpilot-hybrid-routing-and-semantic-workflow',
-    title: '当候选人胡说“我不懂幂等”却触发通关：消灭正则伪智能，重做混合路由与条件状态机',
-    subtitle: '前后端词边界分叉怎么修、108 题真模型三级路由怎么压到 0.05ms 命中，以及为什么绝不让 LLM 直写工作流状态',
+    title: '当候选人直言“不太懂幂等”却被判通关：消灭正则伪智能，重构混合路由与条件状态机',
+    subtitle: '从前后端词边界分叉与 4/5 否定句误通关出发，构建三级混合意图路由与“语义信号 + 确定性状态机”解耦架构',
     topic: 'INTERVIEWBUDDY · 路由与状态机',
     date: '2026-12-06',
     dateLabel: '2026.12.06',
     readingTime: '约 10 分钟',
     description:
-      '清除后端黑话词频正则与前后端词边界分叉：落地双端 SHA-256 共享规则 + Flash Strict Schema 缓存 + 低置信反问的三级混合路由（108 题真模型准确率 97.22%、Macro-F1 0.3206→0.9677），并用「结构化语义信号 + 确定性 Python 状态机」把对抗否定误通关从 4/5 压到 0。',
+      '根除关键词词频正则伪智能与前后端词边界分叉：落地双端哈希一致的共享规则表、受约束结构化模型分类缓存与低置信反问的三级混合路由，在 108 题真模型盲测中将准确率推至 97.22%（Macro-F1 0.3206 → 0.9677），并以「结构化语义信号 + 确定性状态机」把否定句误通关从 4/5 压降到 0。',
     tags: ['INTERVIEWBUDDY', 'INTENT ROUTING', 'STATE MACHINE', 'WORKFLOW', 'AI AGENTS'],
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     projectSlug: 'agent-interview',
-    footerNote: '路由与条件状态机数据来自真实 deepseek-v4-flash 盲测回执（routing-b10-live / b9-workflow-signals），含 4 例真实边界错例归因。',
+    footerNote: '全部路由准确率、Macro-F1 与对抗否定样本数据均来自真实模型盲测实测记录，正文完整保留 4 例边界误判归因分析。',
+    keyTakeaways: [
+      { value: '97.22%', label: '108 题真模型准确率', tone: 'green' },
+      { value: '0.9677', label: 'Macro-F1（旧 0.32）', tone: 'blue' },
+      { value: '0.05ms', label: '高频缓存与规则命中', tone: 'blue' },
+      { value: '0 / 5', label: '对抗否定误通关率', tone: 'coral' },
+    ],
     visualKind: 'routing-sm',
+    kind: 'arch-eval',
+    subsystemId: 'orchestration',
+    seriesOrder: 5,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-bounded-react-hitl-trajectory',
@@ -213,6 +335,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'agent-interview',
     footerNote: '轨迹评测数据来自真实模型 --mode live 实测回执（agent-trajectory-k4-live-20261207.json），不含已归档的离线 selftest 满分报告。',
     visualKind: 'react-hitl',
+    kind: 'arch-eval',
+    subsystemId: 'orchestration',
+    seriesOrder: 6,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-rsi-self-improvement-flywheel',
@@ -229,6 +355,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'agent-interview',
     footerNote: '基于 2026-12-05 夜间批次实测回执（batch-20261205-overnight）与 PR #145–#154 落地记录，配图为上线当日 /evolution 实机截图。',
     visualKind: 'rsi-flywheel',
+    kind: 'arch-eval',
+    subsystemId: 'eval',
+    seriesOrder: 8,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-why-no-langchain-agent-harness',
@@ -246,6 +376,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     footerNote: '综合 ADR 0001–0012、C7/B7/B8/C1 原生多轮网关改造与 2026-12-04 PR #140 四层无环模块化重构实践记录。',
     featured: true,
     visualKind: 'arch-dag',
+    kind: 'arch-eval',
+    subsystemId: 'orchestration',
+    seriesOrder: 4,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-industrial-hybrid-rag-v2',
@@ -262,6 +396,14 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'agent-interview',
     footerNote: '全部五阶消融数据来自禁外网真实 ONNX + 隔离 PG16 的零自指盲测回执（rag-a1-industrial-v2-20261203.json）。',
     visualKind: 'rag-v2',
+    kind: 'arch-eval',
+    subsystemId: 'rag',
+    seriesOrder: 14,
+    lineage: {
+      status: 'evolved',
+      supersededBy: 'interviewbuddy-rag-v3-ablation-and-production-architecture',
+      note: '本文记录 RAG v2 多格式父子索引与本地精排阶段；后续已升级为 RAG v3 加权 RRF 与云端/本地双轨生产架构。',
+    },
   },
   {
     slug: 'careerpilot-reliability-outbox-and-security-defense',
@@ -278,6 +420,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'agent-interview',
     footerNote: '故障注入数据来自 2026-12-02/03 隔离 PG16 实测回执（f1-f4-outbox-drain-20261203.json），安全架构对应 ADR 0009/0010。',
     visualKind: 'outbox-sec',
+    kind: 'arch-eval',
+    subsystemId: 'reliability',
+    seriesOrder: 9,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-llm-as-a-judge-calibration',
@@ -294,6 +440,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'agent-interview',
     footerNote: '对齐数据来自真实 deepseek-chat 在冻结 36 题单人标注集上的实测回执（judge-meta-eval-20261201 / d5-shadow-judge-20261203）。',
     visualKind: 'judge-cal',
+    kind: 'arch-eval',
+    subsystemId: 'eval',
+    seriesOrder: 7,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-product-redesign',
@@ -308,6 +458,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     footerNote: '本文记录 2026 年 11 月的产品设计取舍。新旧界面对比来自实机截图，Figma 配图为设计稿并含示意数据，不代表全部能力已上线或学习效果已验证。',
     visualKind: 'product-ui',
+    kind: 'design',
+    subsystemId: 'product',
+    seriesOrder: 12,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-agent-workspace',
@@ -322,6 +476,14 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     repo: 'https://github.com/Lueyu/InterviewBuddy',
     footerNote: '本地面试练习系统的工程记录。配图中的隔离验收使用测试数据；完整流程使用受控本地响应，未验证真实模型点评质量、长期学习效果或求职结果。',
     visualKind: 'workspace',
+    kind: 'design',
+    subsystemId: 'product',
+    seriesOrder: 18,
+    lineage: {
+      status: 'evolved',
+      supersededBy: 'careerpilot-product-redesign',
+      note: '本文记录工作台初版形态与作答证据链修复；整体交互信息架构已由后续产品改版全面重构。',
+    },
   },
   {
     slug: 'careerpilot-auto-routing',
@@ -335,6 +497,14 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     tags: ['模型路由', '资料检索', 'TTFT', '故障恢复', 'INTERVIEWBUDDY'],
     footerNote: '2026 年 11 月的本机工程记录。评测题、项目和账户为合成样例。延迟对照使用真实模型服务。',
     visualKind: 'auto-route',
+    kind: 'arch-eval',
+    subsystemId: 'orchestration',
+    seriesOrder: 15,
+    lineage: {
+      status: 'evolved',
+      supersededBy: 'careerpilot-hybrid-routing-and-semantic-workflow',
+      note: '本文记录早期双档 Auto 路由基线；后续已升级为三级混合意图路由与确定性条件状态机。',
+    },
   },
   {
     slug: 'squabble-financial-rag',
@@ -352,6 +522,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     footerNote: '结果来自公开财报、隔离资料库和 Codex 离线实验。15 项门槛为本实验预先设定的技术目标。',
     featured: true,
     visualKind: 'fin-rag',
+    kind: 'arch-eval',
+    subsystemId: 'fin-rag',
+    seriesOrder: 4,
+    lineage: { status: 'current' },
   },
   {
     slug: 'careerpilot-streaming-polish',
@@ -368,6 +542,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'agent-interview',
     footerNote: 'InterviewBuddy 本地个人实例；未发布为公开服务，文中数据来自本机真实模型链路验证。',
     visualKind: 'streaming',
+    kind: 'design',
+    subsystemId: 'product',
+    seriesOrder: 13,
+    lineage: { status: 'current' },
   },
   {
     slug: 'zero-backdoors-aidr-on-kubernetes',
@@ -384,6 +562,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'aidr',
     footerNote: 'PR #51 与 #55 开放评审；部署基座面向单节点 kind，代价与继承妥协见正文「代价清单」。',
     visualKind: 'k8s-aidr',
+    kind: 'arch-eval',
+    subsystemId: 'k8s',
+    seriesOrder: 2,
+    lineage: { status: 'current' },
   },
   {
     slug: 'rebuilding-squabble-for-daily-use',
@@ -400,6 +582,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'squabble',
     footerNote: '研究输出不构成投资建议；模拟盘结果不代表真实收益。',
     visualKind: 'squabble-daily',
+    kind: 'design',
+    subsystemId: 'workbench',
+    seriesOrder: 3,
+    lineage: { status: 'current' },
   },
   {
     slug: 'squabble-from-debate-to-silence',
@@ -416,6 +602,10 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     projectSlug: 'squabble',
     footerNote: '研究输出不构成投资建议；文中接口与状态为设计定稿，尚未接入生产实测。',
     visualKind: 'debate-silence',
+    kind: 'design',
+    subsystemId: 'contract',
+    seriesOrder: 2,
+    lineage: { status: 'current' },
   },
 ]
 
@@ -437,6 +627,43 @@ export function getBlogTopicCounts(posts: readonly BlogPostMeta[] = BLOG_POSTS):
     group,
     count: posts.filter((post) => getBlogTopicGroup(post) === group).length,
   })).filter((entry) => entry.count > 0)
+}
+
+export function isEvolvedPost(post: BlogPostMeta): boolean {
+  return post.lineage?.status === 'evolved'
+}
+
+export function getSortedProjectPosts(
+  group: BlogTopicGroup,
+  posts: readonly BlogPostMeta[] = BLOG_POSTS,
+): BlogPostMeta[] {
+  return posts
+    .filter((post) => getBlogTopicGroup(post) === group)
+    .sort((a, b) => a.seriesOrder - b.seriesOrder)
+}
+
+export function getSeriesNeighbors(
+  slug: string,
+  posts: readonly BlogPostMeta[] = BLOG_POSTS,
+): { prev?: BlogPostMeta; next?: BlogPostMeta; index: number; total: number } {
+  const current = posts.find((post) => post.slug === slug)
+  if (!current) return { index: -1, total: 0 }
+  const ordered = getSortedProjectPosts(getBlogTopicGroup(current), posts)
+  const index = ordered.findIndex((post) => post.slug === slug)
+  return {
+    prev: index > 0 ? ordered[index - 1] : undefined,
+    next: index >= 0 && index < ordered.length - 1 ? ordered[index + 1] : undefined,
+    index,
+    total: ordered.length,
+  }
+}
+
+export function getSubsystemLabel(post: BlogPostMeta, mode: 'full' | 'short' = 'full'): string {
+  if (post.subsystemId === 'overview') return '系统总览'
+  const bp = getBlogProjectBlueprint(getBlogTopicGroup(post))
+  const match = bp.subsystems.find((node) => node.id === post.subsystemId)
+  if (!match) return '系统专题'
+  return mode === 'short' ? match.shortLabel : match.label
 }
 
 export function getPostsByYear(posts: readonly BlogPostMeta[]): Array<{ year: string; posts: BlogPostMeta[] }> {

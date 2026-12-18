@@ -90,6 +90,27 @@ function RagV3HeroSchematic() {
 
 function CardSchematic({ kind }: { kind: BlogVisualKind }) {
   switch (kind) {
+    case 'system-overview':
+      return (
+        <>
+          {/* 6-Subsystem Interconnected Panorama Blueprint */}
+          <rect x="18" y="20" width="50" height="24" rx="6" className="bv-box" />
+          <rect x="85" y="20" width="50" height="24" rx="6" className="bv-box-accent" />
+          <rect x="152" y="20" width="50" height="24" rx="6" className="bv-box bv-green-stroke" />
+          <rect x="18" y="64" width="50" height="24" rx="6" className="bv-box bv-accent-stroke" />
+          <rect x="85" y="64" width="50" height="24" rx="6" className="bv-box" />
+          <rect x="152" y="64" width="50" height="24" rx="6" className="bv-box" />
+          <path d="M68 32H85M135 32H152M68 76H85M135 76H152" className="bv-line-accent" />
+          <path d="M43 44V64M110 44V64M177 44V64" className="bv-line" />
+          <text x="43" y="35" textAnchor="middle" className="bv-label">UI</text>
+          <text x="110" y="35" textAnchor="middle" className="bv-label bv-label-strong">ROUTE</text>
+          <text x="177" y="35" textAnchor="middle" className="bv-label">RAG</text>
+          <text x="43" y="79" textAnchor="middle" className="bv-label">CTX</text>
+          <text x="110" y="79" textAnchor="middle" className="bv-label">EVAL</text>
+          <text x="177" y="79" textAnchor="middle" className="bv-label">OBS</text>
+          <text x="110" y="116" textAnchor="middle" className="bv-label">6 MODULES · BLUEPRINT</text>
+        </>
+      )
     case 'context-cache':
       return (
         <>
