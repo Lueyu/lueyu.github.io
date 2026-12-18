@@ -16,7 +16,24 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 )
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  const isLocalLoopback =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
   window.addEventListener('load', () => {
+    if (isLocalLoopback) {
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((reg) => reg.unregister())))
+        .catch(() => {})
+      if ('caches' in window) {
+        void caches
+          .keys()
+          .then((keys) =>
+            Promise.all(keys.filter((k) => k.startsWith('lueyu-site-')).map((k) => caches.delete(k))),
+          )
+          .catch(() => {})
+      }
+      return
+    }
     void navigator.serviceWorker.register('/sw.js')
   })
 }

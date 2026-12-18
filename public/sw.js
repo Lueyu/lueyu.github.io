@@ -1,7 +1,7 @@
-const CACHE_VERSION = "lueyu-site-v12";
+const CACHE_VERSION = "lueyu-site-v13";
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
-const DOCUMENT_NETWORK_TIMEOUT_MS = 900;
+const DOCUMENT_NETWORK_TIMEOUT_MS = 2200;
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -93,6 +93,9 @@ async function cacheFirst(request, cacheName) {
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok) cache.put(request, response.clone());
+  const contentType = response.headers.get("content-type") || "";
+  if (response.ok && !contentType.includes("text/html")) {
+    cache.put(request, response.clone());
+  }
   return response;
 }

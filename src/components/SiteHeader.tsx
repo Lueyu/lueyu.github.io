@@ -5,7 +5,7 @@ import { setTheme } from '../lib/theme'
 import { toggleLocale, useLocale } from '../lib/locale'
 import { setDrawerOpen, useAgentSession } from '../lib/useAgentSession'
 import { getSiteCopy } from '../lib/siteCopy'
-import { prefetchRoute } from '../lib/routePrefetch'
+import { prefetchAgentPanel, prefetchRoute } from '../lib/routePrefetch'
 import '../navigation.css'
 
 export default function SiteHeader() {
@@ -99,6 +99,8 @@ export default function SiteHeader() {
             type="button"
             className="pill-nav-link pill-nav-agent"
             onClick={handleAgentTrigger}
+            onPointerEnter={prefetchAgentPanel}
+            onFocus={prefetchAgentPanel}
             title={copy.nav.agentTitle}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

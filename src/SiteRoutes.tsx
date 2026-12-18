@@ -1,16 +1,43 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, useNavigate } from 'react-router'
 import App from './App'
-import RouteErrorBoundary, { clearChunkReloadFlag } from './components/RouteErrorBoundary'
+import RouteErrorBoundary, {
+  clearChunkReloadFlag,
+  isChunkLoadError,
+  triggerChunkReloadOnce,
+} from './components/RouteErrorBoundary'
 import SiteHeader from './components/SiteHeader'
 import { registerRouter } from './lib/agentTools'
-import { routeLoaders, scheduleIdleRoutePrefetch } from './lib/routePrefetch'
-import { useAgentSession } from './lib/useAgentSession'
+import { loadAgentPanel, routeLoaders, scheduleIdleRoutePrefetch } from './lib/routePrefetch'
+import { setDrawerOpen, useAgentSession } from './lib/useAgentSession'
 
-const AgentPanel = lazy(() => import('./components/AgentPanel'))
+const AgentPanel = lazy(loadAgentPanel)
 const PageLens = lazy(() => import('./components/PageLens'))
 const InterviewTour = lazy(() => import('./components/InterviewTour'))
 const SiteSearch = lazy(() => import('./components/SiteSearch'))
+
+class OverlayErrorBoundary extends Component<
+  { children: ReactNode; onRecover?: () => void },
+  { hasError: boolean }
+> {
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: unknown) {
+    if (isChunkLoadError(error) && triggerChunkReloadOnce()) {
+      return
+    }
+    this.props.onRecover?.()
+  }
+
+  render() {
+    if (this.state.hasError) return null
+    return this.props.children
+  }
+}
 
 function isEditableTarget(target: EventTarget | null): boolean {
   return (
@@ -74,6 +101,16 @@ function RouteFrame() {
   }, [])
 
   useEffect(() => {
+    const onPreloadError = (event: Event) => {
+      if (triggerChunkReloadOnce()) {
+        event.preventDefault()
+      }
+    }
+    window.addEventListener('vite:preloadError', onPreloadError)
+    return () => window.removeEventListener('vite:preloadError', onPreloadError)
+  }, [])
+
+  useEffect(() => {
     const onStartTour = () => setShowTour(true)
     window.addEventListener('lueyu-agent:start-tour', onStartTour)
     return () => window.removeEventListener('lueyu-agent:start-tour', onStartTour)
@@ -84,29 +121,42 @@ function RouteFrame() {
       <SiteHeader />
       <Outlet />
       {searchMounted && (
-        <Suspense fallback={null}>
-          <SiteSearch autoOpenOnMount />
-        </Suspense>
+        <OverlayErrorBoundary onRecover={() => setSearchMounted(false)}>
+          <Suspense fallback={null}>
+            <SiteSearch autoOpenOnMount />
+          </Suspense>
+        </OverlayErrorBoundary>
       )}
       {agentMounted && (
-        <Suspense fallback={null}>
-          <AgentPanel />
-        </Suspense>
+        <OverlayErrorBoundary
+          onRecover={() => {
+            setDrawerOpen(false)
+            setAgentMounted(false)
+          }}
+        >
+          <Suspense fallback={null}>
+            <AgentPanel />
+          </Suspense>
+        </OverlayErrorBoundary>
       )}
       {pathname !== '/' && (
-        <Suspense fallback={null}>
-          <PageLens />
-        </Suspense>
+        <OverlayErrorBoundary>
+          <Suspense fallback={null}>
+            <PageLens />
+          </Suspense>
+        </OverlayErrorBoundary>
       )}
       {showTour && (
-        <Suspense fallback={null}>
-          <InterviewTour
-            onClose={() => setShowTour(false)}
-            navigate={async (to) => {
-              await routerNavigate(to)
-            }}
-          />
-        </Suspense>
+        <OverlayErrorBoundary onRecover={() => setShowTour(false)}>
+          <Suspense fallback={null}>
+            <InterviewTour
+              onClose={() => setShowTour(false)}
+              navigate={async (to) => {
+                await routerNavigate(to)
+              }}
+            />
+          </Suspense>
+        </OverlayErrorBoundary>
       )}
     </>
   )

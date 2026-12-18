@@ -2,6 +2,17 @@ type RouteModule = Promise<{ default: React.ComponentType }>
 
 const loadedRoutes = new Set<string>()
 let idlePrefetchScheduled = false
+let agentPanelPrefetched = false
+
+export const loadAgentPanel = () => import('../components/AgentPanel') as RouteModule
+
+export function prefetchAgentPanel(): void {
+  if (agentPanelPrefetched) return
+  agentPanelPrefetched = true
+  void loadAgentPanel().catch(() => {
+    agentPanelPrefetched = false
+  })
+}
 
 export const routeLoaders = {
   '/evolution': () => import('../pages/EvolutionPage') as RouteModule,

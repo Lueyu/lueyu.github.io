@@ -3,14 +3,28 @@ import { useLocale } from "../lib/locale"
 import { getSiteCopy } from "../lib/siteCopy"
 
 const CHUNK_FAIL =
-  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS|Loading (?:CSS )?chunk [\w-]+ failed|ChunkLoadError|Load failed/i
 
 const RELOAD_FLAG = "site:chunk-reload"
 
-function isChunkLoadError(err: unknown): boolean {
-  if (!(err instanceof TypeError)) return false
-  const message = err instanceof Error ? err.message : String(err)
-  return CHUNK_FAIL.test(message)
+export function isChunkLoadError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false
+  const name = "name" in err && typeof err.name === "string" ? err.name : ""
+  const message = "message" in err && typeof err.message === "string" ? err.message : String(err)
+  return name === "ChunkLoadError" || CHUNK_FAIL.test(message)
+}
+
+export function triggerChunkReloadOnce(): boolean {
+  try {
+    if (!sessionStorage.getItem(RELOAD_FLAG)) {
+      sessionStorage.setItem(RELOAD_FLAG, "1")
+      window.location.reload()
+      return true
+    }
+  } catch {
+    // sessionStorage unavailable (private mode etc.)
+  }
+  return false
 }
 
 export function clearChunkReloadFlag() {
@@ -26,16 +40,8 @@ export default function RouteErrorBoundary() {
   const locale = useLocale()
   const copy = getSiteCopy(locale)
 
-  if (isChunkLoadError(error)) {
-    try {
-      if (!sessionStorage.getItem(RELOAD_FLAG)) {
-        sessionStorage.setItem(RELOAD_FLAG, "1")
-        window.location.reload()
-        return null
-      }
-    } catch {
-      // Fall through to manual error card
-    }
+  if (isChunkLoadError(error) && triggerChunkReloadOnce()) {
+    return null
   }
 
   const notFound = isRouteErrorResponse(error) && error.status === 404
