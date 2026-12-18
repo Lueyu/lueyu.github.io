@@ -244,5 +244,5 @@ export const BLOG_GLOSSARY: Record<string, GlossaryEntry> = {
 }
 
 export function getGlossaryEntry(id: string): GlossaryEntry | undefined {
-  return BLOG_GLOSSARY[id]
+  return Object.prototype.hasOwnProperty.call(BLOG_GLOSSARY, id) ? BLOG_GLOSSARY[id] : undefined
 }
