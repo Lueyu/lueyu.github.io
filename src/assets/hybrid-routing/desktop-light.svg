@@ -25,7 +25,7 @@
 <text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="14.5" font-weight="bold" letter-spacing="0em"><tspan x="86" y="414.3">Tier-2 &#xb7; &#x8f7b;&#x91cf;&#x6a21;&#x578b; Strict Schema + &#x8bed;&#x4e49;&#x7f13;&#x5b58;</tspan></text>
 <rect x="584" y="396" width="108" height="21" rx="10.5" fill="#E3EDF5"/>
 <text fill="#175F96" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="11" font-weight="500" letter-spacing="0em"><tspan x="594" y="410.46">0.05 ms (&#x547d;&#x4e2d;)</tspan></text>
-<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12.5" letter-spacing="0em"><tspan x="86" y="442.5">&#x957f;&#x5c3e;&#x53e3;&#x8bed;&#xff08;&#x5982;&#x201c;&#x62ff;&#x8fd9;&#x4efd; JD &#x5bf9;&#x4e00;&#x4e0b;&#x6211;&#x9879;&#x76ee;&#x5dee;&#x54ea;&#x5757;&#x201d;&#xff09;&#x8d70;&#x53d7;&#x7ea6;&#x675f;&#x7ed3;&#x6784;&#x5316;&#x5206;&#x7c7b;&#xff0c;&#x53e3;&#x8bed;&#x53ec;&#x56de; 0% &#x2192; 100%&#xff0c;&#x79bb;&#x7ebf;&#x81ea;&#x52a8;&#x8bda;&#x5b9e;&#x964d;</tspan><tspan x="86" y="461.5">&#x7ea7;&#x3002;</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12.5" letter-spacing="0em"><tspan x="86" y="442.5">长尾口语（如“拿 JD 对照简历项目差哪块”）走受约束结构化分类，口语召回 0% &#x2192; 100%，离线自动降级。</tspan></text>
 <path d="M403 497V513M398 508L403 514L408 508" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#5A6370"/>
 <rect x="68.5" y="518.5" width="669" height="109" rx="11.5" fill="#FDFCF9" stroke="#C7BFB0"/>
 <rect x="68" y="518" width="4" height="110" rx="2" fill="#9A6B12"/>
@@ -49,10 +49,10 @@
 <text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="1104" y="263.7">&#x89e6;&#x53d1;&#x811a;&#x624b;&#x67b6;&#x800c;&#x975e;&#x76f4;&#x63a5;&#x5224;&#x96f6;</tspan></text>
 <rect x="1308.5" y="228.5" width="203" height="43" rx="7.5" fill="#F3EFE6" stroke="#C7BFB0"/>
 <text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="bold" letter-spacing="0em"><tspan x="1318" y="247.3">&#x6838;&#x5fc3;&#x673a;&#x5236;&#x6df1;&#x5ea6;</tspan></text>
-<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="10.5" letter-spacing="0em"><tspan x="1318" y="263.28">none / surface / deep</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="1318" y="263.7">无 / 浅层 / 深入</tspan></text>
 <rect x="880.5" y="282.5" width="203" height="43" rx="7.5" fill="#F3EFE6" stroke="#C7BFB0"/>
 <text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="bold" letter-spacing="0em"><tspan x="890" y="301.3">&#x6743;&#x8861;&#x53d6;&#x820d;&#x610f;&#x8bc6;</tspan></text>
-<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="10.5" letter-spacing="0em"><tspan x="890" y="317.28">none / mentioned / quantified</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="890" y="317.7">未提及 / 仅提及 / 已量化</tspan></text>
 <rect x="1094.5" y="282.5" width="417" height="43" rx="7.5" fill="#F3EFE6" stroke="#C7BFB0"/>
 <text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="bold" letter-spacing="0em"><tspan x="1104" y="301.3">&#x5177;&#x4f53;&#x7f3a;&#x5931;&#x89c6;&#x89d2;</tspan></text>
 <text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="1104" y="317.7">&#x9a71;&#x52a8;&#x4e0b;&#x4e00;&#x8f6e;&#x7cbe;&#x51c6;&#x5b9a;&#x5411;&#x8ffd;&#x95ee;</tspan></text>
@@ -96,5 +96,5 @@
 <rect x="1178.5" y="708.5" width="353" height="73" rx="11.5" fill="#FDFCF9" stroke="#C7BFB0"/>
 <text fill="#9A6B12" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="22" font-weight="bold" letter-spacing="0em"><tspan x="1194" y="737.42">0 / 5</tspan></text>
 <text fill="#1C2026" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="13" font-weight="bold" letter-spacing="0em"><tspan x="1300" y="732.7">&#x5bf9;&#x6297;&#x5426;&#x5b9a;&#x9677;&#x9631;&#x8bef;&#x901a;&#x5173;&#x6570;</tspan></text>
-<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11" letter-spacing="0em"><tspan x="1300" y="753.9">&#x201c;&#x6211;&#x4e0d;&#x61c2;&#x5e42;&#x7b49;&#x548c;&#x6743;&#x8861;&#x201d;&#x8bef;&#x653e;&#x884c; 4/5 &#x2192; 0/5</tspan></text>
+<text fill="#5A6370" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11" letter-spacing="0em"><tspan x="1300" y="753.9">&#x201c;不太懂幂等和权衡&#x201d;误放行 4/5 &#x2192; 0/5</tspan></text>
 </svg>

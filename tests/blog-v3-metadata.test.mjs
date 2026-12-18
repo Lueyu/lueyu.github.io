@@ -868,9 +868,27 @@ test('CareerPilotHybridRoutingWorkflow.tsx and 4-piece architecture SVG satisfy 
   assert.ok(existsSync(postPath), 'Missing src/components/blog/CareerPilotHybridRoutingWorkflow.tsx')
   assert.ok(existsSync(figurePath), 'Missing src/components/HybridRoutingFigure.tsx')
 
+  const decodeXmlEntities = (xml) =>
+    xml
+      .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+      .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number.parseInt(dec, 10)))
+
+  const forbiddenSvgSchemaEnums = /\bnone\s*\/\s*surface\s*\/\s*deep\b|\bnone\s*\/\s*mentioned\s*\/\s*quantified\b/i
+
   for (const variant of ['desktop-light.svg', 'desktop-dark.svg', 'mobile-light.svg', 'mobile-dark.svg']) {
     const assetPath = new URL(`../src/assets/hybrid-routing/${variant}`, import.meta.url)
     assert.ok(existsSync(assetPath), `Missing hybrid-routing SVG asset: ${variant}`)
+    const rawSvg = readFileSync(assetPath, 'utf8')
+    assert.match(rawSvg, /^<svg\b[^>]*\bviewBox="[^"]+"[^>]*>[\s\S]*<\/svg>\s*$/, `Malformed SVG root/viewBox in ${variant}`)
+
+    const decodedSvg = decodeXmlEntities(rawSvg)
+    assert.doesNotMatch(decodedSvg, /我/, `First-person pronoun leaked in SVG ${variant}`)
+    assert.doesNotMatch(decodedSvg, forbiddenSvgSchemaEnums, `Raw schema enum leaked in SVG ${variant}`)
+    assert.doesNotMatch(decodedSvg, /<tspan[^>]*>级。<\/tspan>/, `Orphan 2-char tspan wrap found in SVG ${variant}`)
+
+    for (const metric of ['97.22%', '96.43%', '0 / 5', '0.05 ms']) {
+      assert.ok(decodedSvg.includes(metric), `Missing key metric "${metric}" in SVG ${variant}`)
+    }
   }
 
   const src = readFileSync(postPath, 'utf8')
