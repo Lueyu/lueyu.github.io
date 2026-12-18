@@ -20,9 +20,9 @@ export default function InterviewBuddySystemOverview() {
         note="单库 PostgreSQL 16 + pgvector · 阿里云 2C2G 生产架构实测汇总"
         items={[
           { value: '6 大子系统', label: '全栈单库协同', tone: 'blue' },
-          { value: '97.5% · 0.54s', label: 'RAG v3 盲测召回与精排', tone: 'green' },
-          { value: '85.6% · +0ms', label: '热前缀缓存与零阻塞压缩', tone: 'blue' },
-          { value: '97.2% · 0 误通关', label: '混合路由与对抗状态机', tone: 'coral' },
+          { value: '97.5%', label: 'RAG v3 盲测召回 · P50 0.54s', tone: 'green' },
+          { value: '85.6%', label: '热前缀缓存 · 边界 +0ms', tone: 'blue' },
+          { value: '97.2%', label: '混合路由 · 对抗 0 误通关', tone: 'coral' },
         ]}
         bullets={[
           <>
@@ -115,7 +115,7 @@ export default function InterviewBuddySystemOverview() {
             ],
             [
               '04 · 上下文与前缀缓存',
-              '根治滑窗左移击穿前缀缓存、18.6 秒首字尖峰与 6–7× 成本倒挂',
+              '根治滑窗左移击穿前缀缓存、18.6 秒首字尖峰与 6.4×–7.3× 成本倒挂',
               '四区缓存优先冻结布局 + 回答流后异步单次合并压缩 + 分支安全检查点树 + 三层自主语义记忆',
               '热前缀缓存命中 85.6% · 边界同步阻塞 +0ms · 20/30 轮约束 100% 达成 · 总账单 -77.7%',
             ],
@@ -207,7 +207,7 @@ export default function InterviewBuddySystemOverview() {
                   </Link>
                 </td>
                 <td>
-                  解决固定滑窗逐轮击穿前缀缓存、18.6s 首字尖峰与 6–7× 成本倒挂；亮点是四区字节冻结、流后异步合并、交互式缓存沙盘，以及 PrefEval / MultiChallenge 国际公开基准验证。
+                  解决固定滑窗逐轮击穿前缀缓存、18.6s 首字尖峰与 6.4×–7.3× 成本倒挂；亮点是四区字节冻结、流后异步合并、交互式缓存沙盘，以及 PrefEval / MultiChallenge 国际公开基准验证。
                 </td>
               </tr>
               <tr>
@@ -295,7 +295,7 @@ export default function InterviewBuddySystemOverview() {
                   </Link>
                 </td>
                 <td>
-                  解决真实生产会话里跨层耦合的隐蔽故障；亮点是从流式乱码、缓存跌零、工具列表膨胀（34 个裁剪至 11 个）到内存刷写静默吞提交，还原完整线上排障闭环。
+                  解决真实生产会话里跨层耦合的隐蔽故障；亮点是从流式乱码、缓存跌零、工具列表膨胀（34 个裁剪至 11 个）到会话预刷写静默吞掉记忆向量提交，还原完整线上排障闭环。
                 </td>
               </tr>
               <tr>
@@ -391,7 +391,7 @@ export default function InterviewBuddySystemOverview() {
         <BpBoundary title="代价清单 · 刻意放弃了什么，以及何时应该推翻重做">
           <ul>
             <li>
-              <strong>放弃多区域微服务拆分与独立中间件栈（零 Kafka / Redis / 独立向量库）</strong>：业务表、词法与向量索引、事务性发件箱队列、双层进程 TTL 缓存及跨进程指标桶统一落在单库 PostgreSQL 16 + pgvector 上，以极低运维面跑通阿里云 2C2G 生产环境。<strong>推翻条件</strong>：当活跃并发流持续突破 200+、知识子块规模跨越百万级导致内存驻留吃紧，或异步压缩与评估任务出现秒级以上积压时，再拆出独立 Worker 池、专用缓存层与只读检索副本。
+              <strong>放弃多区域微服务拆分与独立中间件栈（零 Kafka / Redis / 独立向量库）</strong>：业务表、词法与向量索引、事务性发件箱队列、进程内双层 TTL 缓存及跨进程指标桶统一落在单库 PostgreSQL 16 + pgvector 上，以极低运维面跑通阿里云 2C2G 生产环境。<strong>推翻条件</strong>：当活跃并发流持续突破 200+、知识子块规模跨越百万级导致内存驻留吃紧，或异步压缩与评估任务出现秒级以上积压时，再拆出独立 Worker 池、专用缓存层与只读检索副本。
             </li>
             <li>
               <strong>放弃在 2C2G 云端主机上运行本地重型 ONNX 向量与精排模型</strong>：实测表明无 GPU 云端单机跑本地交叉编码器精排动辄耗时 3.98s–10.4s，极易拖垮并发响应；因此云端坚定采用远程 512 维 MRL 向量与远程精排（P50 0.54s），本地无密钥环境则退守 11.4ms 纯确定性 IDF 双门控保底。<strong>推翻条件</strong>：当生产部署切换至常驻 GPU 推理节点且存在强全离线私有化交付需求时，再把嵌入与精排链路迁回本地算力。
