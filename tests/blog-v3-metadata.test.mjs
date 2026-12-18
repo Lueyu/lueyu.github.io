@@ -948,3 +948,13 @@ test('CareerPilotHybridRoutingWorkflow.tsx and 4-piece architecture SVG satisfy 
     `Expected concise 2-paragraph opening <= 180 chars, got ${openingText.length}: ${openingText}`,
   )
 })
+
+test('every blog post slug is registered in vite.config.ts static sub-routes', () => {
+  const viteSource = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8')
+  for (const post of blog.BLOG_POSTS) {
+    assert.ok(
+      viteSource.includes(`'blog/${post.slug}'`),
+      `Missing static sub-route in vite.config.ts: blog/${post.slug}`,
+    )
+  }
+})
