@@ -61,11 +61,11 @@ export interface EvolutionHeroStat {
 }
 
 export const EVOLUTION_RELEASE_META = {
-  releaseSha: '4a379206',
+  releaseSha: '0da66641',
   baselineSha: '321ffb6',
   watchdogInterval: '2m',
   judgeModel: 'qwen4-max',
-  totalGateSpendCny: '¥0.35',
+  totalGateSpendCny: '¥0.53',
   dailyCapCny: '¥200',
 } as const
 
@@ -95,11 +95,11 @@ export const EVOLUTION_HERO_STATS: EvolutionHeroStat[] = [
     tone: 'green',
   },
   {
-    label: '混沌自愈与全仓门禁',
-    labelEn: 'Chaos & 550L Gate',
-    value: '5 / 5 自动回滚',
-    delta: '全仓 ≤550L 零豁免 · Watchdog 2m',
-    deltaEn: '100% ≤550L · 2m Watchdog',
+    label: '全栈真机 E2E 与架构门禁',
+    labelEn: 'Full-Stack E2E & Gates',
+    value: '67 / 67 真点击流',
+    delta: '双赛道隔离 · 全仓 ≤550L · Lint/Knip=0',
+    deltaEn: 'Dual-track isolation · ≤550L · Lint/Knip=0',
     tone: 'blue',
   },
 ]
@@ -149,6 +149,185 @@ export const EVOLUTION_FLYWHEEL_STEPS: Array<{
 ]
 
 export const EVOLUTION_ENTRIES: EvolutionEntry[] = [
+  {
+    id: '20261220-dual-career-isolation-and-67flow-fullstack-e2e',
+    date: '2026-12-20',
+    dateLabel: '2026.12.20',
+    dateLabelEn: 'Dec 20, 2026',
+    domain: 'platform',
+    verdict: 'KEEP',
+    tierLabel: 'Tier 2 · 双赛道硬隔离 + 零门槛引导 + 67 流全栈 E2E',
+    tierLabelEn: 'Tier 2 · Dual-Career Isolation, Zero-Jargon Onboarding & 67-Flow E2E',
+    prNumber: '#387/#389/#390/#391/#392',
+    commitSha: '0da66641',
+    repoUrl: 'https://github.com/Lueyu/InterviewBuddy',
+    gateCost: '¥0.00',
+    title: '把 AI 工程与管理咨询两条求职赛道打磨到互不串味：单账号单方向锁、6 视口实测与 67 条零 Mock 全栈真点击流',
+    titleEn: 'Polishing AI Engineering and Management Consulting into airtight tracks: 1-account career lock, 6-viewport polish & 67 zero-mock full-stack flows',
+    metrics: [
+      {
+        label: '全栈零 Mock 真点击流',
+        labelEn: 'Zero-Mock Full-Stack Flows',
+        before: '0 条跨赛道 E2E',
+        after: '13 旅程 · 67 / 67',
+        barRatio: 1,
+        tone: 'green',
+      },
+      {
+        label: '6 视口 114 场景响应式巡检',
+        labelEn: '6-Viewport 114-Scene Audit',
+        before: '32 处咨询端技术泄漏',
+        after: '0 溢出 · 0 遮挡 · 0 泄漏',
+        barRatio: 1,
+        tone: 'green',
+      },
+      {
+        label: '真机 E2E 实捉并根治缺陷',
+        labelEn: 'Live Bugs Caught & Fixed',
+        before: '单测盲区遗漏',
+        after: '20 / 20 闭环清零',
+        barRatio: 0.96,
+        tone: 'blue',
+      },
+    ],
+    story: [
+      '同时服务「AI 工程」与「管理咨询（MBB / 战略 BA）」两类求职者，最怕做成界面堆满开关的缝合怪——咨询候选人一进门看见本地电脑守护进程、GitHub 同步、PowerShell 命令或代码排错题，信任感瞬间崩塌。这次把隔离做成前后端同源的声明式能力契约：单账号在注册或引导第一步绑定唯一求职方向，落地后跨赛道切换严格返回 409 并引导新建账号，所有 REST、Edge WSS RPC（默认拒绝白名单）、PolicyEngine 与考卷出题链在服务端对非授权能力一律 403 拒止，前端由单一能力模块统一驱动，彻底杜绝冷启动竞态偷发设备探测请求。',
+      '面向非技术求职者，把原本 5 步重表单引导收敛为 3 步零黑话上手流程，并在 320×568 到 1440×900 六档视口（浅/深双色 × 114 组场景）上逐帧测量横向溢出、5 点点击命中与长草稿输入框占比，把横屏与小屏桌面 15 行长草稿输入框压回 33% 以内，确保正文对话与发送按钮始终可读可点。',
+      '真正筛出隐藏隐患的是零 Mock 全栈 Chromium E2E（独立 PG18 + 真实 FastAPI + 真实构建产物 + H5 CSP）。67 条真点击流跑下来，一口气揪出并根治了 20 个单测从未暴露的真实问题——包括咨询 AI 实时出题后台仍硬编码 AI 工程上下文导致卷面出现 RRF/ReAct 题、咨询新手包混入代码排错题、引导第 3 步示例题漏出模板占位符、备战档案页头漏出英文赛道标识以及桌面端咨询注册页左侧仍挂着 PowerShell 安装盒。全部修净并经多轮双独立只读复审后，已原子发布至生产 ECS。',
+    ],
+    storyEn: [
+      'Serving both AI Engineering and Management Consulting candidates inside one product breaks trust the moment a non-technical consulting user hits GitHub connectors, PowerShell installers, or code-debugging questions. Isolation is now enforced from a single declarative capability contract on both sides: each account locks to one career track (409 on cross-track switch with a one-click opposite-track new-account flow), while REST routes, a default-deny Edge WSS RPC allowlist, PolicyEngine, and exam generation fail closed with 403—and a single hydration-aware frontend module guarantees zero unsolicited device or sandbox probes.',
+      'Onboarding was condensed from a heavy 5-step technical form into a calm 3-step plain-language flow, paired with 6-viewport measurements across 114 light/dark scenes (320×568 through 1440×900) checking overflow, 5-point hit-testing, and long-draft composer ratios (bounding 15-line drafts under 33% viewport height).',
+      'Running 13 real user journeys (67 zero-mock click flows on isolated PG18 + real FastAPI + built dist + H5 CSP) exposed and closed 20 real bugs invisible to unit tests—including live-exam background tasks hardcoding AI Engineering grounding inside consulting exams, starter packs emitting code-debugging items, raw template tokens in onboarding previews, and PowerShell showcase leaks on consulting signup. After multi-round dual independent reviews, the integrated release shipped cleanly to production ECS.',
+    ],
+    callout: {
+      kind: 'trial-error',
+      label: '零 Mock 全栈 E2E 捉出的真实单测盲区',
+      labelEn: 'Real blind spots caught only by zero-mock E2E',
+      lines: [
+        '单测全绿时：咨询 AI 实时出题后台仍带工程上下文，真浏览器开卷直接出出 RRF/ReAct 题',
+        '视觉实拍 80+ 帧截屏：当场捉出 /twin 英文赛道标识、{{blank_0}} 占位符与咨询注册页 PowerShell 展板',
+        '根治复验：13 旅程 · 67/67 真点击流 · 0 Console/Page/CSP 报错 · 0 越权探测请求',
+      ],
+      linesEn: [
+        'With unit tests green: consulting live-exam background tasks still grounded on AI Engineering, generating RRF/ReAct items in Chromium',
+        'Inspecting 80+ live PNGs caught raw Track slugs, {{blank_0}} preview tokens, and PowerShell chrome on consulting signup',
+        'Post-fix verification: 13 journeys · 67/67 real flows · 0 console/page/CSP errors · 0 unauthorized probes',
+      ],
+    },
+    filesChanged: [
+      {
+        path: 'server/app/ai/packs/binding.py & api/v1/ + domains/assessment/',
+        note: '双赛道声明式能力契约、单账号绑定锁（409/422）、默认拒绝 RPC/PolicyEngine（403）与实时考卷赛道接地',
+        noteEn: 'Declarative dual-track capability contract, 1-account binding lock (409/422), default-deny RPC/PolicyEngine (403), and live-exam grounding',
+      },
+      {
+        path: 'web/src/interview/packCapabilities.ts & onboarding/ + auth/ + exam/',
+        note: '水合感知能力模块、3 步零黑话引导、双赛道注册展板适配与 6 视口 114 场景响应式精修',
+        noteEn: 'Hydration-aware capability module, 3-step plain-language onboarding, adaptive signup showcase, and 6-viewport 114-scene polish',
+      },
+      {
+        path: 'web/tests/e2e/journeys/01..13*.mjs & helpers/measureUiProbe.mjs',
+        note: '13 旅程 67 流零 Mock 全栈 Chromium E2E 矩阵与 5 点命中/溢出/零探测自动化门禁',
+        noteEn: '13-journey 67-flow zero-mock full-stack Chromium E2E matrix with 5-point hit, overflow, and zero-probe gates',
+      },
+    ],
+    gateReceipt:
+      '生产发布 0da66641 已上线 ECS（54.1 MB pg_dump 预备 · 严格 TLS + H5 CSP + 双赛道 /packs active_new 实验）；本地 13/13 旅程 67/67 真流全绿 · 前端 635/635 · 后端 3,097+ 全量 5/5 CI 绿',
+    gateReceiptEn:
+      'Production release 0da66641 live on ECS (54.1 MB pre-upgrade pg_dump · strict TLS + H5 CSP + dual active_new /packs verified); 13/13 journeys 67/67 real flows · 635/635 frontend · 3,097+ backend 5/5 CI green',
+    rollbackNote:
+      '零 DDL 升级且已留存升级前全量 pg_dump 与产物快照，2 分钟外部 Watchdog 监控异常可一键秒级回滚。',
+    rollbackNoteEn:
+      'Zero-DDL upgrade with atomic pre-upgrade pg_dump and artifact snapshots; 2m external Watchdog auto-rolls back on health breach.',
+  },
+  {
+    id: '20261220-sota-4layer-rsi-flywheel-and-live-gate',
+    date: '2026-12-20',
+    dateLabel: '2026.12.20',
+    dateLabelEn: 'Dec 20, 2026',
+    domain: 'platform',
+    verdict: 'KEEP',
+    tierLabel: 'Tier 2 · 4 层每日 RSI 飞轮、异构真模型门禁与全仓静态清零',
+    tierLabelEn: 'Tier 2 · SOTA 4-Layer Daily RSI Flywheel, Real-LLM Gate & Zero Static Debt',
+    prNumber: '#383/#384/#385/#386/#388',
+    commitSha: 'f3a9f920',
+    repoUrl: 'https://github.com/Lueyu/InterviewBuddy',
+    gateCost: '¥0.18',
+    title: '把 RSI 自进化重铸为 4 层每日自动飞轮：真机拉 95 条 ECS 信号、¥0.18 异构双模型诚实拒稿与全仓静态债清零',
+    titleEn: 'Rebuilding RSI into a 4-layer daily flywheel: 95 live ECS signals, ¥0.18 cross-family gate honest rejection & zero static debt',
+    metrics: [
+      {
+        label: '全仓 Python 行数与静态债',
+        labelEn: 'Repo Size & Static Debt',
+        before: '2,443L 单体 · 249 Knip · 525 Ruff',
+        after: '100% ≤550L · Lint/Knip/Ruff=0',
+        barRatio: 1,
+        tone: 'green',
+      },
+      {
+        label: '真机 ECS 信号分诊 + 防泄漏',
+        labelEn: 'Live ECS Triage & Firewall',
+        before: '手工散跑脚本',
+        after: '95 信号→30 可执行 · 41 攻击 0 绕过',
+        barRatio: 0.96,
+        tone: 'green',
+      },
+      {
+        label: '异构真模型配对 A/B 实测成本',
+        labelEn: 'Cross-Family Live A/B Cost',
+        before: '零在线实测回执',
+        after: '46 次真实调用 · 仅 ¥0.1805',
+        barRatio: 0.94,
+        tone: 'blue',
+      },
+    ],
+    story: [
+      '旧版 RSI 脚本滚成 2,443 行单体，且只停留在手工触发阶段。这次将其彻底拆解为 12 个 ≤531 行的干净模块，搭建起 4 层每日自动闭环：SignalEnvelope 统一收口 4 路信号，TriageEngine 自动区分 Track A 确定性修复与 Track B AI 质量盲测人工闸门，rollout 层直接对齐外部 2 分钟 Watchdog 熔断，同时接通每日 03:00 定时工作流与前端 4 阶段可视化看板。',
+      '飞轮搭完立即在真实生产 ECS 上做端到端真刀真枪校验：增量拉回近 14 天 95 条脱敏信号（0 密钥/IP/PII 泄漏），筛出 30 条高价值可执行信号；随后用 deepseek-v4-flash（被测）+ qwen4-max（异构裁判）跑了 46 次真实公网配对 A/B 调用（68,723 tokens，0 降级，总花费仅 ¥0.1805），系统诚实抓出并驳回了一笔 +31.2% 成本回退的候选改动。同时在 Windows 实测中补上了 UTF-16LE 重定向绕过等 41 项盲测集防泄题加固。',
+      '同步完成了全仓架构清债：退役 7 个旧聊天兼容薄壳、补齐 codekit 零豁免 ≤550L 棘轮、修复 10 项 Agent Harness 深层隐患并关闭 4 项商用 P2（观测 TTL 清理、连通性探活、原子快照与依赖锁契约），把 Ruff 525 项、ESLint 24 项、Knip 249 项一次性压到 0。',
+    ],
+    storyEn: [
+      'The legacy 2,443-line monolithic RSI script was modularized into 12 clean modules (all <=531L) forming a 4-layer daily flywheel: unified 4-track SignalEnvelope ingestion, Track A/B TriageEngine separation, rollout parity with the 2m Watchdog, a daily 03:00 cron workflow, and a 4-stage frontend overview panel.',
+      'End-to-end live verification pulled 95 redacted 14-day signals from production ECS (0 secret/IP/PII leaks -> 30 actionable signals) and ran 46 real cross-family HTTPS calls (deepseek-v4-flash target + qwen4-max judge, 68,723 tokens, 0 degraded, ¥0.1805 total)—honestly rejecting a +31.2% cost regression while hardening the blind holdout firewall against 41 adversarial bypasses including UTF-16LE encoding.',
+      'In parallel, 7 legacy chat shims were retired, zero-exemption <=550L ratchets now cover 100% of Python packages, 10 Agent Harness bugs and 4 commercial P2 items were closed, and static debt dropped to zero (525 Ruff, 24 ESLint, 249 Knip -> 0).',
+    ],
+    callout: {
+      kind: 'receipt-list',
+      label: '真实异构 LLM 门禁实跑回执（¥0.1805）',
+      labelEn: 'Live cross-family LLM gate receipt (¥0.1805)',
+      lines: [
+        'ECS 14 天信号拉取：95 条入库 → 30 条可执行 / 65 条噪音过滤（0 敏感信息泄漏）',
+        '真实异构配对门禁：46 次公网调用 · 68,723 tokens · degraded=0 · 诚实驳回 +31.2% 成本回退',
+        '盲测防火墙压测：41 组对抗样本（含 UTF-16LE / N-gram 变体）100% 拦截，与全仓 473 文件重合度 0.0000',
+      ],
+      linesEn: [
+        '14-day live ECS pull: 95 signals -> 30 actionable / 65 filtered noise (0 secret/IP/PII leaks)',
+        'Cross-family paired A/B gate: 46 real HTTPS calls · 68,723 tokens · 0 degraded · rejected +31.2% cost regression',
+        'Blind firewall stress test: 41 adversarial vectors (incl. UTF-16LE) blocked 100%; repo 5-gram overlap 0.0000',
+      ],
+    },
+    filesChanged: [
+      {
+        path: 'scripts/rsi/ & server/app/ai/rsi/flywheel_stages.py',
+        note: '4 层每日 RSI 飞轮模块化重构、盲测防火墙 41 项加固与前端 4 阶段看板契约',
+        noteEn: '4-layer daily RSI flywheel modularization, 41-vector blind firewall hardening, and 4-stage overview API',
+      },
+      {
+        path: 'server/app/ai/harness/ & packages/codekit/ & web/src/',
+        note: '退役 7 个旧壳、全仓 ≤550L 零豁免、10 项 Harness 修复与 Ruff/ESLint/Knip 全面清零',
+        noteEn: 'Retired 7 legacy shims, 100% <=550L zero-exemption ratchet, 10 Harness fixes, and zero Ruff/ESLint/Knip debt',
+      },
+    ],
+    gateReceipt:
+      '真实 ECS 14 天拉取 + deepseek-v4-flash/qwen4-max 46 次实测（¥0.1805）· 盲测防火墙 41/41 拦截 · 全仓 Python ≤550L · Ruff/ESLint/Knip 全 0',
+    gateReceiptEn:
+      'Live 14-day ECS pull + 46 real deepseek-v4-flash/qwen4-max calls (¥0.1805) · 41/41 blind firewall blocks · 100% Python <=550L · Ruff/ESLint/Knip = 0',
+    rollbackNote:
+      '每日飞轮默认只落盘提案与盲测报告，AI 质量类改动受人工合并闸门与外部 Watchdog 双重守护。',
+    rollbackNoteEn:
+      'Daily flywheel emits proposals and holdout reports by default; Track B AI changes stay behind human merge + Watchdog gates.',
+  },
   {
     id: '20261219-memory-ablation-and-zero-graph-multihop',
     date: '2026-12-19',
