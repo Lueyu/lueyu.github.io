@@ -120,6 +120,10 @@ test('glossary contains all 22+ core terms with analogy, engineering meaning, an
     'cross-encoder',
     'otel',
     'ssrf',
+    'fencing-token',
+    'chaos-engineering',
+    'zero-index-ast',
+    'pareto-frontier',
   ]
 
   assert.ok(Object.keys(glossary.BLOG_GLOSSARY).length >= requiredIds.length)
@@ -508,7 +512,7 @@ test('BlogPostPage imports blog-reader.css after editorial-detail.css, uses getS
   assert.equal(shellsWithToc.length, 1)
   assert.ok(!hasClass(shellsWithToc[0], 'has-no-toc'))
 
-  // 3. All 26 posts now have keyTakeaways and suppress duplicate .ed-tldr cleanly in ZH and EN
+  // 3. All 28 posts now have keyTakeaways and suppress duplicate .ed-tldr cleanly in ZH and EN
   const modAllV3En = loadTs(
     new URL('../src/pages/BlogPostPage.tsx', import.meta.url),
     createPageStubs({ slug: 'squabble-system-overview', locale: 'en' }),
@@ -815,10 +819,10 @@ test('InterviewBuddySystemOverview.tsx and 4-piece panorama SVG satisfy Blog v3 
     )
   }
 
-  // Verify every internal <Link to="/blog/..."> points to a real slug in BLOG_POSTS and covers all 17 sibling InterviewBuddy posts
+  // Verify every internal <Link to="/blog/..."> points to a real slug in BLOG_POSTS and covers all 20 sibling InterviewBuddy posts
   const allSlugs = new Set(blog.BLOG_POSTS.map((p) => p.slug))
   const linkedBlogSlugs = Array.from(src.matchAll(/<Link\s+[^>]*to=["']\/blog\/([^"'#?]+)["']/g), (m) => m[1])
-  assert.ok(linkedBlogSlugs.length >= 17, `Expected reading map to link all 17 sibling posts, found ${linkedBlogSlugs.length}`)
+  assert.ok(linkedBlogSlugs.length >= 20, `Expected reading map to link all 20 sibling posts, found ${linkedBlogSlugs.length}`)
   for (const targetSlug of linkedBlogSlugs) {
     assert.ok(allSlugs.has(targetSlug), `Broken internal blog link in InterviewBuddySystemOverview.tsx: /blog/${targetSlug}`)
   }
@@ -949,8 +953,8 @@ test('every blog post slug is registered in vite.config.ts static sub-routes', (
   }
 })
 
-test('whole-site 26-post Blog v3 editorial, glossary, link, visual, and SVG hygiene gate', () => {
-  assert.equal(blog.BLOG_POSTS.length, 26, 'Expected all 26 blog posts across 3 projects')
+test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygiene gate', () => {
+  assert.equal(blog.BLOG_POSTS.length, 28, 'Expected all 28 blog posts across 3 projects')
 
   const postPageSrc = readFileSync(new URL('../src/pages/BlogPostPage.tsx', import.meta.url), 'utf8')
   const importMap = new Map()
@@ -959,7 +963,7 @@ test('whole-site 26-post Blog v3 editorial, glossary, link, visual, and SVG hygi
   )) {
     importMap.set(m[1], m[2])
   }
-  assert.equal(importMap.size, 26, 'Expected 26 lazy post body imports in BlogPostPage.tsx')
+  assert.equal(importMap.size, 28, 'Expected 28 lazy post body imports in BlogPostPage.tsx')
 
   const allSlugs = new Set(blog.BLOG_POSTS.map((p) => p.slug))
   const forbiddenPrAdr = /\b(?:PR\s*#\d+|ADR\s*\d{4})\b/i
@@ -1005,7 +1009,7 @@ test('whole-site 26-post Blog v3 editorial, glossary, link, visual, and SVG hygi
     }
   }
 
-  // Verify all 17 Blog v3 4-piece Figma SVG asset directories (68 SVGs) are valid XML and free of first-person / PR-ADR leaks
+  // Verify all 19 Blog v3 4-piece Figma SVG asset directories (76 SVGs) are valid XML and free of first-person / PR-ADR leaks
   const decodeXml = (xml) =>
     xml
       .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
@@ -1029,6 +1033,8 @@ test('whole-site 26-post Blog v3 editorial, glossary, link, visual, and SVG hygi
     'ib-rag-v2',
     'ib-token-econ',
     'ib-memory-tiers',
+    'ib-memory-multihop',
+    'ib-edge-chaos',
   ]
   for (const dir of svgDirs) {
     for (const variant of ['desktop-light.svg', 'desktop-dark.svg', 'mobile-light.svg', 'mobile-dark.svg']) {
@@ -1076,5 +1082,111 @@ test('AidrThresholdLab and RagFusionLab simulations satisfy anchor grounding, bo
       assert.ok(sim && Array.isArray(sim.candidates) && sim.candidates.length >= 3)
       assert.ok(Array.isArray(sim.kpis) && sim.kpis.length === 4)
     }
+  }
+})
+
+test('Campaign 6 flagship posts (MemoryMultihop & EdgeChaos) satisfy opening <= 180 char rhythm, key numbers, metadata, and glossary contracts', () => {
+  const forbiddenPrAdr = /\b(?:PR\s*#\d+|ADR\s*\d{4})\b/i
+  const sourceFileExt = /\b[A-Za-z0-9_-]+\.(?:py|tsx?|jsx?|jsonl?|sql|ya?ml|sh)\b/i
+
+  const flagships = [
+    {
+      slug: 'interviewbuddy-long-term-memory-ablation-and-multihop',
+      component: 'InterviewBuddyMemoryMultihop',
+      svgDir: 'ib-memory-multihop',
+      expectedSeriesOrder: 15,
+      expectedSubsystem: 'context',
+      expectedTakeawayValues: ['81.0%', '100.0%', '-50.8%', '0 外部图库'],
+      requiredMetrics: [/81(?:\.0)?%/, /100(?:\.0)?%/, /50\.8%/, /3,?888/],
+      requiredTerms: ['pareto-frontier'],
+    },
+    {
+      slug: 'interviewbuddy-edge-crosslang-agent-and-chaos-self-healing',
+      component: 'InterviewBuddyEdgeChaos',
+      svgDir: 'ib-edge-chaos',
+      expectedSeriesOrder: 16,
+      expectedSubsystem: 'reliability',
+      expectedTakeawayValues: ['28 / 28', '182 / 182', '5 项混沌', '5 / 5 回滚'],
+      requiredMetrics: [/28\s*\/\s*28/, /182\s*\/\s*182/, /5\s*\/\s*5/],
+      requiredTerms: ['zero-index-ast', 'chaos-engineering', 'fencing-token'],
+    },
+  ]
+
+  for (const spec of flagships) {
+    const meta = blog.getBlogPost(spec.slug)
+    assert.ok(meta, `Missing flagship metadata for ${spec.slug}`)
+    assert.equal(meta.seriesOrder, spec.expectedSeriesOrder, `Unexpected seriesOrder on ${spec.slug}`)
+    assert.equal(meta.subsystemId, spec.expectedSubsystem, `Unexpected subsystemId on ${spec.slug}`)
+    assert.equal(meta.lineage.status, 'current', `Expected current lineage on ${spec.slug}`)
+    assert.deepEqual(
+      Array.from(meta.keyTakeaways, (item) => item.value),
+      spec.expectedTakeawayValues,
+      `keyTakeaways values drifted on ${spec.slug}`,
+    )
+
+    const postPath = new URL(`../src/components/blog/${spec.component}.tsx`, import.meta.url)
+    assert.ok(existsSync(postPath), `Missing flagship component ${spec.component}.tsx`)
+    const src = readFileSync(postPath, 'utf8')
+
+    assert.doesNotMatch(src, /我/, `${spec.component}.tsx must contain zero first-person pronouns`)
+    assert.doesNotMatch(src, /bp-summary/, `${spec.component}.tsx must not use legacy .bp-summary`)
+    assert.doesNotMatch(src, forbiddenPrAdr, `PR/ADR ID leaked in ${spec.component}.tsx`)
+    assert.doesNotMatch(src, sourceFileExt, `Source file extension leaked in ${spec.component}.tsx`)
+    assert.match(src, /<BpTakeaways\b/, `Missing <BpTakeaways> in ${spec.component}.tsx`)
+    assert.match(src, /<BpBoundary\b/, `Missing <BpBoundary> in ${spec.component}.tsx`)
+
+    for (const metricRegex of spec.requiredMetrics) {
+      assert.match(src, metricRegex, `Missing expected key metric ${metricRegex} in ${spec.component}.tsx`)
+    }
+
+    const mountedTermIds = Array.from(src.matchAll(/<BpTerm\s+[^>]*id=["']([^"']+)["']/g), (m) => m[1])
+    assert.ok(
+      mountedTermIds.length >= 3,
+      `Expected at least 3 mounted <BpTerm> entries in ${spec.component}.tsx, found ${mountedTermIds.length}`,
+    )
+    for (const termId of mountedTermIds) {
+      assert.ok(
+        glossary.getGlossaryEntry(termId),
+        `Mounted <BpTerm id="${termId}"> in ${spec.component}.tsx does not exist in BLOG_GLOSSARY`,
+      )
+    }
+    for (const requiredId of spec.requiredTerms) {
+      assert.ok(
+        mountedTermIds.includes(requiredId),
+        `Missing required <BpTerm id="${requiredId}" /> in ${spec.component}.tsx`,
+      )
+    }
+
+    for (const variant of ['desktop-light.svg', 'desktop-dark.svg', 'mobile-light.svg', 'mobile-dark.svg']) {
+      const assetPath = new URL(`../src/assets/${spec.svgDir}/${variant}`, import.meta.url)
+      assert.ok(existsSync(assetPath), `Missing flagship SVG asset: ${spec.svgDir}/${variant}`)
+    }
+
+    const postStubs = {
+      ...createPageStubs(),
+      '../Lightbox': { default: 'Lightbox' },
+      '../ResponsiveSvgFigure': { default: 'ResponsiveSvgFigure' },
+    }
+    for (const m of src.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
+      const specifier = m[1]
+      if (
+        /(?:Figure|Lightbox)$/.test(specifier) ||
+        specifier.startsWith('./labs/') ||
+        /\.(?:svg|png|jpe?g|webp)(?:\?.*)?$/i.test(specifier)
+      ) {
+        postStubs[specifier] = { default: 'StubVisual' }
+      }
+    }
+
+    const postMod = loadTs(postPath, postStubs)
+    const postTree = postMod.default()
+    const directChildren = Array.isArray(postTree.props?.children) ? postTree.props.children : []
+    assert.equal(directChildren[0]?.type, 'p', `${spec.component}.tsx first child must be opening paragraph 1`)
+    assert.equal(directChildren[1]?.type, 'p', `${spec.component}.tsx second child must be opening paragraph 2`)
+    const openingText = `${extractText(directChildren[0])}${extractText(directChildren[1])}`.trim()
+    assert.ok(
+      openingText.length > 40 && openingText.length <= 180,
+      `Expected concise 2-paragraph opening <= 180 chars in ${spec.component}.tsx, got ${openingText.length}: ${openingText}`,
+    )
   }
 })

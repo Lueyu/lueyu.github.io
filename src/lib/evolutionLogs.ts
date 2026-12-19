@@ -61,7 +61,7 @@ export interface EvolutionHeroStat {
 }
 
 export const EVOLUTION_RELEASE_META = {
-  releaseSha: 'a620c12',
+  releaseSha: '4a379206',
   baselineSha: '321ffb6',
   watchdogInterval: '2m',
   judgeModel: 'qwen4-max',
@@ -79,27 +79,27 @@ export const EVOLUTION_HERO_STATS: EvolutionHeroStat[] = [
     tone: 'green',
   },
   {
-    label: '题库检索 8s 超时',
-    labelEn: 'search_bank 8s Timeout',
-    value: '100% 败 → 0%',
-    delta: 'P50 918ms · 173 题预热',
-    deltaEn: 'P50 918ms · 173 indexed',
+    label: '长期记忆多跳 QA',
+    labelEn: 'LongMemEval-S QA',
+    value: '71.0% → 81.0%',
+    delta: '多跳费用 -50.8% · 0 外部图库',
+    deltaEn: 'Multi-hop -50.8% cost · 0 graph DB',
     tone: 'green',
   },
   {
-    label: '无项目误调代码工具',
-    labelEn: 'Unbound Code-Tool Calls',
-    value: '10 次 → 0 次',
-    delta: '工具效率 0.25 → 0.82',
-    deltaEn: 'Tool eff. 0.25 → 0.82',
+    label: '四语言端侧取证盲测',
+    labelEn: '4-Lang Edge Blind',
+    value: '17/28 → 28/28',
+    delta: '182/182 引用磁盘校验零伪造',
+    deltaEn: '182/182 disk-verified citations',
     tone: 'green',
   },
   {
-    label: '真模型门禁实花',
-    labelEn: 'Real-LLM Gate Spend',
-    value: '¥0.35 / ¥200',
-    delta: '3 轮 KEEP · qwen4-max 裁判',
-    deltaEn: '3 KEEP runs · qwen4-max',
+    label: '混沌自愈与全仓门禁',
+    labelEn: 'Chaos & 550L Gate',
+    value: '5 / 5 自动回滚',
+    delta: '全仓 ≤550L 零豁免 · Watchdog 2m',
+    deltaEn: '100% ≤550L · 2m Watchdog',
     tone: 'blue',
   },
 ]
@@ -149,6 +149,270 @@ export const EVOLUTION_FLYWHEEL_STEPS: Array<{
 ]
 
 export const EVOLUTION_ENTRIES: EvolutionEntry[] = [
+  {
+    id: '20261219-memory-ablation-and-zero-graph-multihop',
+    date: '2026-12-19',
+    dateLabel: '2026.12.19',
+    dateLabelEn: 'Dec 19, 2026',
+    domain: 'rag',
+    verdict: 'KEEP',
+    tierLabel: 'Tier 2 · 长期记忆解耦与零图库多跳',
+    tierLabelEn: 'Tier 2 · Decoupled Memory & Zero-Graph Multi-Hop',
+    prNumber: '#370/#371/#374',
+    commitSha: '339f4f9e',
+    repoUrl: 'https://github.com/Lueyu/InterviewBuddy',
+    gateCost: '¥8.50',
+    title: '不碰 Neo4j 照样把 LongMemEval-S 顶上 81%：零 ORM 解耦、3,888 组消融剪枝与多跳省一半费用',
+    titleEn: 'Hitting 81% on LongMemEval-S with zero graph DB: ORM decoupling, 3,888-combo pruning & 50.8% cheaper multi-hop',
+    metrics: [
+      {
+        label: 'LongMemEval-S 旗舰 QA',
+        labelEn: 'LongMemEval-S Flagship QA',
+        before: '71.0%',
+        after: '81.0%',
+        barRatio: 0.92,
+        tone: 'green',
+      },
+      {
+        label: '多跳旗舰推理费用',
+        labelEn: 'Multi-Hop Reasoning Cost',
+        before: '1.00× 基线',
+        after: '-50.8%',
+        barRatio: 0.88,
+        tone: 'green',
+      },
+      {
+        label: 'BLIND & 越界拒答',
+        labelEn: 'BLIND & Abstention',
+        before: '0 外部图库',
+        after: '100.0%',
+        barRatio: 1,
+        tone: 'blue',
+      },
+    ],
+    story: [
+      '长期记忆做到多跳推理时，最容易顺手往架构里塞一套外部知识图谱或 Neo4j，结果在 2C2G 单机上还没提准，先背上一整套同步与内存运维债。动手前先给记忆内核做了一次外科手术：把长期记忆存储与业务 ORM 彻底解耦，收敛成纯单库 PostgreSQL 16 + pgvector 契约，不给任何外部图库留口子。',
+      '真正推翻拍脑袋直觉的是那轮 3,888 组 DEV 网格消融。原本以为多叠几路启发式权重和复杂重排特征能稳涨召回，拉出帕累托前沿一看，好几组重特征不仅白吃延迟，还在跨会话噪音里互相打架。按 DEV 前沿果断剪枝之后，再叠上单库置信度门控——简单单跳直接稳拿，只有证据置信度落入灰区时才触发按需多跳深挖。',
+      '锁死参数去跑真模型基准时，结果比预期更干净：LongMemEval-S 旗舰 QA 从 71.0% 一口气逆转到 81.0%，同时因为砍掉了无谓的全量深挖，多跳旗舰推理费用直降 50.8%；隔离 BLIND 盲测与越界拒答集双双交出 100.0%，全程依然是那一台单库 PG。',
+    ],
+    storyEn: [
+      'When long-term memory reaches multi-hop reasoning, the reflex is to bolt on Neo4j or a separate knowledge graph—instantly piling sync and RAM overhead onto a 2vCPU/2GB box. Instead, we first decoupled the memory engine completely from business ORM models into a clean, single-database PostgreSQL 16 + pgvector core with zero external graph stores.',
+      'What really overturned intuition was running a 3,888-combination DEV ablation grid. Several hand-tuned scoring features we assumed were helping turned out to fight each other on cross-session noise while burning latency. Pruning down to the Pareto frontier and layering confidence gating kept easy single-hop lookups cheap while escalating only ambiguous multi-hop queries.',
+      'Locked and evaluated on real LLMs, LongMemEval-S flagship QA climbed from 71.0% to 81.0% while multi-hop inference spend dropped 50.8%. Both the isolated BLIND holdout and out-of-bounds abstention suites hit 100.0%—still running on the exact same single Postgres instance.',
+    ],
+    callout: {
+      kind: 'trial-error',
+      label: '消融剪枝反直觉发现',
+      labelEn: 'Ablation plot twist',
+      lines: [
+        '直觉假设：堆叠外部图库 + 多路手工加权 → 运维翻倍，2C2G 吃紧且多跳开销飙升',
+        '3,888 组 DEV 消融后：单库 PG 剪掉冗余特征 + 置信度门控 → LongMemEval-S 71% → 81%，费用 -50.8%',
+      ],
+      linesEn: [
+        'Intuition: add a graph DB + stack ranking weights -> heavy 2C2G tax and ballooning multi-hop bills',
+        'After 3,888-combo DEV ablation: pruned single-PG + confidence gating -> LongMemEval-S 71% -> 81%, cost -50.8%',
+      ],
+    },
+    filesChanged: [
+      {
+        path: 'server/app/ai/memory/long_term/',
+        note: '长期记忆存储层与业务 ORM 彻底解耦，落地单库 PG 证据检索与置信度门控多跳编排',
+        noteEn: 'Decoupled long-term memory storage from business ORM with single-PG retrieval and confidence-gated multi-hop',
+      },
+      {
+        path: 'server/acceptance/ & server/tests/',
+        note: '补齐 3,888 组 DEV 帕累托剪枝验证、LongMemEval-S 旗舰评测与 BLIND/拒答回归门禁',
+        noteEn: 'Added 3,888-combo DEV Pareto ablation harness, LongMemEval-S benchmark, and BLIND/abstention gates',
+      },
+    ],
+    gateReceipt:
+      '真实隔离 PG16 + 公网真模型实测：LongMemEval-S 旗舰 QA 71.0% → 81.0% · 多跳推理费用 -50.8% · BLIND 盲测 & 越界拒答 100.0% · 外部图库依赖 = 0',
+    gateReceiptEn:
+      'Isolated PG16 + real-LLM verified: LongMemEval-S flagship QA 71.0% -> 81.0% · multi-hop cost -50.8% · BLIND & abstention 100.0% · external graph DBs = 0',
+    rollbackNote:
+      '单库 Schema 保持向后兼容，置信度门控与多跳开关可按配置秒级回切至基线策略。',
+    rollbackNoteEn:
+      'Backward-compatible single-PG schema; confidence gating and multi-hop escalation toggle cleanly back to baseline.',
+  },
+  {
+    id: '20261219-edge-crosslang-agent-and-chaos-watchdog',
+    date: '2026-12-19',
+    dateLabel: '2026.12.19',
+    dateLabelEn: 'Dec 19, 2026',
+    domain: 'react',
+    verdict: 'KEEP',
+    tierLabel: 'Tier 2 · 四语言端侧取证 + 商用混沌自愈',
+    tierLabelEn: 'Tier 2 · 4-Lang Edge Agent & Chaos Self-Healing',
+    prNumber: '#372/#373',
+    commitSha: '16e191cc',
+    repoUrl: 'https://github.com/Lueyu/InterviewBuddy',
+    gateCost: '¥6.54',
+    title: '端侧四语言取证从 17/28 追到 28/28 零伪造，外加 5 项混沌注入把看门狗 5/5 逼回滚',
+    titleEn: '4-language zero-index Edge forensics from 17/28 to 28/28 (zero fabricated citations) + 5/5 Watchdog chaos rollbacks',
+    metrics: [
+      {
+        label: '四语言旗舰盲测',
+        labelEn: '4-Lang Flagship Blind',
+        before: '17 / 28',
+        after: '28 / 28',
+        barRatio: 1,
+        tone: 'green',
+      },
+      {
+        label: '引用磁盘强校验',
+        labelEn: 'Disk-Verified Citations',
+        before: '严防行号编造',
+        after: '182 / 182',
+        barRatio: 1,
+        tone: 'blue',
+      },
+      {
+        label: '混沌注入自动回滚',
+        labelEn: 'Chaos Auto-Rollback',
+        before: '5 项真故障',
+        after: '5 / 5 止损',
+        barRatio: 1,
+        tone: 'coral',
+      },
+    ],
+    story: [
+      '坚持“源码绝不上云”之后，本地守护进程经 Edge WSS 单通道承接所有跨语言按需探测。但拿 Python / TypeScript / Go（hashicorp/raft）/ Rust（tokio-rs/mini-redis）四语言真实开源仓 28 题一压，旗舰初轮只过 17/28（8 次降级）——顺着失败轨迹扒出 3 个硬缺陷：Python 解析前先脱敏把含 token 形参的文件毁成 0 符号、Go Receiver 与 Rust trait/impl 骨架漏提、以及快路径 15s 收尾超时与外层 85s RPC 预算倒挂误杀旗舰长推理。',
+      '根治跨语言 AST 骨架提取（四语言零符号文件 4→0）并按 105s < 135s < 165s 对齐内外预算与 24k 观测上限后，重新跑满 28 道旗舰盲测：28/28（100%）一次全过、0 降级，回吐的 182 条源码引用全部通过磁盘逐行强校验，零伪造、零偏移。',
+      '紧接着没有停在“正常路径全绿”，而是往整条生产链路灌入 5 项商用混沌故障——第一项就顺手抓出一条真在云端潜伏的策略 403 Bug（沙箱校验可选 None 字段误触发云端策略拦截）。补齐修复后，WSS 断线 + 409 陈旧栅栏令牌拦断、评分 Worker 崩溃 Outbox 单次付费恢复、2C2G 限流突刺、上游故障精准透传、配置漂移审计与 Watchdog 5/5 真实隔离库自动止损回滚全部绿过。',
+    ],
+    storyEn: [
+      'Keeping user source code strictly off the cloud means the local daemon handles all code forensics over a single Edge WSS channel. Stress-testing 28 tasks across real Python, TypeScript, Go (hashicorp/raft), and Rust (tokio-rs/mini-redis) repositories initially scored 17/28 (8 degraded) on the flagship tier—uncovering three real bugs: Python redacting before AST parsing turned token-named params into zero symbols, Go receivers and Rust traits/impls were missed, and a 15s finalize cap inverted against an 85s outer RPC timeout.',
+      'After fixing multi-language skeletons (zero-symbol files 4 -> 0) and aligning nested budgets (105s < 135s < 165s) with a 24k observation cap, the flagship blind suite jumped to 28/28 (100%, 0 degraded), with all 182/182 file-and-line citations passing strict byte-for-byte disk verification.',
+      'Injecting five commercial chaos drills next immediately exposed a real cloud source-policy 403 bug where optional None schema fields blocked sandbox verification. Once patched, WSS disconnect + 409 stale Fencing Token rejection, worker-crash Outbox single-billing recovery, 2C2G burst throttling, upstream fault propagation, config drift audit, and 5/5 isolated-PG Watchdog auto-rollbacks all passed end-to-end.',
+    ],
+    callout: {
+      kind: 'receipt-list',
+      label: '4 项真缺陷捕获与 5 项混沌演练清单',
+      labelEn: '4 real bugs caught & 5 chaos drills ledger',
+      lines: [
+        '• 端侧取证闭环：修 Python 解析前脱敏 / Go+Rust+TS 骨架 / 预算倒挂，旗舰 17/28 → 28/28（182/182 磁盘强校验，0 降级）',
+        '• 5 项混沌与自愈：首测即抓云端沙箱策略 403 真 Bug；验证断流+409 栅栏令牌 · 强杀单次付费 · 限流 · 上游透传 · Watchdog 5/5 回滚',
+      ],
+      linesEn: [
+        '• Cross-lang edge forensics: fixed Python redact-before-parse, Go/Rust/TS skeletons & timeout inversion; flagship 17/28 -> 28/28 (182/182 disk verified)',
+        '• 5 chaos drills + Watchdog: caught real cloud sandbox 403 policy bug; verified WSS drop + 409 fencing token, zero double-pay, burst 429, fault propagation & 5/5 Watchdog rollbacks',
+      ],
+    },
+    filesChanged: [
+      {
+        path: 'cli/ & server/app/domains/device/',
+        note: '完善四语言零索引 AST 骨架探测、Edge WSS 同步 RPC 韧性与云端策略 403 缺陷根治',
+        noteEn: 'Hardened 4-language zero-index AST probing, Edge WSS RPC resilience, and fixed cloud policy 403 defect',
+      },
+      {
+        path: 'server/app/ai/rsi/watchdog.py & server/tests/',
+        note: '落地单调栅栏令牌防陈旧写回、5 项商用混沌演练套件与 Watchdog 5/5 异构门禁回滚验证',
+        noteEn: 'Verified Fencing Token stale-write guards, 5-scenario chaos suite, and 5/5 Watchdog auto-rollback drills',
+      },
+    ],
+    gateReceipt:
+      '四语言旗舰盲测 28/28 · 182/182 引用磁盘逐行强校验（0 伪造）· 5 项混沌故障注入全通 · Watchdog 异构门禁 5/5 自动止损回滚',
+    gateReceiptEn:
+      '4-language flagship blind 28/28 · 182/182 citations verified against disk (0 fabrications) · 5 chaos drills passed · Watchdog heterogeneous gate 5/5 auto-rollback',
+    rollbackNote:
+      '端侧严格保持零源码上云与离线 Fail-Closed；生产发布受 2 分钟外部 Watchdog 守护，破线自动回切上一版目录。',
+    rollbackNoteEn:
+      'Edge keeps strict zero-cloud-source and offline fail-closed guarantees; production deploys remain guarded by 2m external Watchdog auto-rollback.',
+  },
+  {
+    id: '20261219-repo-550l-hardening-and-chromium-e2e',
+    date: '2026-12-19',
+    dateLabel: '2026.12.19',
+    dateLabelEn: 'Dec 19, 2026',
+    domain: 'platform',
+    verdict: 'FIX',
+    tierLabel: 'Tier 2 · 全仓工程化清零与商用安全加固',
+    tierLabelEn: 'Tier 2 · Repo-Wide ≤550L & Commercial Hardening',
+    prNumber: '#375/#376/#377',
+    commitSha: '4a379206',
+    repoUrl: 'https://github.com/Lueyu/InterviewBuddy',
+    gateCost: '¥0.00',
+    title: '把最后一批豁免巨石全部拆进 550 行内：PG 分位下推、严格 CSP 与真机 Chromium 常驻门禁',
+    titleEn: 'Zero exemptions left on the 550-line ceiling: PG percentile_disc pushdown, strict CSP + DOMPurify & live Chromium E2E',
+    metrics: [
+      {
+        label: '全仓模块 ≤ 550 行',
+        labelEn: 'Modules ≤ 550 Lines',
+        before: '遗留豁免项',
+        after: '100% 零豁免',
+        barRatio: 1,
+        tone: 'green',
+      },
+      {
+        label: '分位聚合下推 PG',
+        labelEn: 'PG Percentile Pushdown',
+        before: '全量拉回排序',
+        after: 'percentile_disc',
+        barRatio: 0.9,
+        tone: 'blue',
+      },
+      {
+        label: '前端安全与真机验收',
+        labelEn: 'Web Security & E2E',
+        before: '静态单测为主',
+        after: 'CSP+DOMPurify+Chromium',
+        barRatio: 1,
+        tone: 'green',
+      },
+    ],
+    story: [
+      '跑完核心能力冲刺后，最怕的是代码库一边涨功能一边默默积累结构债。趁周末做了一次全仓工程化大扫除：把服务端和 CLI 里残余的超大文件豁免清单彻底清零，所有受管模块 100% 拆回 550 行以内并锁进架构边界测试，以后再有人往单文件里塞逻辑会直接红门禁。',
+      '性能与安全一起收口：遥测看板里的 P50/P95 分位统计不再把大段历史记录拖进 Python 内存做全量排序，而是直接下推成 PostgreSQL 原生 percentile_disc 聚合，在 2C2G 单机上把内存尖峰压平；前端渲染链路全面补齐严格 CSP 策略与 DOMPurify 富文本清洗，防住外部面经与 Markdown 夹带的 XSS 注入。',
+      '最后把验收底线又抬高了一格：新增真实 Chromium 浏览器流式输出与 HITL 审批端到端常驻门禁——不再拿接口直调跳步骤凑数，每次回归都用真浏览器走完发问、实时思考流、工具卡片展开、写提案人工确认与刷新持久化整条真人路径。',
+    ],
+    storyEn: [
+      'After intense feature sprints, structural debt creeps in fast if exemptions linger. We ran a repo-wide engineering cleanup: retiring every legacy oversized-file exemption across both server and CLI so 100% of governed modules sit cleanly under the 550-line architecture boundary gate.',
+      'Performance and public-web security tightened in the same sweep: telemetry P50/P95 calculations moved out of Python in-memory sorts straight into PostgreSQL native percentile_disc pushdowns to keep 2C2G RAM flat, while the frontend added strict Content-Security-Policy headers and DOMPurify sanitization against untrusted Markdown/interview notes.',
+      'To close the verification loop, we promoted real Chromium E2E tests covering live SSE streaming and human-in-the-loop write approvals into a standing gate—verifying the real user click path from prompt submission through streaming timeline, HITL approval, and reload persistence with zero API shortcuts.',
+    ],
+    callout: {
+      kind: 'snippet',
+      label: '商用加固四项硬门禁',
+      labelEn: 'Four commercial hardening gates',
+      lines: [
+        '+ Architecture Gate : 100% Server & CLI 模块 <= 550 行（历史豁免表清空归零）',
+        '+ Postgres Pushdown : 分位指标下推原生 percentile_disc，消除应用层大数组排序尖峰',
+        '+ Public Web Defense: 严格 CSP 响应头 + DOMPurify 渲染清洗，阻断不可信面经 XSS',
+        '+ Live Browser Gate : 真实 Chromium 流式思考与 HITL 写审批全路径 E2E 常驻守门',
+      ],
+      linesEn: [
+        '+ Architecture Gate : 100% Server & CLI modules <= 550 lines (zero exemptions remaining)',
+        '+ Postgres Pushdown : native percentile_disc aggregation replacing app-layer full sorts',
+        '+ Public Web Defense: strict CSP headers + DOMPurify sanitization against untrusted notes',
+        '+ Live Browser Gate : standing real-Chromium streaming & HITL approval E2E verification',
+      ],
+    },
+    filesChanged: [
+      {
+        path: 'server/ & cli/ & server/tests/test_architecture_boundaries.py',
+        note: '全服务端与 CLI 模块 100% 拆入 ≤550 行红线并清空豁免清单',
+        noteEn: 'Refactored 100% of server and CLI modules under 550 lines with zero boundary exemptions',
+      },
+      {
+        path: 'server/app/domains/ & server/app/observatory/',
+        note: '分位延迟统计下推 PostgreSQL 原生 percentile_disc，压低 2C2G 内存占用',
+        noteEn: 'Pushed latency percentiles into native PostgreSQL percentile_disc queries for flat 2C2G memory',
+      },
+      {
+        path: 'web/ & deploy/',
+        note: '落地严格 CSP 头、DOMPurify 清洗与真实 Chromium 流式/HITL 端到端常驻门禁',
+        noteEn: 'Shipped strict CSP headers, DOMPurify sanitization, and standing real-Chromium streaming & HITL E2E gates',
+      },
+    ],
+    gateReceipt:
+      '架构边界测试全仓 100% ≤550 行零豁免通过 · PG 原生 percentile_disc 回归全绿 · 严格 CSP + DOMPurify 拦截验证通过 · 真实 Chromium 流式与 HITL E2E 全通',
+    gateReceiptEn:
+      'Architecture boundary gate 100% <=550L with zero exemptions · native PG percentile_disc regressions green · strict CSP + DOMPurify verified · real Chromium streaming & HITL E2E green',
+    rollbackNote:
+      '结构拆分保持对外接口契约 100% 兼容，CSP 与清洗白名单可按部署头配置独立微调。',
+    rollbackNoteEn:
+      'Modular splits preserve 100% external API compatibility; CSP headers remain independently configurable per deploy.',
+  },
   {
     id: '20261209-bugfix-five-prod-errors',
     date: '2026-12-09',

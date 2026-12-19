@@ -237,14 +237,15 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         eyebrow: "AI INTERVIEW WORKBENCH",
         miniLabel: "面试工作台",
         shortSummary:
-          "围绕 Agent 工作台、RAG v3 混合检索内核与开源题库打造的面试准备系统：97.5% 召回 / 0.54s 精排、双档 Auto 路由、真实作答证据链与离线自进化闭环。",
-        homeMeta: "RAG v3 97.5% · Auto 路由 · 161 题开源题库",
+          "围绕四层无环 Agent 内核、RAG v3 混合检索、单库零图库长期记忆与零源码上云端侧取证构建的面试准备系统：RAG v3 97.5% 召回 / 0.54s 精排、LongMemEval-S 81% / BLIND 100%、四语言端侧取证 28/28 零伪造与看门狗 5/5 混沌自愈。",
+        homeMeta: "RAG v3 97.5% · 长期记忆 81% · 端侧取证 28/28 · 混沌自愈",
         description:
-          "围绕 AI Agent 工作台、RAG v3 生产级混合检索内核与开源题库构建的面试准备系统：涵盖 8 大主题 161 道真实考点、五模块题卡与双闸门自动发布管道，学习助手通过加权 RRF + 远程精排、双档 Auto 路由与真实作答证据链驱动练习与复盘。",
+          "围绕四层无环原生 Agent Harness、RAG v3 生产级混合检索、单库零图库长期记忆与端侧零索引代码取证构建的生产级面试准备系统：覆盖 8 大主题 161 道结构化题卡与全链路作答证据账本，在单库 PostgreSQL 16 + pgvector 上收口混合路由、多跳长期记忆与混沌看门狗自愈。",
         highlights: [
-          "RAG v3 生产级检索与忠实生成闭环：100 题零水分盲测 Recall@5 达 97.5%（口语改写 95%）、精排 P50 压至 0.54s、异构裁判 Faithfulness 100%",
-          "8 大主题 161 题五模块题卡，由 Agent 管道自动选题、生成并经构建与泄漏双闸门发布",
-          "双档 Auto 路由跨岗位盲测 19/24，推理模型 thinking 流式先可见，离线 RSI 飞轮将线上 TTFT P95 从 35.1s 压至 1.39s",
+          "RAG v3 检索与忠实生成闭环：100 题零水分盲测 Recall@5 达 97.5%（口语改写 95%）、精排 P50 压至 0.54s、异构裁判 Faithfulness 与拒答 100%",
+          "单库零图库长期记忆：零 ORM 解耦 + 3,888 组 DEV 消融剪枝，LongMemEval-S 旗舰 QA 71.0% → 81.0%、多跳推理费用 -50.8%、BLIND 与越界拒答 100.0%",
+          "四语言零索引端侧取证与混沌自愈：28/28 旗舰盲测全过与 182/182 引用磁盘强校验零伪造，5 项混沌注入验证看门狗 5/5 自动回滚",
+          "三级混合路由与全仓门禁：108 题盲测 97.22% 准、对抗否定 0 误通关，离线 RSI 飞轮将 TTFT P95 从 35.1s 压至 1.39s，全仓模块 100% ≤ 550 行零豁免",
         ],
       },
       aidr: {
@@ -460,14 +461,15 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         eyebrow: "AI INTERVIEW WORKBENCH",
         miniLabel: "Interview Workbench",
         shortSummary:
-          "Agent-first interview prep workbench, RAG v3 hybrid retrieval kernel & open 161-question bank with 97.5% Recall@5 / 0.54s reranking, dual-tier Auto routing, and offline self-evolution.",
-        homeMeta: "RAG v3 97.5% · Auto Routing · 161 Q-Bank",
+          "Production AI interview workbench built on a 4-layer acyclic Agent harness, RAG v3 (97.5% Recall@5 / 0.54s), single-PG zero-graph memory (LongMemEval-S 81% / BLIND 100%), 4-language Edge code forensics (28/28, 0 fabricated citations), and 5/5 Watchdog chaos self-healing.",
+        homeMeta: "RAG v3 97.5% · Memory 81% · Edge 28/28 · 5/5 Chaos",
         description:
-          "An AI Agent interview prep workbench, production RAG v3 retrieval kernel & open question bank covering 8 core topics and 161 structured cards, featuring weighted RRF + remote reranking, dual-tier Auto routing, and evidence-backed practice reviews.",
+          "A production AI Agent interview workbench unifying RAG v3 hybrid retrieval, zero-graph multi-hop long-term memory, zero-cloud-source four-language Edge code forensics, and chaos-tested Watchdog self-healing on a single PostgreSQL 16 + pgvector engine.",
         highlights: [
-          "Production RAG v3 pipeline: 97.5% Recall@5 (95% colloquial paraphrase), 0.54s P50 rerank latency, 100% Faithfulness on heterogeneous NLI eval",
-          "161 structured five-module cards across 8 topics maintained by an automated dual-gate Agent pipeline",
-          "Dual-tier Auto router scored 19/24 on cross-role blind evals; offline RSI flywheel cut production TTFT P95 from 35.1s to 1.39s",
+          "Production RAG v3 pipeline: 97.5% Recall@5 (95% colloquial paraphrase), 0.54s P50 rerank latency, 100% Faithfulness & abstention on heterogeneous NLI eval",
+          "Single-PG zero-graph long-term memory: ORM-decoupled with 3,888-combo DEV Pareto pruning, lifting LongMemEval-S flagship QA 71.0% → 81.0%, cutting multi-hop cost 50.8%, and hitting 100.0% on BLIND & abstention",
+          "Zero-cloud-source Edge Agent & chaos resilience: 4-language zero-index AST probing passed 28/28 blind tasks with 182/182 disk-verified citations; 5 chaos drills proved 5/5 Watchdog auto-rollbacks",
+          "Hybrid 3-tier routing & repo-wide gates: 97.22% across 108 blind intents (0 adversarial false passes), offline RSI cut TTFT P95 35.1s → 1.39s, and 100% of modules enforced ≤ 550 lines",
         ],
       },
       aidr: {

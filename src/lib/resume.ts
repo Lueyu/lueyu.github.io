@@ -8,7 +8,7 @@ export const RESUME_META = {
   email: "lueyuw@umich.edu",
   site: "https://lueyu.github.io",
   pdfPath: "/resume/lueyu-resume.pdf",
-  updated: "2026-11",
+  updated: "2026-12",
 }
 
 export const RESUME_SUMMARY =

@@ -349,6 +349,42 @@ export const BLOG_GLOSSARY: Record<string, GlossaryEntry> = {
     meaning:
       '基于标准 HTTP 长连接的单向流式协议，广泛用于大模型逐 Token 推送思考过程、工具事件与正文响应。',
   },
+  'fencing-token': {
+    id: 'fencing-token',
+    term: 'Fencing Token',
+    zhName: '单调栅栏令牌',
+    analogy:
+      '就像每次进库房交接班都领一张递增编号的门禁票：即便上一任管理员中途卡顿苏醒拿着旧票回来写账，库房门卫一看票号过期就会当场拦下，彻底杜绝僵尸进程覆盖新数据。',
+    meaning:
+      '每次认领或续租任务时由协调存储严格单调递增签发的版本号；所有下游写回操作必须携带并校验该令牌，拒绝落后旧任期的迟到写入（Stale Write）。',
+  },
+  'chaos-engineering': {
+    id: 'chaos-engineering',
+    term: 'Chaos Engineering',
+    zhName: '混沌工程故障注入',
+    analogy:
+      '就像消防演习里主动拉闸断电、封堵主通道并制造浓烟，在真正发生火灾之前先检验应急照明、逃生路线与自动喷淋是否真能顶住考验。',
+    meaning:
+      '在受控隔离环境中主动注入进程强杀、连接断流、限流退避、时钟偏移与租约争抢等真实故障，以可观测证据验证系统在异常下的自愈、降级与零损坏不变量。',
+  },
+  'zero-index-ast': {
+    id: 'zero-index-ast',
+    term: 'Zero-Index AST Probing',
+    zhName: '零索引按需骨架探测',
+    analogy:
+      '就像查一本厚重的陌生源码词典时，不提前把整本书复印建全量索引，而是先翻目录、再扫类与函数签名提纲，最后只精读锁定好的几十行关键实现。',
+    meaning:
+      '无需预建全仓向量库或上传源码，直接在端侧按需完成目录浏览、跨语言语法树（AST）骨架提取与行号切片读取，兼顾零源码上云与高精准引用取证。',
+  },
+  'pareto-frontier': {
+    id: 'pareto-frontier',
+    term: 'Pareto Frontier',
+    zhName: '帕累托前沿',
+    analogy:
+      '挑手机时把便宜又续航长、拍照也顶级的机型画成一条外沿曲线：落在线上的方案各有侧重，而落在曲线内侧又贵又慢的方案则应直接淘汰。',
+    meaning:
+      '多目标优化中“无法在不牺牲至少一个指标（如费用、延迟）的前提下改进另一指标（如准确率、召回率）”的最优配置集合，常用于超参消融剪枝与路由档位选型。',
+  },
 }
 
 export function getGlossaryEntry(id: string): GlossaryEntry | undefined {

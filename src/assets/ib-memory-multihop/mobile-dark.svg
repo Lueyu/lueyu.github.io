@@ -1,0 +1,84 @@
+<svg width="440" height="1240" viewBox="0 0 440 1240" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="440" height="1240" fill="#11161F"/>
+<rect x="18" y="20" width="3.5" height="44" rx="1.75" fill="#F07560"/>
+<text fill="#F07560" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="10" font-weight="bold" letter-spacing="0em"><tspan x="30" y="32">ZERO-GRAPH MULTI-HOP MEMORY</tspan></text>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="18" font-weight="bold" letter-spacing="0em"><tspan x="30" y="58">零图库多跳长期记忆逆转架构</tspan></text>
+<text fill="#79BCEF" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11" font-weight="500" letter-spacing="0em"><tspan x="18" y="83">单库 pgvector 承载全量检索 · 85% 常规提问零额外模型税</tspan></text>
+<rect x="18.5" y="98.5" width="403" height="255" rx="13" fill="#151C27" stroke="#324054"/>
+<rect x="30" y="110" width="248" height="22" rx="11" fill="#162638"/>
+<text fill="#79BCEF" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="40" y="125">STAGE 1 · 零 ORM 隔离底座与干净 RRF</tspan></text>
+<rect x="30.5" y="142.5" width="379" height="62" rx="9" fill="#18202C" stroke="#324054"/>
+<rect x="30" y="142" width="4" height="63" rx="2" fill="#79BCEF"/>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12.2" font-weight="bold" letter-spacing="0em"><tspan x="44" y="165">纯仓储端口解耦 + 按模型隔离向量空间</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="44" y="187">512d MRL 索引绝不混算余弦 · 异步 NLI 盲测 16/16 全对</tspan></text>
+<rect x="30.5" y="214.5" width="379" height="62" rx="9" fill="#18202C" stroke="#324054"/>
+<rect x="30" y="214" width="4" height="63" rx="2" fill="#7CD18E"/>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12.2" font-weight="bold" letter-spacing="0em"><tspan x="44" y="237">词边界清洗 + RRF(k=60) 对齐 Top-32</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="44" y="259">0 ms 消除 +3.60 停用词噪声 · 候选池覆盖率升至 100%</tspan></text>
+<rect x="30.5" y="286.5" width="379" height="54" rx="8" fill="#1F2A3A" stroke="#324054"/>
+<text fill="#79BCEF" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="10.2" font-weight="bold" letter-spacing="0em"><tspan x="44" y="308">RRF(d) = 1/(60+r</tspan><tspan font-size="7.8" dy="2">dense</tspan><tspan dy="-2">) + 1/(60+r</tspan><tspan font-size="7.8" dy="2">lex</tspan><tspan dy="-2">) → Top-32</tspan></text>
+<text fill="#7CD18E" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="500" letter-spacing="0em"><tspan x="44" y="329">LoCoMo 开发集 Hit@5 +6.25 pp · MRR +7.55 pp</tspan></text>
+<path d="M220 357V373M215 368L220 374L225 368" stroke="#F07560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="18.5" y="378.5" width="403" height="305" rx="13" fill="#151C27" stroke="#324054"/>
+<rect x="30" y="390" width="248" height="22" rx="11" fill="#321E20"/>
+<text fill="#F07560" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="40" y="405">STAGE 2 · 去魔数精排与双段解耦门控</tspan></text>
+<rect x="30.75" y="422.75" width="378.5" height="90.5" rx="9" fill="#18202C" stroke="#F07560" stroke-width="1.4"/>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12.2" font-weight="bold" letter-spacing="0em"><tspan x="44" y="444">3,888 组网格剪枝：删 30+ 魔数，留 √p 映射</tspan></text>
+<rect x="44.5" y="454.5" width="351" height="29" rx="6" fill="#1F2A3A" stroke="#324054"/>
+<text fill="#F07560" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="9.6" font-weight="bold" letter-spacing="0em"><tspan x="54" y="473">S=(0.80·√p</tspan><tspan font-size="7.4" dy="2">ce</tspan><tspan dy="-2">+0.15·cos+0.05·lex)×D</tspan><tspan font-size="7.4" dy="2">tier</tspan><tspan dy="-2">×W</tspan><tspan font-size="7.4" dy="2">dur</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.2" letter-spacing="0em"><tspan x="44" y="502">三档衰减：锚定 365d/0.90 · 持久 180d/0.72 · 战术 45d/0.50</tspan></text>
+<rect x="30.5" y="523.5" width="379" height="86" rx="9" fill="#18202C" stroke="#324054"/>
+<rect x="30" y="523" width="4" height="87" rx="2" fill="#F07560"/>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="bold" letter-spacing="0em"><tspan x="44" y="545">双段门控拆解“防离题”与“留次证据”（0 ms）</tspan></text>
+<rect x="44.5" y="555.5" width="171" height="44" rx="7" fill="#321E20" stroke="#F07560"/>
+<text fill="#F07560" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11" font-weight="bold" letter-spacing="0em"><tspan x="54" y="573">查询 OOD ≥ 0.16</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10" letter-spacing="0em"><tspan x="54" y="591">未过线整轮拒答</tspan></text>
+<rect x="225.5" y="555.5" width="171" height="44" rx="7" fill="#162638" stroke="#79BCEF"/>
+<text fill="#79BCEF" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11" font-weight="bold" letter-spacing="0em"><tspan x="235" y="573">次证据线 ≥ 0.10</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10" letter-spacing="0em"><tspan x="235" y="591">高于 0.0896 噪声顶</tspan></text>
+<rect x="30.5" y="619.5" width="379" height="52" rx="9" fill="#18202C" stroke="#324054"/>
+<rect x="30" y="619" width="4" height="53" rx="2" fill="#79BCEF"/>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="bold" letter-spacing="0em"><tspan x="44" y="640">单会话软上限 ≤ 2 条（含溢出回填）</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.3" letter-spacing="0em"><tspan x="44" y="660">防单会话霸榜；开发集实测淘汰倒扣 6–10 pp 的 MMR</tspan></text>
+<path d="M220 687V703M215 698L220 704L225 698" stroke="#F07560" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="18.5" y="708.5" width="403" height="337" rx="13" fill="#151C27" stroke="#324054"/>
+<rect x="30" y="720" width="236" height="22" rx="11" fill="#182A20"/>
+<text fill="#7CD18E" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="40" y="735">STAGE 3 · 置信度门控按需多跳拆解</tspan></text>
+<rect x="30.75" y="752.75" width="378.5" height="60.5" rx="9" fill="#18202C" stroke="#EBC060" stroke-width="1.4"/>
+<text fill="#EBC060" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12.2" font-weight="bold" letter-spacing="0em"><tspan x="44" y="775">不确定性门：最高非锚定得分 Top1 &lt; 0.20 ?</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" letter-spacing="0em"><tspan x="44" y="798">120 题开发集帕累托拐点 · 规划器调用直降 84%</tspan></text>
+<path d="M122 814V829M117 825L122 830L127 825" stroke="#7CD18E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M318 814V829M313 825L318 830L323 825" stroke="#F07560" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30.75" y="832.75" width="183.5" height="106.5" rx="9" fill="#182A20" stroke="#7CD18E" stroke-width="1.4"/>
+<text fill="#7CD18E" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.8" font-weight="bold" letter-spacing="0em"><tspan x="42" y="854">≥ 0.20 快路径</tspan></text>
+<text fill="#7CD18E" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="15.5" font-weight="bold" letter-spacing="0em"><tspan x="42" y="880">0 ms · ¥0</tspan></text>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.3" letter-spacing="0em"><tspan x="42" y="903">域内可答 0/48 触发</tspan></text>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.3" letter-spacing="0em"><tspan x="42" y="922">LongMemEval 85% 零税</tspan></text>
+<rect x="225.75" y="832.75" width="183.5" height="106.5" rx="9" fill="#18202C" stroke="#F07560" stroke-width="1.4"/>
+<text fill="#F07560" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.8" font-weight="bold" letter-spacing="0em"><tspan x="237" y="854">&lt; 0.20 多跳拆解</tspan></text>
+<text fill="#F07560" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.5" font-weight="bold" letter-spacing="0em"><tspan x="237" y="876">≤ 3 子问 · 3.5s 熔断</tspan></text>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.3" letter-spacing="0em"><tspan x="237" y="900">Strict Schema 拆子实体</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.2" letter-spacing="0em"><tspan x="237" y="922">超时 Fail-Open 退回快路</tspan></text>
+<path d="M122 940V948H318V940M220 948V955M216 951L220 956L224 951" stroke="#79BCEF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30.75" y="958.75" width="378.5" height="75.5" rx="9" fill="#18202C" stroke="#79BCEF" stroke-width="1.4"/>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="12" font-weight="bold" letter-spacing="0em"><tspan x="44" y="978">0.92 阻尼最大分融合 + 双段门控终审</tspan></text>
+<rect x="44.5" y="986.5" width="351" height="23" rx="5" fill="#1F2A3A" stroke="#324054"/>
+<text fill="#79BCEF" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="9.6" font-weight="bold" letter-spacing="0em"><tspan x="56" y="1002">S</tspan><tspan font-size="7.4" dy="2">final</tspan><tspan dy="-2"> = max(S</tspan><tspan font-size="7.4" dy="2">base</tspan><tspan dy="-2">, 0.92·max</tspan><tspan font-size="7.4" dy="2">k</tspan><tspan dy="-2"> S</tspan><tspan font-size="7.4" dy="2">sub</tspan><tspan dy="-2">(m, q</tspan><tspan font-size="7.4" dy="2">k</tspan><tspan dy="-2">))</tspan></text>
+<text fill="#7CD18E" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.3" font-weight="500" letter-spacing="0em"><tspan x="44" y="1025">跨会话全证据 AllEv@5 73.6% → 97.9%（+24.3 pp）</tspan></text>
+<rect x="18.5" y="1062.5" width="195" height="71" rx="9.5" fill="#18202C" stroke="#324054"/>
+<text fill="#F07560" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="17" font-weight="bold" letter-spacing="0em"><tspan x="30" y="1088">81.0%</tspan></text>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.2" font-weight="bold" letter-spacing="0em"><tspan x="30" y="1108">LongMemEval 旗舰问答</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.2" letter-spacing="0em"><tspan x="30" y="1124">反超旧版 +2.0 pp</tspan></text>
+<rect x="226.5" y="1062.5" width="195" height="71" rx="9.5" fill="#18202C" stroke="#324054"/>
+<text fill="#7CD18E" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="17" font-weight="bold" letter-spacing="0em"><tspan x="238" y="1088">-50.8%</tspan></text>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.2" font-weight="bold" letter-spacing="0em"><tspan x="238" y="1108">旗舰单千问总成本</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.2" letter-spacing="0em"><tspan x="238" y="1124">¥3.64 → ¥1.79 / 1k</tspan></text>
+<rect x="18.5" y="1146.5" width="195" height="71" rx="9.5" fill="#18202C" stroke="#324054"/>
+<text fill="#79BCEF" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="17" font-weight="bold" letter-spacing="0em"><tspan x="30" y="1172">97.9%</tspan></text>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.2" font-weight="bold" letter-spacing="0em"><tspan x="30" y="1192">跨会话 AllEv@5</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.2" letter-spacing="0em"><tspan x="30" y="1208">较剪枝版 +24.3 pp</tspan></text>
+<rect x="226.5" y="1146.5" width="195" height="71" rx="9.5" fill="#18202C" stroke="#324054"/>
+<text fill="#7CD18E" style="white-space: pre" xml:space="preserve" font-family="JetBrains Mono" font-size="17" font-weight="bold" letter-spacing="0em"><tspan x="238" y="1172">100.0%</tspan></text>
+<text fill="#F3ECDE" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="11.2" font-weight="bold" letter-spacing="0em"><tspan x="238" y="1192">域内 60 题盲测全对</tspan></text>
+<text fill="#9AA7B8" style="white-space: pre" xml:space="preserve" font-family="Noto Sans SC" font-size="10.2" letter-spacing="0em"><tspan x="238" y="1208">LoCoMo 旗舰 72.5%</tspan></text>
+</svg>

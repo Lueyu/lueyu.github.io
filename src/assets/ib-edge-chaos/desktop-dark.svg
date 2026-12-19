@@ -1,0 +1,137 @@
+<svg width="1600" height="760" viewBox="0 0 1600 760" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1600" height="760" fill="#11161F"/>
+<rect x="48" y="28" width="4" height="46" rx="2" fill="#F07560"/>
+<text x="64" y="40" fill="#F07560" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5" font-weight="700">INTERVIEWBUDDY · ZERO-INDEX EDGE PROBE × COMMERCIAL CHAOS &amp; AUTO-ROLLBACK</text>
+<text x="64" y="71" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700">零源码上云的边缘代码探针 × 商用混沌五重防线与看门狗自动回滚</text>
+<rect x="1180" y="40" width="372" height="28" rx="14.0" fill="#162638" stroke="#79BCEF"/>
+<text x="1366.0" y="58.0" fill="#79BCEF" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">核心铁律：源码 100% 留本地 · 离线拒绝伪装 · 故障自动止血回滚</text>
+<rect x="48.5" y="100.5" width="715" height="515" rx="15.5" fill="#151C27" stroke="#324054"/>
+<rect x="68" y="116" width="414" height="23" rx="11.5" fill="#182A20"/>
+<text x="275.0" y="131.5" fill="#7CD18E" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">左半场 · 零索引边缘代码探针（4 语言实测 28/28 · 引用 100% 磁盘核真）</text>
+<rect x="68.5" y="152.5" width="675" height="51" rx="9.5" fill="#18202C" stroke="#324054"/>
+<rect x="68" y="152" width="4" height="52" rx="2" fill="#7CD18E"/>
+<text x="84" y="174" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="13.5" font-weight="700">开发者本机边缘守护进程 · 零云端克隆 × 离线 Fail-Closed</text>
+<text x="84" y="194" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">出站 WebSocket 长连接按需回传证据；断线即刻显式拒答，杜绝 2C2G 云端拉库与空壳落库</text>
+<rect x="68.5" y="218.5" width="675" height="63" rx="10.5" fill="#18202C" stroke="#324054"/>
+<rect x="68" y="218" width="4" height="64" rx="2" fill="#79BCEF"/>
+<text x="84" y="243" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">1. 零索引仓库地图 + 多语言并行按需探测</text>
+<rect x="602" y="228" width="126" height="20" rx="10.0" fill="#162638"/>
+<text x="665.0" y="241.7" fill="#79BCEF" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle">Py · TS · Go · Rust</text>
+<text x="84" y="267" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">免常驻向量与索引进程；并行文本检索、多语言骨架提取与有界切片读取，4 语言零符号文件 4 → 0</text>
+<path d="M406 285 V299 M401 294 L406 300 L411 294" stroke="#9AA7B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="68.5" y="304.5" width="675" height="63" rx="10.5" fill="#18202C" stroke="#324054"/>
+<rect x="68" y="304" width="4" height="64" rx="2" fill="#7CD18E"/>
+<text x="84" y="329" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">2. 内存原文本解析 + 先脱敏后截断 + 磁盘强校验</text>
+<rect x="613" y="314" width="115" height="20" rx="10.0" fill="#182A20"/>
+<text x="670.5" y="327.7" fill="#7CD18E" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle">182 / 182 引用核真</text>
+<text x="84" y="353" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">先 AST 解析再脱敏输出根治语法破坏；补齐 Go 接收器与 Rust 特性块，每条引用严格核对真实行号</text>
+<path d="M406 371 V385 M401 380 L406 386 L411 380" stroke="#9AA7B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="68.5" y="390.5" width="675" height="63" rx="10.5" fill="#18202C" stroke="#324054"/>
+<rect x="68" y="390" width="4" height="64" rx="2" fill="#EBC060"/>
+<text x="84" y="415" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">3. 三层嵌套超时严格递增 + 跨家族异构裁判</text>
+<rect x="603" y="400" width="125" height="20" rx="10.0" fill="#2E2615"/>
+<text x="665.5" y="413.7" fill="#EBC060" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle">105s &lt; 135s &lt; 165s</text>
+<text x="84" y="439" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">收尾修复预算提至 30s、观测上限扩至 24,000 字符，旗舰档通过率从 17/28 跃升至 28/28（0 降级）</text>
+<rect x="68.5" y="468.5" width="675" height="129" rx="11.5" fill="#18202C" stroke="#324054"/>
+<rect x="84" y="482" width="339" height="21" rx="10.5" fill="#182A20"/>
+<text x="253.5" y="496.4" fill="#7CD18E" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="600" text-anchor="middle">4 语言真实仓库复测证据（5 文件抽检符号数 · 28 题旗舰通过）</text>
+<rect x="83.5" y="514.5" width="153" height="69" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="83" y="514" width="3.5" height="70" rx="1.75" fill="#7CD18E"/>
+<text x="95" y="533" fill="#F3ECDE" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">Python</text>
+<text x="95" y="554" fill="#7CD18E" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">20 → 45</text>
+<text x="95" y="573" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">零符号 3 → 0 · 7/7</text>
+<rect x="247.5" y="514.5" width="153" height="69" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="247" y="514" width="3.5" height="70" rx="1.75" fill="#79BCEF"/>
+<text x="259" y="533" fill="#F3ECDE" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">TypeScript</text>
+<text x="259" y="554" fill="#79BCEF" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">114 → 176</text>
+<text x="259" y="573" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">箭头导出补齐 · 7/7</text>
+<rect x="411.5" y="514.5" width="153" height="69" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="411" y="514" width="3.5" height="70" rx="1.75" fill="#F07560"/>
+<text x="423" y="533" fill="#F3ECDE" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">Go · Raft</text>
+<text x="423" y="554" fill="#F07560" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">40 → 139</text>
+<text x="423" y="573" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">接收器全可见 · 7/7</text>
+<rect x="575.5" y="514.5" width="153" height="69" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="575" y="514" width="3.5" height="70" rx="1.75" fill="#EBC060"/>
+<text x="587" y="533" fill="#F3ECDE" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">Rust · Redis</text>
+<text x="587" y="554" fill="#EBC060" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">36 → 73</text>
+<text x="587" y="573" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">零符号 1 → 0 · 7/7</text>
+<line x1="800" y1="112" x2="800" y2="604" stroke="#324054" stroke-width="1.5" stroke-dasharray="5 5"/>
+<rect x="768.5" y="294.5" width="63" height="44" rx="8.5" fill="#18202C" stroke="#F07560"/>
+<text x="800" y="313" fill="#F07560" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">仅回传</text>
+<text x="800" y="329" fill="#F07560" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">脱敏证据</text>
+<path d="M770 358 H826 M818 351 L828 358 L818 365" stroke="#F07560" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="768.5" y="376.5" width="63" height="44" rx="8.5" fill="#18202C" stroke="#7CD18E"/>
+<text x="800" y="395" fill="#7CD18E" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">零源码</text>
+<text x="800" y="411" fill="#7CD18E" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">出境上云</text>
+<rect x="836.5" y="100.5" width="715" height="515" rx="15.5" fill="#151C27" stroke="#324054"/>
+<rect x="856" y="116" width="392" height="23" rx="11.5" fill="#321E20"/>
+<text x="1052.0" y="131.5" fill="#F07560" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">右半场 · 商用混沌五重防线 × 看门狗自动回滚（5/5 真实数据库闭环）</text>
+<rect x="856.75" y="152.75" width="674.5" height="220.5" rx="12.5" fill="#18202C" stroke="#F07560" stroke-width="1.5"/>
+<rect x="872" y="166" width="300" height="21" rx="10.5" fill="#321E20"/>
+<text x="1022.0" y="180.3" fill="#F07560" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="600" text-anchor="middle">5 项生产混沌故障注入（真实 PostgreSQL + 生产链路）</text>
+<text x="1514" y="180.5" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11" text-anchor="end">零模拟传输 · 顺手抓出云端策略 403 缺陷</text>
+<rect x="870.5" y="199.5" width="207" height="74" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="870" y="199" width="3.5" height="75" rx="1.75" fill="#79BCEF"/>
+<text x="882" y="220" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">1. 边缘断连与邮箱排空</text>
+<text x="882" y="241" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">断线即刻拒答 → 重连排空</text>
+<text x="882" y="259" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">过期隔离令牌 HTTP 409 拒写</text>
+<rect x="1090.5" y="199.5" width="207" height="74" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="1090" y="199" width="3.5" height="75" rx="1.75" fill="#7CD18E"/>
+<text x="1102" y="220" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">2. 评分节点强杀防重付</text>
+<text x="1102" y="241" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">发件箱落盘 → 租约递增接管</text>
+<text x="1102" y="259" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">僵尸写回被拒 · 付费调用 = 1</text>
+<rect x="1310.5" y="199.5" width="207" height="74" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="1310" y="199" width="3.5" height="75" rx="1.75" fill="#EBC060"/>
+<text x="1322" y="220" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">3. 2C2G 闸门与令牌桶</text>
+<text x="1322" y="241" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">并发满载 8/8 返 HTTP 429</text>
+<text x="1322" y="259" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">突发容量 3 放行 / 9 限流</text>
+<rect x="870.5" y="285.5" width="317" height="74" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="870" y="285" width="3.5" height="75" rx="1.75" fill="#F07560"/>
+<text x="882" y="306" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">4. 上游模型故障精准透传（零吞错）</text>
+<text x="882" y="327" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">HTTP 429 + Retry-After、读超时与 SSE 断流</text>
+<text x="882" y="345" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">原样上抛并自动清理指标，杜绝污染健康监测</text>
+<rect x="1200.5" y="285.5" width="317" height="74" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="1200" y="285" width="3.5" height="75" rx="1.75" fill="#79BCEF"/>
+<text x="1212" y="306" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">5. 只读配置漂移审计 + 云端策略 403 修复</text>
+<text x="1212" y="327" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">强密钥与环境漂移预检（零明文密钥回显）</text>
+<text x="1212" y="345" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5">忽略可选空键免误杀云端沙箱，宿主机空值仍闭门</text>
+<path d="M1194 377 V399 M1189 393 L1194 400 L1199 393" stroke="#F07560" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="1212" y="378" width="172" height="20" rx="10.0" fill="#18202C" stroke="#324054"/>
+<text x="1298.0" y="391.7" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle">真实遥测指标 + 跨家族质量信号</text>
+<rect x="856.75" y="404.75" width="674.5" height="192.5" rx="12.5" fill="#18202C" stroke="#79BCEF" stroke-width="1.5"/>
+<rect x="872" y="418" width="336" height="21" rx="10.5" fill="#162638"/>
+<text x="1040.0" y="432.4" fill="#79BCEF" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="11" font-weight="600" text-anchor="middle">自进化看门狗自动止血闭环（5/5 独立 PostgreSQL 实测通过）</text>
+<rect x="870.5" y="452.5" width="317" height="60" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="870" y="452" width="3.5" height="61" rx="1.75" fill="#7CD18E"/>
+<text x="882" y="475" fill="#7CD18E" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="700">健康灰度剔除预期保护错误</text>
+<text x="882" y="496" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.8">排除已知防错拦截，稳定维持 30% 灰度不误回滚</text>
+<rect x="1200.5" y="452.5" width="317" height="60" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="1200" y="452" width="3.5" height="61" rx="1.75" fill="#F07560"/>
+<text x="1212" y="475" fill="#F07560" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="700">可行动工具报错飙升（+55.6pp）</text>
+<text x="1212" y="496" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.8">即刻自动回滚至 0% 流量并落库完整审计轨迹</text>
+<rect x="870.5" y="524.5" width="317" height="60" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="870" y="524" width="3.5" height="61" rx="1.75" fill="#EBC060"/>
+<text x="882" y="547" fill="#EBC060" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="700">同族裁判降分仅发预警（防越权）</text>
+<text x="882" y="568" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.8">跨家族异构裁判质量跳水 4.2 → 2.1 才自动回滚</text>
+<rect x="1200.5" y="524.5" width="317" height="60" rx="8.5" fill="#1F2A3A" stroke="#324054"/>
+<rect x="1200" y="524" width="3.5" height="61" rx="1.75" fill="#79BCEF"/>
+<text x="1212" y="547" fill="#79BCEF" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="700">真实本地回环 503 探针联动脚本</text>
+<text x="1212" y="568" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.8">实测拉起生产回滚脚本演练模式（退出码 = 0）</text>
+<rect x="48.5" y="634.5" width="1503" height="97" rx="15.5" fill="#151C27" stroke="#324054"/>
+<rect x="68.5" y="650.5" width="353" height="65" rx="10.5" fill="#18202C" stroke="#324054"/>
+<text x="86" y="691" fill="#7CD18E" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700">28/28</text>
+<text x="178" y="675" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">旗舰档 4 语言严格通过</text>
+<text x="178" y="696" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.8">182/182 引用核真 · 0 降级 · ¥2.76</text>
+<rect x="438.5" y="650.5" width="353" height="65" rx="10.5" fill="#18202C" stroke="#324054"/>
+<text x="456" y="691" fill="#79BCEF" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700">4→0</text>
+<text x="548" y="675" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">多语言零符号文件清零</text>
+<text x="548" y="696" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.8">Py 20→45 · Go 40→139 · Rust 36→73</text>
+<rect x="808.5" y="650.5" width="353" height="65" rx="10.5" fill="#18202C" stroke="#324054"/>
+<text x="826" y="691" fill="#F07560" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700">1 次</text>
+<text x="918" y="675" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">强杀混沌下付费 LLM 调用</text>
+<text x="918" y="696" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.8">发件箱 + 隔离令牌杜绝重复扣费</text>
+<rect x="1178.5" y="650.5" width="353" height="65" rx="10.5" fill="#18202C" stroke="#324054"/>
+<text x="1196" y="691" fill="#EBC060" font-family="JetBrains Mono, Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700">5/5</text>
+<text x="1288" y="675" fill="#F3ECDE" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">看门狗自动回滚实测通过</text>
+<text x="1288" y="696" fill="#9AA7B8" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="10.8">异构裁判止血 + 503 实机演练闭环</text>
+</svg>

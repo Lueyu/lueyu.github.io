@@ -13,7 +13,7 @@ export default function InterviewBuddySystemOverview() {
         <a href="https://interview-buddy.com/" target="_blank" rel="noopener noreferrer">
           InterviewBuddy
         </a>{' '}
-        的全景心智模型，并给出 17 篇专题的阅读地图。
+        的全景心智模型，并给出 20 篇专题的阅读地图。
       </p>
 
       <BpTakeaways
@@ -32,7 +32,7 @@ export default function InterviewBuddySystemOverview() {
             <strong>抓牢架构红线</strong>：拆解六大子系统如何统一遵循“大模型只负责语义感知与生成，确定性代码掌管状态转移、写权限与计费账本”的顶层分工。
           </>,
           <>
-            <strong>按意图直达深潜</strong>：提供覆盖全部 12 篇现行主力专题与 5 篇历史演进记录的阅读地图，按检索、编排、上下文、评测或生产运维精准跳转。
+            <strong>按意图直达深潜</strong>：提供覆盖全部 15 篇现行主力专题与 5 篇历史演进记录的阅读地图，按检索、编排、上下文、评测或生产运维精准跳转。
           </>,
         ]}
       />
@@ -114,10 +114,10 @@ export default function InterviewBuddySystemOverview() {
               'Recall@5 97.5% · P50 精排 0.54s · 口语改写 95.0% · 异构 NLI 忠实度 100% / 拒答 100%',
             ],
             [
-              '04 · 上下文与前缀缓存',
-              '根治滑窗左移击穿前缀缓存、18.6 秒首字尖峰与 6.4×–7.3× 成本倒挂',
-              '四区缓存优先冻结布局 + 回答流后异步单次合并压缩 + 分支安全检查点树 + 三层自主语义记忆',
-              '热前缀缓存命中 85.6% · 边界同步阻塞 +0ms · 20/30 轮约束 100% 达成 · 总账单 -77.7%',
+              '04 · 上下文与长期记忆',
+              '根治滑窗左移击穿前缀缓存、18.6 秒首字尖峰与多跳记忆高成本依赖外部图库',
+              '四区缓存优先冻结布局 + 回答流后异步单次合并压缩 + 零 ORM 单库长期记忆（3,888 组消融剪枝与置信度门控）',
+              '热前缀命中 85.6% · 边界 +0ms · 账单 -77.7% · LongMemEval-S 81.0% · 多跳费用 -50.8% · BLIND 100%',
             ],
             [
               '05 · 评测校准与离线飞轮',
@@ -126,10 +126,10 @@ export default function InterviewBuddySystemOverview() {
               '人工对齐二次加权 κ=0.9628 · 0% 长度偏见 · ¥0.35 离线门禁将 TTFT P95 压降 96%（35.1s → 1.39s）',
             ],
             [
-              '06 · 生产底座',
-              '解决崩溃重复付费、不可信外部面经攻击与双进程慢请求失明',
-              '单库 PostgreSQL 16 + pgvector；事务性 Outbox 队列、字面 IP 钉死防 SSRF、无密钥子进程防炸弹、OTel Span 树与双角色隔离',
-              '进程强杀 0 次重复付费 · 优雅排水释租 492ms · Jaeger 10/10 节点收录 · 阿里云 2C2G 验证',
+              '06 · 生产底座与端侧混沌',
+              '解决崩溃重付、跨语言取证造假、不可信外部输入与线上异常自愈盲区',
+              '单库 PostgreSQL 16 + pgvector；事务性 Outbox、单调栅栏令牌、零源码上云四语言零索引端侧取证、5 项混沌注入与看门狗自愈、OTel 与严格 CSP',
+              '强杀 0 重付 · 四语言盲测 28/28（182/182 引用零伪造）· 看门狗 5/5 自动回滚 · 全仓 ≤550 行零豁免',
             ],
           ]}
         />
@@ -159,24 +159,24 @@ export default function InterviewBuddySystemOverview() {
         </BpQuote>
       </BpSection>
 
-      <BpSection number="03" title="专题阅读地图：其余 17 篇应该按什么顺序读？">
+      <BpSection number="03" title="专题阅读地图：其余 20 篇应该按什么顺序读？">
         <p>
-          建立全局坐标之后，不必按发布时间从头读到尾。下面按读者最关心的工程方向拆出三条快读路径，随后给出全部 <strong>12 篇现行主力架构专题</strong> 与 <strong>5 篇历史演进记录</strong> 的直达索引：
+          建立全局坐标之后，不必按发布时间从头读到尾。下面按读者最关心的工程方向拆出三条快读路径，随后给出全部 <strong>15 篇现行主力架构专题</strong> 与 <strong>5 篇历史演进记录</strong> 的直达索引：
         </p>
 
         <ul>
           <li>
-            <strong>关注检索与长上下文成本</strong>：优先连读「RAG v3 消融重构」→「四区前缀缓存与异步压缩」，覆盖系统延迟与账单占比最高的两条热路径。
+            <strong>关注检索、长上下文与长期记忆</strong>：优先连读「RAG v3 消融重构」→「四区前缀缓存与异步压缩」→「单库零图库长期记忆与多跳架构」，覆盖系统召回、延迟与跨会话记忆的核心热路径。
           </li>
           <li>
             <strong>关注 Agent 编排与安全可控</strong>：优先连读「为什么弃用 LangChain」→「三级混合路由与状态机」→「有界 ReAct 与双锁 HITL」，完整看清原生 Harness 的控制边界。
           </li>
           <li>
-            <strong>关注评测体系与生产级工程韧性</strong>：优先连读「LLM 裁判校准」→「离线自进化飞轮」→「事务性 Outbox 与纵深安全」→「OTel 可观测」→「全链路生产尸检」。
+            <strong>关注评测体系、端侧取证与混沌韧性</strong>：优先连读「LLM 裁判校准」→「离线自进化飞轮」→「事务性 Outbox 与纵深安全」→「端侧四语言取证与混沌自愈」→「OTel 可观测」→「全链路生产尸检」。
           </li>
         </ul>
 
-        <h3>核心架构主线（13 篇现行主力专题 · 覆盖全部 6 大子系统）</h3>
+        <h3>核心架构主线（15 篇现行主力专题 · 覆盖全部 6 大子系统）</h3>
 
         <div className="bp-table-wrap">
           <table className="bp-table">
@@ -208,6 +208,17 @@ export default function InterviewBuddySystemOverview() {
                 </td>
                 <td>
                   解决固定滑窗逐轮击穿前缀缓存、18.6s 首字尖峰与 6.4×–7.3× 成本倒挂；亮点是四区字节冻结、流后异步合并、交互式缓存沙盘，以及 PrefEval / MultiChallenge 国际公开基准验证。
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">04 · 长期记忆与多跳</th>
+                <td>
+                  <Link to="/blog/interviewbuddy-long-term-memory-ablation-and-multihop">
+                    单库零图库长期记忆：3,888 组消融剪枝与多跳逆转
+                  </Link>
+                </td>
+                <td>
+                  解决长期记忆强耦合 ORM、冗余特征拖累与多跳推理烧钱；亮点是零外部图库、沿帕累托前沿剪枝与置信度门控，将 LongMemEval-S 推至 81.0%、多跳费用直降 50.8%，BLIND 与越界拒答同达 100.0%。
                 </td>
               </tr>
               <tr>
@@ -285,6 +296,17 @@ export default function InterviewBuddySystemOverview() {
                 </td>
                 <td>
                   解决进程崩溃重复付费、不可信外部链接与压缩炸弹风险；亮点是进程强杀故障注入验证 0 次重复付费、492ms 优雅排水释租、字面 IP 钉死防 DNS 重绑定与被动资料防注入契约。
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">06 · 端侧取证与混沌</th>
+                <td>
+                  <Link to="/blog/interviewbuddy-edge-crosslang-agent-and-chaos-self-healing">
+                    端侧四语言零索引取证与 5 项商用混沌自愈实证
+                  </Link>
+                </td>
+                <td>
+                  解决零源码上云约束下的跨语言深挖幻觉与线上异常失控；亮点是四语言零索引 AST 探测实现 28/28 旗舰盲测全过与 182/182 引用磁盘校验零伪造，并在 5 项混沌故障注入下验证单调栅栏令牌与看门狗 5/5 自动回滚。
                 </td>
               </tr>
               <tr>
@@ -374,7 +396,11 @@ export default function InterviewBuddySystemOverview() {
               <Link to="/blog/careerpilot-three-tier-memory-and-long-context">
                 三层自主语义记忆与早期长上下文治理
               </Link>
-              ：根除读接口偷偷写库缺陷，落地全局核心 / 短期焦点 / 长期向量三层记忆与跨行业冲突判定（12/12）→ 长对话上下文压缩与前缀缓存治理已由{' '}
+              ：根除读接口偷偷写库缺陷，落地全局核心 / 短期焦点 / 长期向量三层记忆与跨行业冲突判定（12/12）→ 长期记忆解耦与多跳检索已由{' '}
+              <Link to="/blog/interviewbuddy-long-term-memory-ablation-and-multihop">
+                单库零图库长期记忆与多跳架构
+              </Link>
+              接替，长对话上下文压缩与前缀缓存治理已由{' '}
               <Link to="/blog/interviewbuddy-context-cache-and-async-compaction">
                 四区异步压缩架构
               </Link>
