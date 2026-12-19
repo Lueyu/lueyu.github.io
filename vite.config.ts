@@ -46,6 +46,8 @@ export default defineConfig({
           'blog/interviewbuddy-rag-v3-ablation-and-production-architecture',
           'blog/interviewbuddy-context-cache-and-async-compaction',
           'blog/interviewbuddy-system-overview',
+          'blog/interviewbuddy-long-term-memory-ablation-and-multihop',
+          'blog/interviewbuddy-edge-crosslang-agent-and-chaos-self-healing',
           'blog/interviewbuddy-transparent-timeline-and-parallel-react',
           'blog/aidr-system-overview',
           'blog/aidr-trace-dataset-11-rules-and-small-model-eval',
