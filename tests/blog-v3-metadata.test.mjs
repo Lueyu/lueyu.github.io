@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import vm from 'node:vm'
 import ts from 'typescript'
@@ -967,6 +967,7 @@ test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygi
 
   const allSlugs = new Set(blog.BLOG_POSTS.map((p) => p.slug))
   const forbiddenPrAdr = /\b(?:PR\s*#\d+|ADR\s*\d{4})\b/i
+  const forbiddenReportParadigm = /ultrahe|ultra\s*he|评测报告范式|报告范式/i
   const sourceFileExt = /\b[A-Za-z0-9_-]+\.(?:py|tsx?|jsx?|jsonl?|sql|ya?ml|sh)\b/i
 
   for (const post of blog.BLOG_POSTS) {
@@ -985,6 +986,7 @@ test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygi
     ].join('\n')
     assert.doesNotMatch(metaSurface, /我/, `First-person pronoun in blogPosts.ts metadata for ${post.slug}`)
     assert.doesNotMatch(metaSurface, forbiddenPrAdr, `PR/ADR ID leaked in blogPosts.ts metadata for ${post.slug}`)
+    assert.doesNotMatch(metaSurface, forbiddenReportParadigm, `Forbidden report-paradigm reference in blogPosts.ts metadata for ${post.slug}`)
     assert.doesNotMatch(metaSurface, sourceFileExt, `Source filename leaked in blogPosts.ts metadata for ${post.slug}`)
 
     const compName = importMap.get(post.slug)
@@ -996,6 +998,7 @@ test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygi
     assert.doesNotMatch(src, /我/, `First-person pronoun leaked in ${compName}.tsx`)
     assert.doesNotMatch(src, /bp-summary/, `Legacy .bp-summary found in ${compName}.tsx`)
     assert.doesNotMatch(src, forbiddenPrAdr, `PR/ADR ID leaked in ${compName}.tsx`)
+    assert.doesNotMatch(src, forbiddenReportParadigm, `Forbidden report-paradigm reference leaked in ${compName}.tsx`)
     assert.doesNotMatch(src, sourceFileExt, `Source file extension leaked in ${compName}.tsx`)
     assert.match(src, /<BpTakeaways\b/, `Missing <BpTakeaways> in ${compName}.tsx`)
     assert.match(src, /<BpBoundary\b/, `Missing <BpBoundary> in ${compName}.tsx`)
@@ -1045,7 +1048,29 @@ test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygi
       const decoded = decodeXml(raw)
       assert.doesNotMatch(decoded, /我/, `First-person pronoun leaked in SVG: ${dir}/${variant}`)
       assert.doesNotMatch(decoded, forbiddenPrAdr, `PR/ADR ID leaked in SVG: ${dir}/${variant}`)
+      assert.doesNotMatch(decoded, forbiddenReportParadigm, `Forbidden report-paradigm reference leaked in SVG: ${dir}/${variant}`)
       assert.doesNotMatch(decoded, sourceFileExt, `Source filename leaked in SVG: ${dir}/${variant}`)
+    }
+  }
+
+  // Sweep EVERY SVG asset directory under src/assets/ so report-paradigm / UltraHE jargon cannot leak in filenames or decoded XML
+  const assetsRoot = new URL('../src/assets/', import.meta.url)
+  for (const dirEnt of readdirSync(assetsRoot, { withFileTypes: true })) {
+    if (!dirEnt.isDirectory()) continue
+    const subUrl = new URL(`./${dirEnt.name}/`, assetsRoot)
+    for (const fileEnt of readdirSync(subUrl, { withFileTypes: true })) {
+      if (!fileEnt.isFile() || !fileEnt.name.endsWith('.svg')) continue
+      assert.doesNotMatch(
+        fileEnt.name,
+        forbiddenReportParadigm,
+        `Forbidden report-paradigm token in SVG filename: ${dirEnt.name}/${fileEnt.name}`,
+      )
+      const raw = readFileSync(new URL(`./${fileEnt.name}`, subUrl), 'utf8')
+      assert.doesNotMatch(
+        decodeXml(raw),
+        forbiddenReportParadigm,
+        `Forbidden report-paradigm reference leaked in SVG: ${dirEnt.name}/${fileEnt.name}`,
+      )
     }
   }
 })
@@ -1087,6 +1112,7 @@ test('AidrThresholdLab and RagFusionLab simulations satisfy anchor grounding, bo
 
 test('Campaign 6 flagship posts (MemoryMultihop & EdgeChaos) satisfy opening <= 180 char rhythm, key numbers, metadata, and glossary contracts', () => {
   const forbiddenPrAdr = /\b(?:PR\s*#\d+|ADR\s*\d{4})\b/i
+  const forbiddenReportParadigm = /ultrahe|ultra\s*he|评测报告范式|报告范式/i
   const sourceFileExt = /\b[A-Za-z0-9_-]+\.(?:py|tsx?|jsx?|jsonl?|sql|ya?ml|sh)\b/i
 
   const flagships = [

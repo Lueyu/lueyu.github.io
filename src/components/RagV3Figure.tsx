@@ -1,6 +1,6 @@
 import ResponsiveSvgFigure, { type SvgVariantLoaders } from './ResponsiveSvgFigure'
 
-type Variant = 'architecture' | 'ultrahe'
+type Variant = 'architecture' | 'evaluation'
 
 const ASSETS: Record<
   Variant,
@@ -17,12 +17,12 @@ const ASSETS: Record<
     desktopAspect: '1600 / 980',
     mobileAspect: '440 / 1380',
   },
-  ultrahe: {
+  evaluation: {
     loaders: {
-      desktopLight: () => import('../assets/rag-v3/ultrahe-desktop-light.svg?raw'),
-      desktopDark: () => import('../assets/rag-v3/ultrahe-desktop-dark.svg?raw'),
-      mobileLight: () => import('../assets/rag-v3/ultrahe-mobile-light.svg?raw'),
-      mobileDark: () => import('../assets/rag-v3/ultrahe-mobile-dark.svg?raw'),
+      desktopLight: () => import('../assets/rag-v3/eval-matrix-desktop-light.svg?raw'),
+      desktopDark: () => import('../assets/rag-v3/eval-matrix-desktop-dark.svg?raw'),
+      mobileLight: () => import('../assets/rag-v3/eval-matrix-mobile-light.svg?raw'),
+      mobileDark: () => import('../assets/rag-v3/eval-matrix-mobile-dark.svg?raw'),
     },
     ariaLabel: 'RAG v3 100 题盲测分层热力矩阵与 DEV 连续精排阈值工作曲线',
     desktopAspect: '1600 / 820',

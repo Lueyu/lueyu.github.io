@@ -227,11 +227,11 @@ export default function InterviewBuddyRagV3() {
         />
 
         <p>
-          参照 UltraHE 评测报告范式，下图将 <strong>5 方案 × 6 难度分层热力矩阵</strong> 与 <strong>DEV 集连续精排阈值 τ<sub>ans</sub> 工作曲线</strong> 并列呈现（多文档排序看 Recall@k / MRR / nDCG@k，拒答门控看连续阈值权衡，自动适配浅/深主题与手机竖屏）：
+          下图将 <strong>5 方案 × 6 难度分层热力矩阵</strong> 与 <strong>DEV 集连续精排阈值 τ<sub>ans</sub> 工作曲线</strong> 并列呈现（多文档排序看 Recall@k / MRR / nDCG@k，拒答门控看连续阈值权衡，自动适配浅/深主题与手机竖屏）：
         </p>
 
         <RagV3Figure
-          variant="ultrahe"
+          variant="evaluation"
           caption="图 1：100 题垂类盲测分层热力矩阵（Panel A）与 40 题 DEV 集连续精排阈值工作曲线（Panel B）。Plan D 在零词面重叠口语改写上跃升至 95.0%，且在 τ ∈ [0.30, 0.50] 形成宽阔的 100% OOD / 0% 误拒高原。"
         />
 
