@@ -1053,7 +1053,7 @@ test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygi
     }
   }
 
-  // Sweep EVERY SVG asset directory under src/assets/ so report-paradigm / UltraHE jargon cannot leak in filenames or decoded XML
+  // Sweep EVERY SVG asset directory under src/assets/ across all v3 hygiene gates
   const assetsRoot = new URL('../src/assets/', import.meta.url)
   for (const dirEnt of readdirSync(assetsRoot, { withFileTypes: true })) {
     if (!dirEnt.isDirectory()) continue
@@ -1066,11 +1066,16 @@ test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygi
         `Forbidden report-paradigm token in SVG filename: ${dirEnt.name}/${fileEnt.name}`,
       )
       const raw = readFileSync(new URL(`./${fileEnt.name}`, subUrl), 'utf8')
+      assert.match(raw, /^<svg\b[^>]*\bviewBox="[^"]+"[^>]*>[\s\S]*<\/svg>\s*$/, `Malformed SVG: ${dirEnt.name}/${fileEnt.name}`)
+      const decoded = decodeXml(raw)
+      assert.doesNotMatch(decoded, /我/, `First-person pronoun leaked in SVG: ${dirEnt.name}/${fileEnt.name}`)
+      assert.doesNotMatch(decoded, forbiddenPrAdr, `PR/ADR ID leaked in SVG: ${dirEnt.name}/${fileEnt.name}`)
       assert.doesNotMatch(
-        decodeXml(raw),
+        decoded,
         forbiddenReportParadigm,
         `Forbidden report-paradigm reference leaked in SVG: ${dirEnt.name}/${fileEnt.name}`,
       )
+      assert.doesNotMatch(decoded, sourceFileExt, `Source filename leaked in SVG: ${dirEnt.name}/${fileEnt.name}`)
     }
   }
 })
