@@ -52,6 +52,7 @@ export default defineConfig({
           'blog/aidr-system-overview',
           'blog/aidr-trace-dataset-11-rules-and-small-model-eval',
           'blog/squabble-system-overview',
+          'blog/trip-companion-encrypted-pwa-and-local-agent-architecture',
         ]) {
           const route = join(output, path)
           mkdirSync(route, { recursive: true })
