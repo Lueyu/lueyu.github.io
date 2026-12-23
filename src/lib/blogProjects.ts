@@ -1,4 +1,4 @@
-export type BlogProjectGroup = 'InterviewBuddy' | 'AIDR' | 'Squabble'
+export type BlogProjectGroup = 'InterviewBuddy' | 'AIDR' | 'Squabble' | 'TripCompanion'
 
 export interface ProjectSubsystemNode {
   id: string
@@ -11,7 +11,7 @@ export interface BlogProjectBlueprint {
   displayName: string
   projectSlug: string
   badgeLabel: string
-  tone: 'blue' | 'coral' | 'green'
+  tone: 'blue' | 'coral' | 'green' | 'amber'
   oneLiner: string
   overviewSlug?: string
   overviewReady: boolean
@@ -78,6 +78,26 @@ export const BLOG_PROJECT_BLUEPRINTS: Record<BlogProjectGroup, BlogProjectBluepr
       { id: 'workbench', label: '2. 日常工作台', shortLabel: '工作台' },
       { id: 'fin-rag', label: '3. 双语财报 RAG', shortLabel: '财报 RAG' },
       { id: 'risk', label: '4. 风控与模拟盘', shortLabel: '风控门' },
+    ],
+  },
+  TripCompanion: {
+    group: 'TripCompanion',
+    displayName: 'TripCompanion',
+    projectSlug: 'trip-companion',
+    badgeLabel: '私旅实战',
+    tone: 'amber',
+    oneLiner: '零明文客户端加密、云端轻量门铃直连本机单权威 Agent 与双源真轨交算路的全栈双人私旅伴侣。',
+    overviewSlug: 'trip-companion-encrypted-pwa-and-local-agent-architecture',
+    overviewReady: true,
+    overviewCta: '阅读全栈工程与选型复盘 →',
+    projectPagePath: '',
+    repoUrl: '',
+    subsystems: [
+      { id: 'vault-pwa', label: '1. 加密金库与 PWA', shortLabel: '加密 PWA' },
+      { id: 'local-agent', label: '2. 门铃与本机 Agent', shortLabel: '本机 Agent' },
+      { id: 'geo-routing', label: '3. 双源真轨交算路', shortLabel: '真轨交' },
+      { id: 'photo-dedup', label: '4. 感知去重实景图', shortLabel: '实景去重' },
+      { id: 'qa-gates', label: '5. 真机与发布门禁', shortLabel: '质量门禁' },
     ],
   },
 }

@@ -26,6 +26,7 @@ const POST_BODIES: Record<string, LazyExoticComponent<ComponentType>> = {
   'interviewbuddy-system-overview': lazy(() => import('../components/blog/InterviewBuddySystemOverview')),
   'aidr-system-overview': lazy(() => import('../components/blog/AidrSystemOverview')),
   'squabble-system-overview': lazy(() => import('../components/blog/SquabbleSystemOverview')),
+  'trip-companion-encrypted-pwa-and-local-agent-architecture': lazy(() => import('../components/blog/TripCompanionArchitecture')),
   'interviewbuddy-long-term-memory-ablation-and-multihop': lazy(() => import('../components/blog/InterviewBuddyMemoryMultihop')),
   'interviewbuddy-edge-crosslang-agent-and-chaos-self-healing': lazy(() => import('../components/blog/InterviewBuddyEdgeChaos')),
   'interviewbuddy-transparent-timeline-and-parallel-react': lazy(() => import('../components/blog/InterviewBuddyTransparentTimeline')),
@@ -201,14 +202,22 @@ export default function BlogPostPage() {
             ) : (
               <Link className="br-series-card" to={prevFallbackTo}>
                 <span className="br-series-kicker">
-                  {isEn
-                    ? `← ${blueprint.displayName} Project`
-                    : `← 返回 ${blueprint.displayName} 项目主页`}
+                  {blueprint.projectPagePath
+                    ? isEn
+                      ? `← ${blueprint.displayName} Project`
+                      : `← 返回 ${blueprint.displayName} 项目主页`
+                    : isEn
+                      ? '← All Engineering Notes'
+                      : '← 返回全部工程博客'}
                 </span>
                 <span className="br-series-title">
-                  {isEn
-                    ? `Explore ${blueprint.displayName} architecture & highlights`
-                    : `查看 ${blueprint.displayName} 架构档案与核心亮点`}
+                  {blueprint.projectPagePath
+                    ? isEn
+                      ? `Explore ${blueprint.displayName} architecture & highlights`
+                      : `查看 ${blueprint.displayName} 架构档案与核心亮点`
+                    : isEn
+                      ? 'Browse all project roadmaps and deep dives'
+                      : '浏览全部项目路线图与专题复盘'}
                 </span>
               </Link>
             )}

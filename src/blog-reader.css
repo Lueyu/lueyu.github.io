@@ -434,6 +434,10 @@
   color: var(--green);
 }
 
+.br-context-strip[data-tone='amber'] .br-context-kicker {
+  color: var(--gold-ink);
+}
+
 .br-context-cta {
   font: 600 12.5px/1.4 var(--sans);
   color: var(--accent);
@@ -501,6 +505,12 @@
   color: var(--green);
 }
 
+.br-context-strip[data-tone='amber'] .br-subsystem-chip.is-active {
+  background: var(--gold-soft);
+  border-color: var(--gold-ink);
+  color: var(--gold-ink);
+}
+
 .br-subsystem-chip.is-overview {
   background: color-mix(in srgb, var(--blue) 8%, var(--surface));
   border-color: color-mix(in srgb, var(--blue) 34%, transparent);
@@ -516,6 +526,11 @@
 .br-context-strip[data-tone='green'] .br-subsystem-chip.is-overview {
   background: color-mix(in srgb, var(--green) 10%, var(--surface));
   border-color: color-mix(in srgb, var(--green) 34%, transparent);
+}
+
+.br-context-strip[data-tone='amber'] .br-subsystem-chip.is-overview {
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
 }
 
 /* Evolution Lineage Banner inside Context Strip */

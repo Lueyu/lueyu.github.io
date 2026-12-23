@@ -61,6 +61,7 @@ export type BlogVisualKind =
   | 'k8s-aidr'
   | 'squabble-daily'
   | 'debate-silence'
+  | 'trip-companion'
 
 export interface BlogHeroMetric {
   value: string
@@ -175,6 +176,33 @@ export const BLOG_POSTS: BlogPostMeta[] = [
     ],
     visualKind: 'system-overview',
     kind: 'overview',
+    subsystemId: 'overview',
+    seriesOrder: 1,
+    lineage: { status: 'current' },
+  },
+  {
+    slug: 'trip-companion-encrypted-pwa-and-local-agent-architecture',
+    title: '为一次双人跨城私旅造一套全栈 AI 伴侣：零明文加密 PWA、百字节门铃直连本机单权威与 602 张图五层去重实录',
+    subtitle: '为什么放弃云端独立 Agent 与传统动态后端，以及双源真轨交算路、感知指纹防雷同和无头真机冒烟的完整工程取舍',
+    topic: 'TRIPCOMPANION · 全栈架构与选型',
+    date: '2026-12-23',
+    dateLabel: '2026.12.23',
+    readingTime: '约 12 分钟',
+    description:
+      '完整复盘私密双人跨城旅行伴侣系统（TripCompanion）的全栈工程选型：客户端 PBKDF2 31 万轮 + AES-256-GCM 零明文加密与边缘离线 PWA；放弃云端独立 Agent 避免双脑分裂，以零依赖北京无服务器百字节门铃唤醒本机常驻单权威 Agent（待机 0 Token、双账号会话与纪元隔离、分级 HITL 审批）；离线预计算 48 段 2,459 点双源真轨交与 176 点位官方 Place ID 锁点；五层感知指纹门禁保障 602 张实拍图零雷同，并配无头真实浏览器全页冒烟与诚实代价边界。',
+    tags: ['TRIPCOMPANION', 'AES-256-GCM', 'PWA', 'LOCAL AGENT', 'HITL', 'GEO ROUTING', 'PERCEPTUAL HASH'],
+    projectSlug: 'trip-companion',
+    footerNote: '文中系统架构、量化指标与实机截图均来自真实运行环境并已完成严格隐私脱敏（去除个人姓名、具体门牌、预订编号、航班号与私有凭据）。',
+    featured: true,
+    isNew: true,
+    keyTakeaways: [
+      { value: '零明文金库', label: 'PBKDF2 31 万轮 + AES-256-GCM', tone: 'blue' },
+      { value: '0 Token 待机', label: '15s/2s 轻门铃直连本机单权威', tone: 'green' },
+      { value: '48 段真轨迹', label: '2,459 点 · 176 点位官方锁点', tone: 'blue' },
+      { value: '602 张实拍', label: '5 层感知去重 · 零撞图门禁', tone: 'coral' },
+    ],
+    visualKind: 'trip-companion',
+    kind: 'design',
     subsystemId: 'overview',
     seriesOrder: 1,
     lineage: { status: 'current' },
@@ -889,9 +917,9 @@ export const BLOG_POSTS: BlogPostMeta[] = [
   },
 ]
 
-export type BlogTopicGroup = 'InterviewBuddy' | 'Squabble' | 'AIDR'
+export type BlogTopicGroup = 'InterviewBuddy' | 'Squabble' | 'AIDR' | 'TripCompanion'
 
-export const BLOG_TOPIC_GROUPS: readonly BlogTopicGroup[] = ['InterviewBuddy', 'Squabble', 'AIDR']
+export const BLOG_TOPIC_GROUPS: readonly BlogTopicGroup[] = ['InterviewBuddy', 'Squabble', 'AIDR', 'TripCompanion']
 
 export function getBlogTopicGroup(post: BlogPostMeta): BlogTopicGroup {
   const haystack = `${post.topic} ${post.slug} ${post.tags.join(' ')}`.toLowerCase()
@@ -899,6 +927,7 @@ export function getBlogTopicGroup(post: BlogPostMeta): BlogTopicGroup {
     return 'InterviewBuddy'
   }
   if (haystack.includes('aidr')) return 'AIDR'
+  if (haystack.includes('tripcompanion') || haystack.includes('trip-companion')) return 'TripCompanion'
   return 'Squabble'
 }
 

@@ -29,6 +29,7 @@ const EN_PROJECT_BADGE: Record<BlogProjectGroup, string> = {
   InterviewBuddy: 'Flagship',
   AIDR: 'Security & Infra',
   Squabble: 'Multi-Agent Research',
+  TripCompanion: 'Full-Stack Lab',
 }
 
 const EN_PROJECT_ONE_LINER: Record<BlogProjectGroup, string> = {
@@ -37,6 +38,8 @@ const EN_PROJECT_ONE_LINER: Record<BlogProjectGroup, string> = {
   AIDR: 'AI data resilience platform deriving Agent blast radius from live tool call graphs, plus an 11-rule trajectory safety benchmark.',
   Squabble:
     'Self-hosted multi-Agent investment research workbench compiling bull/bear debate into traceable reports with bilingual earnings RAG.',
+  TripCompanion:
+    'Client-encrypted offline PWA travel companion paired with a zero-token doorbell local single-authority Agent and dual-source rail routing.',
 }
 
 const SUCCESSOR_SHORT_LABELS: Record<string, { zh: string; en: string }> = {

@@ -597,6 +597,10 @@
   background: var(--green);
 }
 
+.blog-swiss-project.is-amber i {
+  background: var(--gold-ink);
+}
+
 .blog-swiss-sep {
   display: none;
   color: var(--subtle);

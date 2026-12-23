@@ -953,8 +953,8 @@ test('every blog post slug is registered in vite.config.ts static sub-routes', (
   }
 })
 
-test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygiene gate', () => {
-  assert.equal(blog.BLOG_POSTS.length, 28, 'Expected all 28 blog posts across 3 projects')
+test('whole-site 29-post Blog v3 editorial, glossary, link, visual, and SVG hygiene gate', () => {
+  assert.equal(blog.BLOG_POSTS.length, 29, 'Expected all 29 blog posts across 4 project groups')
 
   const postPageSrc = readFileSync(new URL('../src/pages/BlogPostPage.tsx', import.meta.url), 'utf8')
   const importMap = new Map()
@@ -963,7 +963,7 @@ test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygi
   )) {
     importMap.set(m[1], m[2])
   }
-  assert.equal(importMap.size, 28, 'Expected 28 lazy post body imports in BlogPostPage.tsx')
+  assert.equal(importMap.size, 29, 'Expected 29 lazy post body imports in BlogPostPage.tsx')
 
   const allSlugs = new Set(blog.BLOG_POSTS.map((p) => p.slug))
   const forbiddenPrAdr = /\b(?:PR\s*#\d+|ADR\s*\d{4})\b/i
@@ -971,7 +971,12 @@ test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygi
   const sourceFileExt = /\b[A-Za-z0-9_-]+\.(?:py|tsx?|jsx?|jsonl?|sql|ya?ml|sh)\b/i
 
   for (const post of blog.BLOG_POSTS) {
-    assert.ok(post.repo && post.repo.startsWith('https://'), `Post ${post.slug} must define repo URL`)
+    const group = blog.getBlogTopicGroup(post)
+    if (group !== 'TripCompanion') {
+      assert.ok(post.repo && post.repo.startsWith('https://'), `Post ${post.slug} must define repo URL`)
+    } else if (post.repo) {
+      assert.ok(post.repo.startsWith('https://'), `Invalid repo URL on ${post.slug}`)
+    }
     assert.ok(post.projectSlug && post.projectSlug.length > 0, `Post ${post.slug} must define projectSlug`)
     assert.ok(
       Array.isArray(post.keyTakeaways) && post.keyTakeaways.length === 4,
@@ -1038,6 +1043,7 @@ test('whole-site 28-post Blog v3 editorial, glossary, link, visual, and SVG hygi
     'ib-memory-tiers',
     'ib-memory-multihop',
     'ib-edge-chaos',
+    'trip-companion-overview',
   ]
   for (const dir of svgDirs) {
     for (const variant of ['desktop-light.svg', 'desktop-dark.svg', 'mobile-light.svg', 'mobile-dark.svg']) {
@@ -1220,4 +1226,79 @@ test('Campaign 6 flagship posts (MemoryMultihop & EdgeChaos) satisfy opening <= 
       `Expected concise 2-paragraph opening <= 180 chars in ${spec.component}.tsx, got ${openingText.length}: ${openingText}`,
     )
   }
+})
+
+test('TripCompanionArchitecture satisfies Blog v3 editorial, strict PII desensitization, glossary, 4-SVG, and 6-screenshot gates', () => {
+  const slug = 'trip-companion-encrypted-pwa-and-local-agent-architecture'
+  const meta = blog.getBlogPost(slug)
+  assert.ok(meta, `Missing metadata for ${slug}`)
+  assert.equal(blog.getBlogTopicGroup(meta), 'TripCompanion')
+  assert.equal(meta.kind, 'design')
+  assert.equal(meta.subsystemId, 'overview')
+  assert.equal(meta.seriesOrder, 1)
+  assert.deepEqual(
+    Array.from(meta.keyTakeaways, (item) => item.value),
+    ['零明文金库', '0 Token 待机', '48 段真轨迹', '602 张实拍'],
+  )
+
+  const bp = projects.getBlogProjectBlueprint('TripCompanion')
+  assert.ok(bp && bp.subsystems.length === 5 && bp.tone === 'amber')
+
+  const postPath = new URL('../src/components/blog/TripCompanionArchitecture.tsx', import.meta.url)
+  const figPath = new URL('../src/components/TripCompanionOverviewFigure.tsx', import.meta.url)
+  assert.ok(existsSync(postPath))
+  assert.ok(existsSync(figPath))
+
+  const src = readFileSync(postPath, 'utf8')
+  const piiRegex = /西新橋|2-15-6|#1498|IJ006|9C6218|Xinyue|Lueyu|善積|善积|FACE\s*虎|fcapp\.run|squabble\.top|trip\.lueyu\.me/i
+  assert.doesNotMatch(src, /我/, 'TripCompanionArchitecture.tsx must contain zero first-person pronouns')
+  assert.doesNotMatch(src, piiRegex, 'Private trip PII leaked in TripCompanionArchitecture.tsx')
+  assert.doesNotMatch(
+    [meta.title, meta.subtitle, meta.description, meta.footerNote ?? ''].join('\n'),
+    piiRegex,
+    'Private trip PII leaked in blogPosts.ts metadata',
+  )
+
+  for (const shot of [
+    '01-vault-gate.webp',
+    '02-plan-workbench.webp',
+    '03-detail-drawer.webp',
+    '04-go-itinerary-map.webp',
+    '05-advisor-drawer.webp',
+    '06-mobile-dual.webp',
+  ]) {
+    const shotPath = new URL(`../public/images/blog/trip-companion-architecture/${shot}`, import.meta.url)
+    assert.ok(existsSync(shotPath), `Missing sanitized app screenshot: ${shot}`)
+  }
+
+  const mountedTermIds = Array.from(src.matchAll(/<BpTerm\s+[^>]*id=["']([^"']+)["']/g), (m) => m[1])
+  for (const requiredId of [
+    'aes-gcm-vault',
+    'pbkdf2',
+    'pwa-service-worker',
+    'perceptual-dhash',
+    'doorbell-pattern',
+    'optimistic-lock',
+    'prefix-kv-cache',
+    'hitl',
+  ]) {
+    assert.ok(mountedTermIds.includes(requiredId), `Missing <BpTerm id="${requiredId}" />`)
+    assert.ok(glossary.getGlossaryEntry(requiredId), `Missing glossary entry: ${requiredId}`)
+  }
+
+  const postStubs = {
+    ...createPageStubs(),
+    '../TripCompanionOverviewFigure': { default: 'TripCompanionOverviewFigure' },
+    '../Lightbox': { default: 'Lightbox' },
+  }
+  const postMod = loadTs(postPath, postStubs)
+  const postTree = postMod.default()
+  const directChildren = Array.isArray(postTree.props?.children) ? postTree.props.children : []
+  assert.equal(directChildren[0]?.type, 'p')
+  assert.equal(directChildren[1]?.type, 'p')
+  const openingText = `${extractText(directChildren[0])}${extractText(directChildren[1])}`.trim()
+  assert.ok(
+    openingText.length > 40 && openingText.length <= 180,
+    `Expected opening <= 180 chars, got ${openingText.length}: ${openingText}`,
+  )
 })

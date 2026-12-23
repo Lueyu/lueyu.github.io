@@ -9,6 +9,7 @@ export interface BlogEntryVisualProps {
 function getToneClass(topic?: BlogTopicGroup): string {
   if (topic === 'AIDR') return 'bv-tone-coral'
   if (topic === 'Squabble') return 'bv-tone-green'
+  if (topic === 'TripCompanion') return 'bv-tone-coral'
   return 'bv-tone-blue'
 }
 
@@ -460,6 +461,23 @@ function CardSchematic({ kind }: { kind: BlogVisualKind }) {
           <rect x="118" y="40" width="80" height="30" rx="8" className="bv-box bv-green-stroke" />
           <line x1="132" y1="55" x2="184" y2="55" className="bv-bar-green" />
           <text x="110" y="116" textAnchor="middle" className="bv-label">DEBATE → SIGNAL</text>
+        </>
+      )
+    case 'trip-companion':
+      return (
+        <>
+          {/* Client AES-GCM Vault <-> 100B Cloud Doorbell <-> Local Single-Authority Agent */}
+          <rect x="18" y="26" width="52" height="52" rx="8" className="bv-box bv-accent-stroke" />
+          <text x="44" y="50" textAnchor="middle" className="bv-label bv-label-strong">VAULT</text>
+          <text x="44" y="64" textAnchor="middle" className="bv-label">PWA</text>
+          <path d="M70 52H88" className="bv-line-accent" />
+          <rect x="88" y="34" width="44" height="36" rx="8" className="bv-box" />
+          <text x="110" y="55" textAnchor="middle" className="bv-label">BELL</text>
+          <path d="M132 52H150" className="bv-line-accent" />
+          <rect x="150" y="26" width="52" height="52" rx="8" className="bv-box bv-green-stroke" />
+          <text x="176" y="50" textAnchor="middle" className="bv-label bv-label-strong">LOCAL</text>
+          <text x="176" y="64" textAnchor="middle" className="bv-label">AGENT</text>
+          <text x="110" y="116" textAnchor="middle" className="bv-label">ENCRYPTED PWA · DOORBELL</text>
         </>
       )
   }

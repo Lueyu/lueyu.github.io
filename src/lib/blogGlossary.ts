@@ -385,6 +385,51 @@ export const BLOG_GLOSSARY: Record<string, GlossaryEntry> = {
     meaning:
       '多目标优化中“无法在不牺牲至少一个指标（如费用、延迟）的前提下改进另一指标（如准确率、召回率）”的最优配置集合，常用于超参消融剪枝与路由档位选型。',
   },
+  'aes-gcm-vault': {
+    id: 'aes-gcm-vault',
+    term: 'AES-256-GCM',
+    zhName: '客户端认证加密金库',
+    analogy:
+      '像把整本私密日记锁进带防撬封条的保险箱再寄存在公共驿站：路人看得到箱子外壳，但没有钥匙既拆不开内容，也无法偷偷篡改里面的任何一页。',
+    meaning:
+      '同时提供 256 位对称机密性与伽罗瓦消息认证码（GMAC）完整性校验的分组加密模式；浏览器端借助原生 WebCrypto 解密，适合静态托管场景下的零明文隐私保护。',
+  },
+  pbkdf2: {
+    id: 'pbkdf2',
+    term: 'PBKDF2',
+    zhName: '基于口令的密钥派生函数',
+    analogy:
+      '像把普通门锁改造成必须连续转动 31 万圈才能试一次的机械密码盘：合法用户自己解锁只需不到半秒，但攻击者离线暴力穷举密码的成本瞬间暴涨数十万倍。',
+    meaning:
+      'Password-Based Key Derivation Function 2，结合随机盐值（Salt）与数十万轮伪随机哈希迭代将人类口令拉伸为高强度加密密钥，有效抵御彩虹表与离线暴力破解。',
+  },
+  'pwa-service-worker': {
+    id: 'pwa-service-worker',
+    term: 'Service Worker',
+    zhName: '渐进式网页离线缓存代理',
+    analogy:
+      '像驻扎在手机浏览器里的本地小管家：有信号时帮用户拿最新页面并顺手把常用地图和图片存进抽屉；一进地下铁断网，立刻从抽屉里拿出缓存秒开展示。',
+    meaning:
+      '独立于网页主线程运行的浏览器可编程网络代理，可按资源类型编排“网络优先”与“缓存优先”策略，是离线可用 PWA 的核心基础。',
+  },
+  'perceptual-dhash': {
+    id: 'perceptual-dhash',
+    term: 'Perceptual dHash',
+    zhName: '感知差分哈希指纹',
+    analogy:
+      '普通校验码只要图片改了一个像素就完全认不出来；感知指纹则像眯起眼睛看画面明暗轮廓，即便被缩放、裁剪或换了滤镜，依然能一眼揪出“这两张拍的是同一块招牌”。',
+    meaning:
+      '将图像缩小灰度化后比较相邻像素梯度生成的位指纹（常结合多方向裁剪、HSV 色彩直方图与空间构图余弦），专门用于视觉级近似重复图片拦截。',
+  },
+  'doorbell-pattern': {
+    id: 'doorbell-pattern',
+    term: 'Doorbell Polling',
+    zhName: '轻门铃单权威唤醒模式',
+    analogy:
+      '像快递员只在门口按一下耗电极低的门铃，屋内管家听到铃响才起身开门处理——既不用在屋外再雇一名容易沟通脱节的副管家，也不必把大门 24 小时敞开。',
+    meaning:
+      '云端仅维护一个百字节级单调递增序列号作为唤醒信号，本机常驻唯一权威通过极低频 HTTP 轮询感知变更并接管复杂推理与工具链执行，消除云端双脑分裂与闲置算力消耗。',
+  },
 }
 
 export function getGlossaryEntry(id: string): GlossaryEntry | undefined {
